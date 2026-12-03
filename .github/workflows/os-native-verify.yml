@@ -168,6 +168,7 @@ jobs:
         if: runner.os != 'Linux'
         run: bun run test:e2e:desktop
       - name: Set up temporary macOS Keychain
+        id: smoke-keychain
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -183,11 +184,13 @@ jobs:
           security unlock-keychain -p "$password" "$keychain"
           security list-keychains -d user -s "$keychain"
           security default-keychain -d user -s "$keychain"
+          echo 'isolated=1' >> "$GITHUB_OUTPUT"
       - name: Smoke test the standalone executable
         timeout-minutes: 3
         env:
           TMPDIR: ${{ runner.temp }}
           TEMP: ${{ runner.temp }}
+          MEDSUITE_SMOKE_EPHEMERAL_KEYCHAIN: ${{ steps.smoke-keychain.outputs.isolated }}
         run: bun run verify:os-smoke
       - name: Remove temporary macOS Keychain
         if: always() && runner.os == 'macOS'

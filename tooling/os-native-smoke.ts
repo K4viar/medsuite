@@ -437,8 +437,11 @@ try {
   await smoke(directory);
 } finally {
   try {
+    // CI deletes the isolated macOS Keychain because Bun cannot delete the compiled server's item.
+    const ephemeralKeychain =
+      process.platform === "darwin" && process.env["MEDSUITE_SMOKE_EPHEMERAL_KEYCHAIN"] === "1";
     const source = join(directory, "source");
-    if (await Bun.file(join(source, "vault.meta.json")).exists()) {
+    if (!ephemeralKeychain && (await Bun.file(join(source, "vault.meta.json")).exists())) {
       const { vaultId, envelopes } = readMeta(source);
       if (envelopes.osKeyring) {
         const entry = Schema.decodeUnknownSync(keyringEnvelope)(envelopes.osKeyring);
