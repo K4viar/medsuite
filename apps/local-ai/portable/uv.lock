@@ -727,7 +727,7 @@ requires-dist = [
     { name = "pyarrow", marker = "extra == 'speech'", specifier = "==26.0.1" },
     { name = "pypdfium2", specifier = "==5.15.2" },
     { name = "tesserocr", specifier = "==2.13.0" },
-    { name = "torch", marker = "extra == 'speech'", specifier = "==2.12.0+cu132", index = "https://download.pytorch.org/whl/cu132" },
+    { name = "torch", marker = "extra == 'speech'", specifier = "==2.13.0", index = "https://download.pytorch.org/whl/cu132" },
     { name = "websockets", marker = "extra == 'speech'", specifier = "==16.0" },
 ]
 provides-extras = ["speech"]
@@ -1010,8 +1010,8 @@ requires-dist = [
     { name = "peft", marker = "extra == 'speechlm2'", specifier = ">=0.18.1" },
     { name = "peft", marker = "extra == 'speechlm2-only'", specifier = ">=0.18.1" },
     { name = "peft", marker = "extra == 'vllm'", specifier = ">=0.18.1" },
-    { name = "pesq", marker = "(platform_machine != 'x86_64' or sys_platform != 'darwin') and extra == 'all'" },
-    { name = "pesq", marker = "(platform_machine != 'x86_64' or sys_platform != 'darwin') and extra == 'audio'" },
+    { name = "pesq", marker = "(platform_machine != 'x86_64' and extra == 'all') or (sys_platform != 'darwin' and extra == 'all')" },
+    { name = "pesq", marker = "(platform_machine != 'x86_64' and extra == 'audio') or (sys_platform != 'darwin' and extra == 'audio')" },
     { name = "pyopenjtalk", marker = "extra == 'all'" },
     { name = "pyopenjtalk", marker = "extra == 'speechlm2'" },
     { name = "pyopenjtalk", marker = "extra == 'tts'" },
@@ -1803,7 +1803,7 @@ wheels = [
 
 [[package]]
 name = "torch"
-version = "2.12.0+cu132"
+version = "2.13.0+cu132"
 source = { registry = "https://download.pytorch.org/whl/cu132" }
 dependencies = [
     { name = "filelock" },
@@ -1815,8 +1815,7 @@ dependencies = [
     { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.12.0%2Bcu132-cp313-cp313-win_amd64.whl", hash = "sha256:5c6ba58843e6ed19de159c6d19a8643751d95fa2b46888de806d3aef26d60779", upload-time = "2026-05-13T00:13:24Z" },
-    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.12.0%2Bcu132-cp313-cp313t-win_amd64.whl", hash = "sha256:27983ce55156b8deb910aa99650ebee9f43ddfe132edbfef89744a9ee1386cd7", upload-time = "2026-05-13T00:17:00Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.13.0%2Bcu132-cp313-cp313-win_amd64.whl", upload-time = "2026-07-08T11:20:54Z" },
 ]
 
 [[package]]

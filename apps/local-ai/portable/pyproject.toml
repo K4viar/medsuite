@@ -8,7 +8,7 @@ dependencies = ["pillow==13.0.0", "pypdfium2==5.15.2", "tesserocr==2.13.0"]
 speech = [
   "nemo-toolkit[asr] @ https://github.com/NVIDIA-NeMo/Speech/archive/4bf07836dfaa2138d55b05f3fdd3692872885e7d.tar.gz",
   "pyarrow==26.0.1",
-  "torch==2.12.0+cu132",
+  "torch==2.13.0",
   "websockets==16.0",
 ]
 
