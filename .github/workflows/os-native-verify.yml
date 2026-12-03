@@ -91,14 +91,29 @@ jobs:
         run: |
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
             case "$RUNNER_OS/$RUNNER_ARCH" in
-              Linux/X64) platform=x86_64-unknown-linux-gnu ;;
-              macOS/ARM64) platform=aarch64-apple-darwin ;;
-              macOS/X64) platform=x86_64-apple-darwin ;;
+              Linux/X64)
+                platform=x86_64-unknown-linux-gnu
+                sha256=0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2
+                ;;
+              macOS/ARM64)
+                platform=aarch64-apple-darwin
+                sha256=27af24edeace839730e8c9119783f12d5f694327d4771605021ca09db1ab0a87
+                ;;
+              macOS/X64)
+                platform=x86_64-apple-darwin
+                sha256=a5123096d662216ceaf69d68d6bbabb118c024d20d270bf0d639a830dd4ff97e
+                ;;
               *) echo "Unsupported Lean runner $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
             esac
             stage=$(mktemp -d)
-            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-$platform.tar.gz" |
-              tar -xz -C "$stage"
+            archive="$stage/elan.tar.gz"
+            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-$platform.tar.gz" -o "$archive"
+            if command -v sha256sum >/dev/null 2>&1; then
+              echo "$sha256  $archive" | sha256sum -c -
+            else
+              echo "$sha256  $archive" | shasum -a 256 -c -
+            fi
+            tar -xz -f "$archive" -C "$stage"
             "$stage/elan-init" -y --no-modify-path --default-toolchain none
           fi
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
@@ -115,7 +130,12 @@ jobs:
             New-Item -ItemType Directory -Path $stage | Out-Null
             $archive = Join-Path $stage 'elan.zip'
             $base = "https://github.com/leanprover/elan/releases/download/$env:ELAN_VERSION"
+            $expectedSha256 = '63f50605424284927799702347e2bdbd99d017b9d80ae083c65ee2189c4caf75'
             Invoke-WebRequest "$base/elan-x86_64-pc-windows-msvc.zip" -OutFile $archive
+            $actualSha256 = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
+            if ($actualSha256 -ne $expectedSha256) {
+              throw "elan archive SHA-256 mismatch: expected $expectedSha256, got $actualSha256"
+            }
             Expand-Archive $archive $stage
             & (Join-Path $stage 'elan-init.exe') -y --no-modify-path --default-toolchain none
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

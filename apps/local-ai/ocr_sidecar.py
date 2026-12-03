@@ -22,6 +22,12 @@ MAX_PIXELS = 16_000_000
 MAX_MEMORY = 512 * 1024 * 1024
 PAGE_TIMEOUT = 12
 FORMATS = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP"}
+ALLOWED_MEDIA_TYPES = {
+    "application/pdf": "application/pdf",
+    "image/png": "image/png",
+    "image/jpeg": "image/jpeg",
+    "image/webp": "image/webp",
+}
 
 
 def limit_worker_memory():
@@ -207,8 +213,8 @@ def run_server(model, token):
             if not compare_digest(self.headers.get("Authorization", "").encode(), b"Bearer " + token):
                 self.send_error(401)
                 return
-            media_type = self.headers.get("Content-Type")
-            if media_type != "application/pdf" and media_type not in FORMATS:
+            media_type = ALLOWED_MEDIA_TYPES.get(self.headers.get("Content-Type"))
+            if media_type is None:
                 self.send_error(415)
                 return
             lengths = self.headers.get_all("Content-Length", [])
