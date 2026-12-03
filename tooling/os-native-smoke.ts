@@ -24,6 +24,8 @@ const executable = resolve(
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !/^(PEP_LOCAL_|MEDSUITE_)/iu.test(name)),
 );
+if (process.platform === "darwin" && process.env["MEDSUITE_SMOKE_EPHEMERAL_KEYCHAIN"] === "1")
+  env["MEDSUITE_SMOKE_SNAPSHOT_DIAGNOSTIC"] = "1";
 const readyMessage = Schema.fromJsonString(
   Schema.Struct({ type: Schema.Literal("native-server.ready"), origin: Schema.String }),
 );
@@ -215,7 +217,10 @@ async function exportSnapshot(client: ReturnType<typeof api>, path: string) {
       assert(job.result?.type === "snapshot", "Snapshot result missing");
       return job.result.artifactId;
     }
-    assert(job.status === "queued" || job.status === "running", `Snapshot job ${job.status}`);
+    assert(
+      job.status === "queued" || job.status === "running",
+      `Snapshot job ${job.status} at step ${job.progress?.current ?? 0}`,
+    );
     await Bun.sleep(150);
     return publishedId();
   };

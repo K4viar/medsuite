@@ -202,6 +202,22 @@ export const NativeJobsLive = Layer.effect(
             Effect.gen(function* () {
               const cancelled = Cause.hasInterruptsOnly(cause);
               const error = Cause.squash(cause);
+              if (
+                !cancelled &&
+                task.job.type === "vault.snapshot.create" &&
+                process.env["MEDSUITE_SMOKE_SNAPSHOT_DIAGNOSTIC"] === "1" &&
+                error instanceof Error
+              ) {
+                const code = "code" in error ? error.code : error.name;
+                const frames = error.stack
+                  ?.split("\n")
+                  .filter((line) => /^ {4,8}at [\w.<>$ /:-]+(?:\([\w.$/:_-]+\))?$/u.test(line))
+                  .slice(0, 8);
+                console.error("Native snapshot smoke diagnostic", {
+                  code: typeof code === "string" && /^[\w-]{1,48}$/u.test(code) ? code : "unknown",
+                  frames,
+                });
+              }
               const failed = yield* update(task, {
                 type: cancelled ? "JobCancelled.v1" : "JobFailed.v1",
                 completedAt: jobTime(),
