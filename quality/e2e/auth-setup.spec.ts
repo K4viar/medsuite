@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { expectNoSeriousAccessibilityViolations, setupFirstAdmin, signInAsAdmin } from "./helpers";
 
 test("first admin can complete setup and reach the local dashboard", async ({ page }) => {
+  // This first test also pays for the cold Vite transform and exercises several reloads.
+  test.setTimeout(60_000);
   await setupFirstAdmin(page);
   await signInAsAdmin(page);
 

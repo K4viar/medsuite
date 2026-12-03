@@ -44,8 +44,9 @@ jobs:
         run: |
           bun run typecheck
           bun run tools:typecheck
-      - name: Cache elan and Lean build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore elan and Lean build cache
+        id: lean-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.elan
@@ -67,6 +68,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Verify Lean proofs and published documentation assets
         run: bun run lean:verify -- --check-only
+      - name: Save verified elan and Lean build cache
+        if: github.event_name == 'push' && steps.lean-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.elan
+            formal/medcalc-lean/.lake/build
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
 
       - name: Install Chromium
         run: bun x playwright install --with-deps chromium
