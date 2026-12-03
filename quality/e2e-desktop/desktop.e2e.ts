@@ -40,16 +40,8 @@ const exitEvent = Schema.fromJsonString(
 function observeLifecycle(app: ElectronApplication) {
   const ready = Promise.withResolvers<typeof NativeServerReadySchema.Type>();
   const exits: (typeof exitEvent.Type)[] = [];
-  const stderrLines: string[] = [];
   const child = app.process();
   const lines = createInterface({ input: child.stdout! });
-  child.stderr?.on("data", (chunk: Buffer | string) => {
-    const text = typeof chunk === "string" ? chunk : chunk.toString("utf8");
-    for (const line of text.split(/\r?\n/u)) {
-      if (line.trim()) stderrLines.push(line);
-    }
-    if (stderrLines.length > 40) stderrLines.splice(0, stderrLines.length - 40);
-  });
   lines.on("line", (line) => {
     const started = Schema.decodeUnknownResult(Schema.fromJsonString(NativeServerReadySchema))(
       line,
@@ -58,7 +50,7 @@ function observeLifecycle(app: ElectronApplication) {
     const stopped = Schema.decodeUnknownResult(exitEvent)(line);
     if (stopped._tag === "Success") exits.push(stopped.success);
   });
-  return { ready: ready.promise, exits, stderrLines, child, drained: once(lines, "close") };
+  return { ready: ready.promise, exits, child, drained: once(lines, "close") };
 }
 
 async function openEvents(page: Page, origin: string) {
@@ -300,9 +292,8 @@ test("Electron serves its clinical workspace and stops its whole host when the m
       throw error;
     });
   let events: Awaited<ReturnType<typeof openEvents>> | undefined;
-  let lifecycle: ReturnType<typeof observeLifecycle> | undefined;
   try {
-    lifecycle = observeLifecycle(app);
+    const lifecycle = observeLifecycle(app);
     const page = await app.firstWindow();
     const { origin, port } = await lifecycle.ready;
     expect(new URL(origin).port).toBe(String(port));
@@ -419,11 +410,6 @@ test("Electron serves its clinical workspace and stops its whole host when the m
     } finally {
       await reopened.close();
     }
-  } catch (error) {
-    if (lifecycle?.stderrLines.length) {
-      console.error("Electron stderr tail:\n" + lifecycle.stderrLines.join("\n"));
-    }
-    throw error;
   } finally {
     events?.socket.close();
     await app.close().catch(() => undefined);
