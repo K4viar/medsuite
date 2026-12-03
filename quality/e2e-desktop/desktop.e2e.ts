@@ -254,12 +254,10 @@ async function openEncounterAndPrint(
 function expectCleanVault(vault: string) {
   const walBytes = statSync(vault + "-wal", { throwIfNoEntry: false })?.size ?? 0;
   expect(walBytes, "Committed WAL must be checkpointed before reopening").toBe(0);
-  const db = new Database(vault, { readonly: true });
-  try {
-    expect(db.query("PRAGMA integrity_check").values()).toEqual([["ok"]]);
-  } finally {
-    db.close();
-  }
+  // Apple's SQLite needs a writable handle to initialize the sidecars of a closed WAL database.
+  using db = new Database(vault, { create: false });
+  db.exec("PRAGMA query_only=ON");
+  expect(db.query("PRAGMA integrity_check").values()).toEqual([["ok"]]);
 }
 
 test("Electron serves its clinical workspace and stops its whole host when the main window closes", async () => {
