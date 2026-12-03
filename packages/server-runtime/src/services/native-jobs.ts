@@ -1,5 +1,4 @@
 import { Cause, Context, Deferred, Effect, Layer, Queue, type Scope, Stream } from "effect";
-import { SQLiteError } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { canonicalBytes } from "@medsuite/vault-crypto";
 import { QueuedJobResultSchema } from "@medsuite/contracts/vault-jobs";
@@ -203,23 +202,6 @@ export const NativeJobsLive = Layer.effect(
             Effect.gen(function* () {
               const cancelled = Cause.hasInterruptsOnly(cause);
               const error = Cause.squash(cause);
-              if (
-                !cancelled &&
-                task.job.type === "vault.snapshot.create" &&
-                process.env["MEDSUITE_SMOKE_SNAPSHOT_DIAGNOSTIC"] === "1" &&
-                error instanceof Error
-              ) {
-                const code = "code" in error ? error.code : error.name;
-                const frames = error.stack
-                  ?.split("\n")
-                  .filter((line) => /^ {4,8}at [\w.<>$ /:-]+(?:\([\w.$/:_-]+\))?$/u.test(line))
-                  .slice(0, 8);
-                console.error("Native snapshot smoke diagnostic", {
-                  code: typeof code === "string" && /^[\w-]{1,48}$/u.test(code) ? code : "unknown",
-                  detail: error instanceof SQLiteError ? error.message : undefined,
-                  frames,
-                });
-              }
               const failed = yield* update(task, {
                 type: cancelled ? "JobCancelled.v1" : "JobFailed.v1",
                 completedAt: jobTime(),
