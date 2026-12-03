@@ -3,6 +3,7 @@ import { Image, Linking, Modal, ScrollView, useWindowDimensions, View } from "re
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import readingCard from "@medsuite/medcalc-presentation/assets/nihss/reading-sentences-ptbr.png";
 import {
+  nihssPrintablePictures,
   nihssStimuli,
   type StimulusType,
 } from "@medsuite/medcalc-presentation/instruments/nihss-stimuli";
@@ -24,6 +25,10 @@ export function NihssStimuli() {
     setActive(stimulus);
   };
   const stimulus = active ? nihssStimuli[active] : undefined;
+  const openPdf = (url: string) => {
+    setFailed(false);
+    void Linking.openURL(url).catch(() => setFailed(true));
+  };
   return (
     <Section title="Estímulos do NIHSS">
       <Message>
@@ -45,10 +50,16 @@ export function NihssStimuli() {
                     <Action
                       secondary
                       label="Abrir estímulo no PDF oficial do NINDS"
-                      onPress={() => {
-                        setFailed(false);
-                        void Linking.openURL(stimulus.url).catch(() => setFailed(true));
-                      }}
+                      onPress={() => openPdf(stimulus.url)}
+                    />
+                    <Message>
+                      Se o PDF do NINDS estiver indisponível, use a folha da American Heart
+                      Association. Mostre somente o painel da {stimulus.printablePanel}.
+                    </Message>
+                    <Action
+                      secondary
+                      label="Abrir folha da American Heart Association"
+                      onPress={() => openPdf(nihssPrintablePictures)}
                     />
                   </>
                 ) : (

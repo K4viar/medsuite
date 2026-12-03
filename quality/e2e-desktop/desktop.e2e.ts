@@ -321,6 +321,7 @@ test("Electron serves its clinical workspace and stops its whole host when the m
     const status = page
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "Estado local" }) });
+    await status.getByText("Detalhes técnicos", { exact: true }).click();
     await expect(status.getByText("MedSuite Desktop", { exact: true })).toBeVisible();
     await expect(status.getByText("Conectado", { exact: true })).toBeVisible();
 

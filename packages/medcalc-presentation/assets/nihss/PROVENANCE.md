@@ -6,6 +6,7 @@ The March 2025 NINDS NIH Stroke Scale links below provide the copyrighted scene 
 
 - [Description scene, NINDS PDF page 10](https://www.ninds.nih.gov/sites/default/files/2025-03/KnowStroke_NIHStrokeScale_March2025_508c.pdf#page=10)
 - [Object naming, NINDS PDF page 11](https://www.ninds.nih.gov/sites/default/files/2025-03/KnowStroke_NIHStrokeScale_March2025_508c.pdf#page=11)
+- [American Heart Association printable sheet](https://www.heart.org/-/media/Files/Professional/Quality-Improvement/Get-With-the-Guidelines/Get-With-The-Guidelines-Stroke/American-Stroke-Month/NIHSS-pictures-2024.pdf?sc_lang=en) provides the same scene on the left and the same object panel on the right as a fallback when the NINDS PDF is unavailable.
 
 The Portuguese reading card adapts figure 4 in Anexo B of the Brazilian Ministry of Health’s 2020 _Linha de Cuidado do Acidente Vascular Cerebral (AVC) no Adulto_, printed p. 42. MedSuite transcribed the sentences and reformatted them as an SVG, a PNG and plain text. These three files and the transcription below are distributed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), separately from the software license.
 

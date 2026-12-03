@@ -1,16 +1,20 @@
 const nindsExam =
   "https://www.ninds.nih.gov/sites/default/files/2025-03/KnowStroke_NIHStrokeScale_March2025_508c.pdf";
+export const nihssPrintablePictures =
+  "https://www.heart.org/-/media/Files/Professional/Quality-Improvement/Get-With-the-Guidelines/Get-With-The-Guidelines-Stroke/American-Stroke-Month/NIHSS-pictures-2024.pdf?sc_lang=en";
 
 export const nihssStimuli = {
   scene: {
     title: "Descrição de cena",
     subtitle: "Peça ao paciente para descrever tudo o que está acontecendo na imagem.",
     url: `${nindsExam}#page=10`,
+    printablePanel: "esquerda",
   },
   objects: {
     title: "Nomeação de objetos",
     subtitle: "Peça ao paciente para nomear cada figura mostrada.",
     url: `${nindsExam}#page=11`,
+    printablePanel: "direita",
   },
   "reading-card": {
     title: "Cartão de leitura",
