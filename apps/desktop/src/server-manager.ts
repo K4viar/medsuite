@@ -149,6 +149,7 @@ export class DesktopServerManager {
       const stdout = child.stdout;
       const stderr = child.stderr;
       stdout?.pipe(process.stdout, { end: false });
+      stderr?.pipe(process.stderr, { end: false });
       const reader = stdout ? createInterface({ input: stdout }) : null;
 
       const finish = (

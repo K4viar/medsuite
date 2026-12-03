@@ -208,8 +208,7 @@ export function makeVaultLifecycleLayer(path: string, options: VaultLifecycleOpt
               }
               return { status: await manager.getVaultStatus(), extra };
             },
-            catch: (error) =>
-              error instanceof VaultLifecycleError ? error : failure("unavailable"),
+            catch: (error) => mapVaultFailure(error),
           }),
         );
 
@@ -307,8 +306,7 @@ export function makeVaultLifecycleLayer(path: string, options: VaultLifecycleOpt
         withVault((vault) =>
           Effect.tryPromise({
             try: () => work(vault),
-            catch: (error) =>
-              error instanceof VaultLifecycleError ? error : failure("unavailable"),
+            catch: (error) => mapVaultFailure(error),
           }),
         );
 
@@ -490,6 +488,24 @@ export function makeVaultLifecycleLayer(path: string, options: VaultLifecycleOpt
       } satisfies VaultLifecycleServiceShape;
     }),
   );
+}
+
+function mapVaultFailure(error: unknown): VaultLifecycleError {
+  if (error instanceof VaultLifecycleError) return error;
+  const name = error instanceof Error ? error.name : typeof error;
+  const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+  const site =
+    error instanceof Error && typeof error.stack === "string"
+      ? error.stack
+          .split("\n")
+          .slice(1, 4)
+          .map((line) => line.trim())
+          .join(" <- ")
+      : "";
+  process.stderr.write(
+    `Falha ao operar o cofre (${name}${code ? `:${code}` : ""}${site ? ` @ ${site}` : ""}).\n`,
+  );
+  return failure("unavailable");
 }
 
 function failure(code: VaultLifecycleError["code"]): VaultLifecycleError {
