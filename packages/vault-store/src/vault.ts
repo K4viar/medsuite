@@ -5,14 +5,15 @@ import type { NativeActor } from "@medsuite/contracts/native-patient";
 import { Database, SQLiteError, constants } from "bun:sqlite";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
+  chmodSync,
   closeSync,
   fsyncSync,
   linkSync,
+  mkdtempSync,
   openSync,
   readSync,
   rmSync,
   statSync,
-  unlinkSync,
 } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
@@ -1653,17 +1654,16 @@ class UnlockedVault {
     options: { snapshot?: boolean; expectedSnapshotHash?: string } = {},
   ): { path: string; sha256: string; checkpoint: SignedCheckpoint; snapshotHash?: string } {
     this.ensureOpen();
-    if (this.sqlite.inTransaction || !statSync(directory).isDirectory())
+    const destination = resolve(directory);
+    if (this.sqlite.inTransaction || !statSync(destination).isDirectory())
       throw new VaultError("input");
     this.verify();
     const id = newId();
-    const partial = join(resolve(directory), id + ".partial");
-    let claimed = false;
+    const staging = mkdtempSync(join(destination, ".vault-copy-"));
+    const partial = join(staging, "vault.partial");
     try {
-      const file = openSync(partial, "wx", 0o600);
-      claimed = true;
-      closeSync(file);
       this.sqlite.query("VACUUM INTO ?").run(partial);
+      chmodSync(partial, 0o600);
       let snapshotHash: string | undefined;
       const check = (
         readonly: boolean,
@@ -1735,7 +1735,7 @@ class UnlockedVault {
       }
       const sha256 = fileHash(partial);
       const path = join(
-        resolve(directory),
+        destination,
         this.vaultId +
           "-g" +
           verification.facts +
@@ -1746,7 +1746,6 @@ class UnlockedVault {
           ".pepvault",
       );
       linkSync(partial, path);
-      unlinkSync(partial);
       return {
         path,
         sha256,
@@ -1754,9 +1753,7 @@ class UnlockedVault {
         ...(snapshotHash && { snapshotHash }),
       };
     } finally {
-      if (claimed)
-        for (const suffix of ["", "-wal", "-shm", "-journal"])
-          rmSync(partial + suffix, { force: true });
+      rmSync(staging, { recursive: true, force: true });
     }
   }
 

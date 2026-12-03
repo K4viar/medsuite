@@ -9,9 +9,10 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { tmpdir } from "node:os";
 import { newId } from "@medsuite/shared/ids";
 import { canonicalBytes } from "@medsuite/vault-crypto";
@@ -111,8 +112,10 @@ test("SQLite receives ciphertext only; DB, WAL, SHM, opaque actors and verified 
   expect(copy.path).not.toBe(second.path);
   expect(digest(copy.path)).toBe(copyHash);
   expect(() => vault.createVerifiedCopy(join(copiesDir, "missing", "directory"))).toThrow();
-  expect(readdirSync(copiesDir).filter((name) => name.endsWith(".pepvault"))).toHaveLength(2);
-  expect(readdirSync(copiesDir).some((name) => name.endsWith(".partial"))).toBe(false);
+  expect(readdirSync(copiesDir).toSorted()).toEqual(
+    [basename(copy.path), basename(second.path)].toSorted(),
+  );
+  if (process.platform !== "win32") expect(statSync(copy.path).mode & 0o777).toBe(0o600);
 
   const restored = await openVault(copy.path, passphrase, { readonly: true });
   handles.push(restored);

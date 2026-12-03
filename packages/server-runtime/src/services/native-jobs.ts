@@ -1,4 +1,5 @@
 import { Cause, Context, Deferred, Effect, Layer, Queue, type Scope, Stream } from "effect";
+import { SQLiteError } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { canonicalBytes } from "@medsuite/vault-crypto";
 import { QueuedJobResultSchema } from "@medsuite/contracts/vault-jobs";
@@ -215,6 +216,7 @@ export const NativeJobsLive = Layer.effect(
                   .slice(0, 8);
                 console.error("Native snapshot smoke diagnostic", {
                   code: typeof code === "string" && /^[\w-]{1,48}$/u.test(code) ? code : "unknown",
+                  detail: error instanceof SQLiteError ? error.message : undefined,
                   frames,
                 });
               }
