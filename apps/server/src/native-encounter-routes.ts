@@ -1,0 +1,354 @@
+import { UuidString } from "@medsuite/contracts/schema";
+import type { Context, Hono } from "hono";
+import { getBunServer } from "@hono/bun";
+import { Cause, Effect, Exit, Schema } from "effect";
+import {
+  AiServicesStatus,
+  AiSetupStatus,
+  ClinicianAiSettings,
+  PublicClinicianAiSettings,
+} from "@medsuite/contracts/ai/provider-config";
+import { ScribeDraftProposal } from "@medsuite/contracts/ai/scribe";
+import { ScoreProposalCard } from "@medsuite/contracts/medcalc/extraction";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import type { Permission } from "@medsuite/contracts/permissions";
+import { PrescriptionProposal } from "@medsuite/contracts/rx/proposal";
+import {
+  prescriptionOutputSchema,
+  prescriptionPreviewOutputSchema,
+  updatePrescriptionInputSchema,
+} from "@medsuite/contracts/prescription";
+import { withPrescriptionAmendment } from "@medsuite/server-runtime/prescription-amendment";
+import { NativeClinicalService } from "@medsuite/server-runtime/native-clinical";
+import {
+  encounterAudioReviewTelemetry,
+  encounterUncertaintyWave,
+  resolveAudioUncertainty,
+} from "@medsuite/server-runtime/encounter-audio-review";
+import {
+  AcousticUncertainty,
+  AudioReviewTelemetry,
+} from "@medsuite/contracts/realtime/audio-stream";
+import { YjsSnapshotCommit } from "@medsuite/contracts/realtime/yjs-sync";
+import {
+  ActiveEncounterState,
+  ApprovePrescriptionInput,
+  ApprovedPrescription,
+  ApproveScoreInput,
+  ClearActiveEncounterInput,
+  RecalculateReviewedScoreInput,
+  CommitYjsInput,
+  EncounterCaptureSession,
+  EncounterProposalInput,
+  PatientLongitudinalContext,
+  ScribeProposalInput,
+  SetActiveEncounterInput,
+  UpdateTranscriptSpeakerInput,
+  ResolveAcousticUncertaintyInput,
+} from "@medsuite/contracts/realtime/encounter-api";
+import { AcceptedScoreFactSchema, TranscriptFinalSchema } from "@medsuite/clinical-facts/record";
+import { AiSettingsService } from "@medsuite/server-runtime/ai-settings";
+import { EncounterAiService } from "@medsuite/server-runtime/encounter-ai";
+import { EncounterCollaboration } from "@medsuite/server-runtime/encounter-collaboration";
+import { EncounterFocusService } from "@medsuite/server-runtime/encounter-focus";
+import type { readVaultSession } from "@medsuite/server-runtime/native-auth";
+import type { NativeRuntime } from "@medsuite/server-runtime/native-runtime";
+import { AppError } from "@medsuite/shared/errors";
+
+export type VaultSession = NonNullable<Awaited<ReturnType<typeof readVaultSession>>>;
+const id = (c: Context, param = "encounterId") =>
+  Schema.decodeUnknownSync(UuidString)(c.req.param(param));
+const body = async <A>(c: Context, schema: Schema.Decoder<A>) =>
+  Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(await c.req.json());
+
+export function registerNativeEncounterRoutes(
+  app: Hono,
+  input: {
+    runtime: NativeRuntime;
+    actor: (c: Context, permission: Permission) => Promise<NativeActor>;
+    session: (headers: Headers) => Promise<VaultSession | null>;
+  },
+) {
+  type EncounterWork<A, E> = Effect.Effect<
+    A,
+    E,
+    | AiSettingsService
+    | EncounterAiService
+    | EncounterCollaboration
+    | EncounterFocusService
+    | NativeClinicalService
+  >;
+  const execute = async <A, E>(c: Context, work: EncounterWork<A, E>) => {
+    const result = await input.runtime.runPromiseExit(work, { signal: c.req.raw.signal });
+    if (Exit.isFailure(result)) throw Cause.squash(result.cause);
+    return result.value;
+  };
+  const run = async <A, I, E>(
+    c: Context,
+    schema: Schema.Codec<A, I>,
+    work: EncounterWork<A, E>,
+    status: 200 | 201 = 200,
+  ) => {
+    const result = await execute(c, work);
+    return new Response(JSON.stringify(Schema.encodeSync(schema)(result)), {
+      status,
+      headers: { "content-type": "application/json; charset=utf-8" },
+    });
+  };
+  const proposalInput = async <A>(c: Context, schema: Schema.Decoder<A>) => {
+    const actor = await input.actor(c, "clinical:write");
+    const encounterId = id(c);
+    const options = await body(c, schema);
+    if (c.env) getBunServer<Bun.Server<unknown>>(c)?.timeout?.(c.req.raw, 0);
+    return { actor, encounterId, options };
+  };
+  app.get("/api/settings/ai", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    return run(
+      c,
+      PublicClinicianAiSettings,
+      Effect.flatMap(AiSettingsService, (service) => service.get(actor)),
+    );
+  });
+  app.get("/api/settings/ai/setup", async (c) => {
+    await input.actor(c, "clinical:write");
+    c.header("Cache-Control", "no-store");
+    return run(
+      c,
+      AiSetupStatus,
+      Effect.flatMap(AiSettingsService, (service) => service.setup()),
+    );
+  });
+  app.get("/api/settings/ai/services-status", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    c.header("Cache-Control", "no-store");
+    return run(
+      c,
+      AiServicesStatus,
+      Effect.flatMap(AiSettingsService, (service) => service.servicesStatus(actor)),
+    );
+  });
+  app.put("/api/settings/ai", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const settings = await body(c, ClinicianAiSettings);
+    return run(
+      c,
+      PublicClinicianAiSettings,
+      Effect.flatMap(AiSettingsService, (service) => service.put(actor, settings)),
+    );
+  });
+  app.get("/api/patients/:patientId/longitudinal", async (c) => {
+    const actor = await input.actor(c, "records:read");
+    return run(
+      c,
+      PatientLongitudinalContext,
+      Effect.flatMap(EncounterAiService, (service) =>
+        service.longitudinal(actor, id(c, "patientId")),
+      ),
+    );
+  });
+  app.get("/api/encounters/:encounterId/transcripts", async (c) => {
+    const actor = await input.actor(c, "records:read");
+    return run(
+      c,
+      Schema.Array(TranscriptFinalSchema),
+      Effect.flatMap(EncounterAiService, (service) => service.transcripts(actor, id(c))),
+    );
+  });
+  app.patch("/api/encounters/:encounterId/transcripts/:turnId", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const { speaker } = await body(c, UpdateTranscriptSpeakerInput);
+    return run(
+      c,
+      TranscriptFinalSchema,
+      Effect.flatMap(EncounterAiService, (service) =>
+        service.updateTranscriptSpeaker(actor, id(c), id(c, "turnId"), speaker),
+      ),
+    );
+  });
+  app.get("/api/encounters/:encounterId/uncertainties/:uncertaintyId/audio", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const encounterId = id(c);
+    const uncertaintyId = Schema.decodeUnknownSync(AcousticUncertainty.fields.id)(
+      c.req.param("uncertaintyId"),
+    );
+    const wave = await execute(
+      c,
+      Effect.flatMap(NativeClinicalService, (service) =>
+        service.perform(
+          actor,
+          (repo) => encounterUncertaintyWave(repo, encounterId, uncertaintyId),
+          {
+            operation: "/api/encounters/:encounterId/uncertainties/:uncertaintyId/audio",
+            subjectId: encounterId,
+          },
+        ),
+      ),
+    );
+    return new Response(wave, {
+      headers: { "content-type": "audio/wav", "cache-control": "no-store" },
+    });
+  });
+  app.patch("/api/encounters/:encounterId/uncertainties/:uncertaintyId", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const encounterId = id(c);
+    const uncertaintyId = Schema.decodeUnknownSync(AcousticUncertainty.fields.id)(
+      c.req.param("uncertaintyId"),
+    );
+    const command = await body(c, ResolveAcousticUncertaintyInput);
+    return run(
+      c,
+      AcousticUncertainty,
+      Effect.flatMap(NativeClinicalService, (service) =>
+        service.perform(actor, (repo) =>
+          resolveAudioUncertainty(repo, encounterId, uncertaintyId, command),
+        ),
+      ),
+    );
+  });
+  app.get("/api/encounters/:encounterId/audio-review/telemetry", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const encounterId = id(c);
+    return run(
+      c,
+      AudioReviewTelemetry,
+      Effect.flatMap(NativeClinicalService, (service) =>
+        service.perform(actor, (repo) => encounterAudioReviewTelemetry(repo, encounterId)),
+      ),
+    );
+  });
+  app.post("/api/encounters/:encounterId/scribe/propose", async (c) => {
+    const { actor, encounterId, options } = await proposalInput(c, ScribeProposalInput);
+    return run(
+      c,
+      ScribeDraftProposal,
+      Effect.flatMap(EncounterAiService, (service) =>
+        service.proposeScribe(actor, encounterId, options),
+      ),
+    );
+  });
+  app.post("/api/encounters/:encounterId/scores/propose", async (c) => {
+    const { actor, encounterId } = await proposalInput(c, EncounterProposalInput);
+    return run(
+      c,
+      Schema.Array(ScoreProposalCard),
+      Effect.flatMap(EncounterAiService, (service) => service.proposeScores(actor, encounterId)),
+    );
+  });
+  app.post("/api/encounters/:encounterId/scores/review", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const { proposalId } = await body(c, RecalculateReviewedScoreInput);
+    return run(
+      c,
+      ScoreProposalCard,
+      Effect.flatMap(EncounterAiService, (service) =>
+        service.recalculateReviewedScore(actor, id(c), proposalId),
+      ),
+    );
+  });
+  app.post("/api/encounters/:encounterId/scores/approve", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const command = await body(c, ApproveScoreInput);
+    return run(
+      c,
+      AcceptedScoreFactSchema,
+      Effect.flatMap(EncounterAiService, (service) =>
+        service.approveScoreProposal(actor, id(c), command),
+      ),
+      201,
+    );
+  });
+  app.post("/api/encounters/:encounterId/rx/propose", async (c) => {
+    const { actor, encounterId } = await proposalInput(c, EncounterProposalInput);
+    return run(
+      c,
+      Schema.Array(PrescriptionProposal),
+      Effect.flatMap(EncounterAiService, (service) => service.proposeRx(actor, encounterId)),
+    );
+  });
+  app.post("/api/prescriptions/:id/preview", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const command = await body(c, updatePrescriptionInputSchema);
+    return run(
+      c,
+      prescriptionPreviewOutputSchema,
+      withPrescriptionAmendment(actor, id(c, "id"), command, (documents, current, protocol) =>
+        documents.amendmentReview(current, command, protocol?.alerts ?? []),
+      ),
+    );
+  });
+  app.patch("/api/prescriptions/:id", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const command = await body(c, updatePrescriptionInputSchema);
+    return run(
+      c,
+      prescriptionOutputSchema,
+      withPrescriptionAmendment(actor, id(c, "id"), command, (documents, current, protocol) => ({
+        prescription: documents.updatePrescription(current, command, protocol),
+      })),
+    );
+  });
+  app.post("/api/encounters/:encounterId/rx/approve", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const command = await body(c, ApprovePrescriptionInput);
+    return run(
+      c,
+      ApprovedPrescription,
+      Effect.flatMap(EncounterAiService, (service) =>
+        service.approvePrescriptionProposal(actor, id(c), command),
+      ),
+      201,
+    );
+  });
+  app.post("/api/encounters/:encounterId/yjs/snapshot", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const { expectedUpdatedAt } = await body(c, CommitYjsInput);
+    return run(
+      c,
+      YjsSnapshotCommit,
+      Effect.flatMap(EncounterCollaboration, (service) =>
+        service.commitYjsSnapshot(actor, id(c), expectedUpdatedAt),
+      ),
+      201,
+    );
+  });
+  app.get("/api/encounters/active", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    return run(
+      c,
+      ActiveEncounterState,
+      Effect.flatMap(EncounterFocusService, (service) => service.getActive(actor)),
+    );
+  });
+  app.put("/api/encounters/active", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const command = await body(c, SetActiveEncounterInput);
+    return run(
+      c,
+      ActiveEncounterState,
+      Effect.flatMap(EncounterFocusService, (service) => service.setFocus(actor, command)),
+    );
+  });
+  app.delete("/api/encounters/active", async (c) => {
+    const actor = await input.actor(c, "clinical:write");
+    const command = await body(c, ClearActiveEncounterInput);
+    return run(
+      c,
+      ActiveEncounterState,
+      Effect.flatMap(EncounterFocusService, (service) => service.clearFocus(actor, command)),
+    );
+  });
+  app.post("/api/encounters/:encounterId/capture-session", async (c) => {
+    const session = await input.session(c.req.raw.headers);
+    if (!session) throw new AppError("Autenticação necessária.", 401);
+    await body(c, EncounterProposalInput);
+    return run(
+      c,
+      EncounterCaptureSession,
+      Effect.flatMap(EncounterCollaboration, (service) =>
+        service.captureSession(session.user, session.sessionId, session.expiresAt, id(c)),
+      ),
+      201,
+    );
+  });
+}

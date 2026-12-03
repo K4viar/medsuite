@@ -1,0 +1,830 @@
+import { clinicDayBoundary } from "@medsuite/clinical-domain/clinic-calendar";
+import { patientPii } from "./patient-pii";
+import { stableJsonStringify } from "@medsuite/shared/json";
+import { richTextToPlainText } from "@medsuite/shared/rich-text";
+import { isDeepStrictEqual } from "node:util";
+import { createHash } from "node:crypto";
+import {
+  RxSuggestionPipeline,
+  ScorePipeline,
+  ScribeService,
+  type ScorePipelineCard,
+  type ScoreSource,
+} from "@medsuite/ai-pipeline";
+import { AcceptedScoreFactSchema } from "@medsuite/clinical-facts/record";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import { PrescriptionSafetyBlockedError } from "@medsuite/contracts/primitives/errors";
+import { EncounterId, PatientId, ProposalId } from "@medsuite/contracts/primitives/ids";
+import type { TranscriptSpeaker } from "@medsuite/contracts/realtime/audio-stream";
+import type { RealtimeEnvelope } from "@medsuite/contracts/realtime/protocol";
+import {
+  encounterProposalGenerationSeconds,
+  type ApprovePrescriptionInput,
+  type ApproveScoreInput,
+  type ScribeProposalInput,
+} from "@medsuite/contracts/realtime/encounter-api";
+import { ProposedMedicationItem, type PrescriptionProposal } from "@medsuite/contracts/rx/proposal";
+import {
+  getPatientLongitudinalContext,
+  latestPossibleCollection,
+  renalMeasurements,
+  listEncounterTranscriptTurns,
+} from "@medsuite/projections/longitudinal";
+import { RxProtocolEngine, type RxPatientContext } from "@medsuite/rx-protocols";
+import { normalizeMedicationSafetyText } from "@medsuite/clinical-domain/medication-safety";
+import { AppError } from "@medsuite/shared/errors";
+import { YjsRoomManager } from "@medsuite/realtime-sync";
+import { Context, Effect, Layer, PubSub, Schema } from "effect";
+import { aiSettings, AiSettingsService } from "./ai-settings";
+import { EncounterEvents } from "./encounter-events";
+import { roomKey, stableId, vaultAccessId } from "./encounter-identity";
+import { NativeClinicalService, type NativeClinicalRepository } from "./native-clinical";
+import { persistProposalReview, type ProposalAudioReview } from "./proposal-audio-review";
+
+export function encounterContext(repo: NativeClinicalRepository, id: string, write = false) {
+  if (write) repo.context.writePermission();
+  const encounter = repo.encounters.get(id);
+  const patient = repo.context.patient(encounter.patientId);
+  if (write && encounter.status !== "in_progress")
+    throw new AppError("O atendimento já foi concluído.", 409);
+  return { encounter, patient };
+}
+
+function encounterChart(repo: NativeClinicalRepository, id: string, active = true) {
+  const { encounter, patient } = encounterContext(repo, id, active);
+  const { activeMedications, activeAllergies, labs, vitals } = getPatientLongitudinalContext(
+    repo.context.vault,
+    patient.id,
+  );
+  const cutoff = Math.min(Date.now(), clinicDayBoundary(encounter.consultationDate, "end"));
+  return {
+    encounter,
+    patient,
+    activeMedications,
+    activeAllergies,
+    safetyLabels: repo.structured
+      .safety(patient.id)
+      .filter(
+        ({ status, category }) =>
+          status === "active" && (category === "problem" || category === "alert"),
+      )
+      .map(({ label }) => normalizeMedicationSafetyText(label)),
+    labs: labs.filter((lab) => latestPossibleCollection(lab) <= cutoff),
+    vitals: vitals.filter(({ takenAt }) => Date.parse(takenAt) <= cutoff),
+  };
+}
+
+function rxPatient({
+  encounter,
+  patient,
+  activeMedications,
+  activeAllergies,
+  safetyLabels,
+  labs,
+  vitals,
+}: ReturnType<typeof encounterChart>): RxPatientContext {
+  const renal = renalMeasurements(labs);
+  const date = encounter.consultationDate;
+  const ageYears =
+    Number(date.slice(0, 4)) -
+    Number(patient.dateOfBirth.slice(0, 4)) -
+    Number(date.slice(5) < patient.dateOfBirth.slice(5));
+  const weightKg = vitals.findLast((entry) => entry.weightKg != null)?.weightKg;
+  const heightCm = vitals.findLast((entry) => entry.heightCm != null)?.heightCm;
+  const sex = patient.sexGender;
+  const reviewed = (
+    key: keyof NonNullable<typeof encounter.clinicalReview>,
+    affirmative: RegExp,
+  ) => {
+    if (safetyLabels.some((label) => affirmative.test(label))) return true;
+    const status = encounter.clinicalReview?.[key];
+    return status === "present" ? true : status === "absent" ? false : undefined;
+  };
+  const pregnant = reviewed(
+    "pregnancy",
+    /^(?:gestante|gestacao|gravidez)(?: em curso| confirmada)?$/u,
+  );
+  const lactating = reviewed("lactation", /^(?:lactante|amamentacao|lactacao)(?: em curso)?$/u);
+  const unstableCreatinine = reviewed(
+    "unstableCreatinine",
+    /\b(?:lesao renal aguda|creatinina instavel|aki|lra)\b/u,
+  );
+  const kidneyReplacementTherapy = reviewed(
+    "kidneyReplacementTherapy",
+    /^(?:hemodialise|dialise(?: peritoneal)?|terapia renal substitutiva)$/u,
+  );
+  return {
+    patientId: PatientId.make(patient.id),
+    encounterId: EncounterId.make(encounter.id),
+    ...(ageYears >= 0 && { ageYears }),
+    ...((sex === "female" || sex === "male") && { sex }),
+    ...(weightKg != null && { weightKg }),
+    ...(heightCm != null && { heightCm }),
+    ...(pregnant !== undefined && { pregnant }),
+    ...(lactating !== undefined && { lactating }),
+    ...(unstableCreatinine !== undefined && { unstableCreatinine }),
+    ...(kidneyReplacementTherapy !== undefined && { kidneyReplacementTherapy }),
+    ...(renal.serumCreatinineMgDl !== undefined && {
+      serumCreatinineMgDl: renal.serumCreatinineMgDl,
+    }),
+    ...(renal.egfrMlMin173m2 !== undefined && { egfrMlMin173m2: renal.egfrMlMin173m2 }),
+    ...(renal.creatinineClearanceMlMin !== undefined && {
+      creatinineClearanceMlMin: renal.creatinineClearanceMlMin,
+    }),
+    ...(renal.absoluteGfrMlMin !== undefined && { absoluteGfrMlMin: renal.absoluteGfrMlMin }),
+    activeAllergies: activeAllergies.map(({ label }) => ({ substance: label })),
+    activeMedications: activeMedications.map(({ label }) => ({ name: label })),
+  };
+}
+
+export function prescriptionAmendmentPatient(repo: NativeClinicalRepository, encounterId: string) {
+  return rxPatient(encounterChart(repo, encounterId, false));
+}
+
+function measuredVitals(vital: ReturnType<typeof encounterChart>["vitals"][number]) {
+  const pressure = vital.bloodPressure.trim();
+  const isPressure =
+    /^\d{1,3}(?:[.,]\d{1,2})?\s*(?:[/x]|por)\s*\d{1,3}(?:[.,]\d{1,2})?(?:\s*mmHg)?$/iu.test(
+      pressure,
+    );
+  const readings: readonly [string, string | number | null | undefined, string][] = [
+    ["PA", isPressure ? pressure : null, ""],
+    ["FC", vital.heartRateBpm, " bpm"],
+    ["FR", vital.respiratoryRateBpm, " irpm"],
+    ["Temperatura", vital.temperatureC, " °C"],
+    ["SpO₂", vital.oxygenSaturationPercent, "%"],
+    ["Peso", vital.weightKg, " kg"],
+    ["Altura", vital.heightCm, " cm"],
+    ["IMC", vital.bmi, " kg/m²"],
+  ];
+
+  return readings
+    .flatMap(([label, value, unit]) => (value == null ? [] : [`${label}: ${value}${unit}`]))
+    .join("\n");
+}
+
+function templateHeadings(content: unknown): string[] {
+  if (!content || typeof content !== "object") return [];
+  const node = content as { type?: unknown; content?: unknown; text?: unknown };
+  if (node.type === "heading") {
+    const label = richTextToPlainText(node).trim();
+    return label ? [label] : [];
+  }
+  if (!Array.isArray(node.content)) return [];
+  return node.content.flatMap(templateHeadings);
+}
+
+function encounterEvidence(
+  repo: NativeClinicalRepository,
+  id: string,
+  readDraftText: (encounterId: EncounterId) => string | undefined,
+  pendingIds?: ReadonlySet<string>,
+) {
+  const chart = encounterChart(repo, id);
+  const { encounter, patient } = chart;
+  const vaultId = vaultAccessId(repo.context.vault);
+  const encounterId = EncounterId.make(id);
+  const collaborativeNote = readDraftText(roomKey(vaultId, encounterId));
+  const turns = listEncounterTranscriptTurns(repo.context.vault, patient.id, id);
+  const draftRecord = repo.encounters.draftRecord(id);
+  const draft = draftRecord?.entity;
+  const summaryRecord = repo.context.find("clinicalSummary", patient.id);
+  const note = richTextToPlainText((draft ?? encounter).richTextContentJson).trim();
+  const manualSections = {
+    motivo: draft?.reasonForEncounter ?? encounter.reasonForEncounter,
+    avaliação: draft?.assessment ?? encounter.assessment,
+    conduta: draft?.plan ?? encounter.plan,
+    ...(note && { nota: note }),
+  };
+  const vital = chart.vitals.findLast((entry) => entry.consultationId === encounter.id);
+  const noteRevision = {
+    updatedAt: encounter.updatedAt,
+    draftFactId: draftRecord?.revision.factId ?? null,
+    collaborativeDigest: noteDigest(collaborativeNote),
+  };
+  const digest = (reopen?: ReadonlySet<string>) =>
+    createHash("sha256")
+      .update(
+        stableJsonStringify([
+          patient.id,
+          manualSections,
+          summaryRecord?.revision.factId,
+          chart.labs,
+          vital,
+          turns.map(({ uncertainties, ...turn }) => [
+            turn,
+            uncertainties?.map(
+              ({
+                promoted: _promoted,
+                status,
+                chosenText,
+                resolvedAt,
+                noteScope,
+                reviewTimeMs,
+                ...acoustics
+              }) =>
+                !status || status === "open" || reopen?.has(acoustics.id)
+                  ? acoustics
+                  : { ...acoustics, status, chosenText, resolvedAt, noteScope, reviewTimeMs },
+            ),
+          ]),
+        ]),
+      )
+      .digest("base64url");
+  const clinicalEvidenceDigest = digest();
+  const openAcousticIds = new Set(
+    turns.flatMap((turn) =>
+      (turn.uncertainties ?? [])
+        .filter((span) => !span.status || span.status === "open")
+        .map((span) => span.id),
+    ),
+  );
+  return {
+    chart,
+    vaultId,
+    encounterId,
+    collaborativeNote,
+    turns,
+    draft,
+    summary: summaryRecord?.entity,
+    manualSections,
+    vital,
+    noteRevision,
+    clinicalEvidenceDigest,
+    openAcousticIds,
+    previousReviewDigest: pendingIds ? digest(pendingIds) : clinicalEvidenceDigest,
+  };
+}
+
+function collect(
+  repo: NativeClinicalRepository,
+  id: string,
+  readDraftText: (encounterId: EncounterId) => string | undefined,
+  scribeOptions?: typeof ScribeProposalInput.Type,
+) {
+  const {
+    chart,
+    vaultId,
+    encounterId,
+    collaborativeNote,
+    turns,
+    draft,
+    summary,
+    manualSections,
+    vital,
+    noteRevision,
+    clinicalEvidenceDigest,
+    openAcousticIds,
+  } = encounterEvidence(repo, id, readDraftText);
+  const { encounter, patient } = chart;
+  const explicitSections = scribeOptions?.templateSections?.filter((section) => section.trim());
+  const selectedTemplate = scribeOptions?.templateId
+    ? repo.administration.templates().find((item) => item.id === scribeOptions.templateId)
+    : undefined;
+  const resolvedTemplateSections = explicitSections?.length
+    ? explicitSections
+    : selectedTemplate
+      ? templateHeadings(selectedTemplate.contentJson)
+      : templateHeadings(draft?.richTextContentJson ?? encounter.richTextContentJson);
+  const laboratorySources = chart.labs.map(({ id: labId, analyte, value, unit }) => ({
+    sourceKind: "lab_result" as const,
+    sourceId: labId,
+    text: `${analyte === "creatinine" ? "Creatinina" : analyte}: ${typeof value === "number" ? value : value.text} ${unit ?? ""}`,
+  }));
+  const measurements = vital ? measuredVitals(vital) : "";
+  const summarySections = {
+    problemas: summary?.activeProblems ?? "",
+    alergias: summary?.allergies ?? "",
+    medicamentos: summary?.currentMedications ?? "",
+    antecedentes: summary?.relevantHistory ?? "",
+    observações: summary?.importantNotes ?? "",
+  };
+  const structuredChartSections = {
+    ...summarySections,
+    ...(laboratorySources.length > 0 && {
+      "exames laboratoriais": laboratorySources.map(({ text }) => text).join("\n"),
+    }),
+    ...(measurements && { "sinais vitais": measurements }),
+  };
+  const sources: ScoreSource[] = [
+    { sourceKind: "manual_note", sourceId: id, text: Object.values(manualSections).join("\n") },
+    {
+      sourceKind: "structured_chart",
+      sourceId: patient.id,
+      text: Object.values(summarySections).join("\n"),
+    },
+    ...laboratorySources,
+    ...(vital && measurements
+      ? [{ sourceKind: "vital_sign" as const, sourceId: vital.id, text: measurements }]
+      : []),
+    ...turns.map(({ turnId, text, startedAtMs, uncertainties }) => ({
+      sourceKind: "audio_transcript" as const,
+      sourceId: turnId,
+      text,
+      timestampMs: startedAtMs,
+      ...(uncertainties && { uncertainties }),
+    })),
+  ];
+
+  return {
+    config: aiSettings(repo.context),
+    vaultId,
+    noteRevision,
+    clinicalEvidenceDigest,
+    openAcousticIds,
+    contextPii: patientPii(repo, patient),
+    encounterId,
+    patientId: PatientId.make(patient.id),
+    sources: collaborativeNote?.trim()
+      ? [...sources, { sourceKind: "manual_note" as const, sourceId: id, text: collaborativeNote }]
+      : sources,
+    manualSections: collaborativeNote?.trim()
+      ? { ...manualSections, evolução: collaborativeNote }
+      : manualSections,
+    structuredChartSections,
+    ...(resolvedTemplateSections.length > 0 && { templateSections: resolvedTemplateSections }),
+    transcriptTurns: turns,
+    rxPatient: rxPatient(chart),
+  };
+}
+
+function noteDigest(note: string | undefined) {
+  return note?.trim() ? createHash("sha256").update(note).digest("base64url") : null;
+}
+
+type Proposal = ScorePipelineCard | PrescriptionProposal;
+const sameMedications = Schema.toEquivalence(Schema.Array(ProposedMedicationItem));
+function rejectBlocked(proposal: PrescriptionProposal) {
+  if (proposal.blocked || proposal.alerts.some(({ severity }) => severity === "blocking"))
+    throw new PrescriptionSafetyBlockedError({
+      proposalId: proposal.proposalId,
+      message: "A proposta contém um bloqueio de segurança.",
+    });
+}
+
+const makeEncounterAi = Effect.gen(function* () {
+  const clinical = yield* NativeClinicalService;
+  const rooms = yield* YjsRoomManager;
+  const events = yield* EncounterEvents;
+  const settings = yield* AiSettingsService;
+  const scribe = yield* ScribeService;
+  const scores = yield* ScorePipeline;
+  const rx = yield* RxSuggestionPipeline;
+  const engine = yield* RxProtocolEngine;
+  const proposals = new Map<
+    string,
+    Pick<
+      ReturnType<typeof collect>,
+      "vaultId" | "noteRevision" | "clinicalEvidenceDigest" | "openAcousticIds"
+    > & {
+      proposal: Proposal;
+      originalScore?: ScorePipelineCard;
+      actorId: string;
+      expiresAt: number;
+    }
+  >();
+  const publish = (
+    vaultId: string,
+    payload: Extract<RealtimeEnvelope, { type: "proposal" }>["payload"],
+  ) => PubSub.publish(events, { vaultId, message: { version: 1, type: "proposal", payload } });
+  const remember = (
+    proposal: Proposal,
+    actorId: string,
+    {
+      vaultId,
+      noteRevision,
+      clinicalEvidenceDigest,
+      openAcousticIds,
+    }: Pick<
+      ReturnType<typeof collect>,
+      "vaultId" | "noteRevision" | "clinicalEvidenceDigest" | "openAcousticIds"
+    >,
+    originalScore?: ScorePipelineCard,
+  ) => {
+    const oldest = proposals.keys().next();
+    if (proposals.size >= 512 && !oldest.done) proposals.delete(oldest.value);
+    proposals.set(proposal.proposalId, {
+      proposal,
+      ...(originalScore && { originalScore }),
+      actorId,
+      vaultId,
+      noteRevision,
+      clinicalEvidenceDigest,
+      openAcousticIds,
+      expiresAt: Date.now() + 60 * 60_000,
+    });
+  };
+  const lookup = (repo: NativeClinicalRepository, encounterId: string, proposalId: ProposalId) => {
+    const saved = proposals.get(proposalId);
+    if (
+      !saved ||
+      saved.expiresAt <= Date.now() ||
+      saved.actorId !== repo.context.actor.id ||
+      saved.vaultId !== vaultAccessId(repo.context.vault) ||
+      saved.proposal.encounterId !== encounterId
+    )
+      throw new AppError("Proposta indisponível. Gere uma nova proposta.", 404);
+    return saved;
+  };
+  const find = (repo: NativeClinicalRepository, encounterId: string, proposalId: ProposalId) => {
+    const saved = lookup(repo, encounterId, proposalId);
+    if ("protocolId" in saved.proposal) rejectBlocked(saved.proposal);
+    if (saved.proposal.pendingReview?.length)
+      throw new AppError(
+        "Revise os pontos de áudio e atualize a proposta antes da aprovação.",
+        409,
+      );
+    const current = encounterEvidence(repo, encounterId, rooms.readDraftText);
+    if (
+      !isDeepStrictEqual(current.noteRevision, saved.noteRevision) ||
+      current.clinicalEvidenceDigest !== saved.clinicalEvidenceDigest
+    )
+      throw new AppError("As fontes clínicas foram alteradas. Gere uma nova proposta.", 409);
+    return saved.proposal;
+  };
+  const fromSources = <A, E>(
+    actor: NativeActor,
+    id: string,
+    run: (context: ReturnType<typeof collect>) => Effect.Effect<A, E>,
+    reviews?: (output: A) => readonly ProposalAudioReview[],
+    scribeOptions?: typeof ScribeProposalInput.Type,
+  ) =>
+    Effect.gen(function* () {
+      const input = yield* clinical.perform(actor, (repo) =>
+        collect(repo, id, rooms.readDraftText, scribeOptions),
+      );
+      const output = yield* settings.withSettings(input.config, run(input));
+      const latest = yield* clinical.perform(actor, (repo) => {
+        encounterContext(repo, id, true);
+        if (vaultAccessId(repo.context.vault) !== input.vaultId)
+          throw new AppError("O cofre ativo mudou.", 409);
+        if (reviews) {
+          const current = encounterEvidence(repo, id, rooms.readDraftText);
+          if (
+            !isDeepStrictEqual(current.noteRevision, input.noteRevision) ||
+            current.clinicalEvidenceDigest !== input.clinicalEvidenceDigest
+          )
+            throw new AppError("As fontes clínicas mudaram. Gere uma nova proposta.", 409);
+          if (
+            input.transcriptTurns.some((turn) => turn.uncertainties?.length) &&
+            persistProposalReview(repo, input, reviews(output))
+          )
+            return encounterEvidence(repo, id, rooms.readDraftText);
+        }
+        return input;
+      });
+      return {
+        input: {
+          ...input,
+          clinicalEvidenceDigest: latest.clinicalEvidenceDigest,
+          openAcousticIds: latest.openAcousticIds,
+        },
+        output,
+      };
+    }).pipe(
+      Effect.timeoutOrElse({
+        duration: encounterProposalGenerationSeconds * 1000,
+        orElse: () =>
+          Effect.fail(new AppError("O modelo excedeu o prazo para gerar a proposta.", 504)),
+      }),
+    );
+  const proposeScribe = (
+    actor: NativeActor,
+    id: string,
+    options?: typeof ScribeProposalInput.Type,
+  ) =>
+    Effect.gen(function* () {
+      const { input, output } = yield* fromSources(
+        actor,
+        id,
+        (source) => scribe.draft(source),
+        (draft) => [draft],
+        options,
+      );
+      yield* publish(input.vaultId, { kind: "scribe", proposal: output });
+      return output;
+    });
+  const proposeRx = (actor: NativeActor, id: string) =>
+    Effect.gen(function* () {
+      const { input, output } = yield* fromSources(
+        actor,
+        id,
+        (source) =>
+          rx.propose({
+            patient: source.rxPatient,
+            contextPii: source.contextPii,
+            sources: source.sources,
+            clinicalContext: source.sources.map(({ text }) => text).join("\n"),
+          }),
+        (items) => items,
+      );
+      for (const proposal of output) {
+        remember(proposal, actor.id, input);
+        yield* publish(input.vaultId, { kind: "rx", proposal });
+      }
+      return output;
+    });
+  return {
+    longitudinal: (actor: NativeActor, id: string) =>
+      clinical.perform(
+        actor,
+        ({ context }) => {
+          context.patient(id);
+          return getPatientLongitudinalContext(context.vault, id);
+        },
+        { operation: "/api/patients/:patientId/longitudinal", subjectId: id },
+      ),
+    transcripts: (actor: NativeActor, id: string) =>
+      clinical.perform(
+        actor,
+        (repo) => {
+          const { patient } = encounterContext(repo, id);
+          return listEncounterTranscriptTurns(repo.context.vault, patient.id, id);
+        },
+        { operation: "/api/encounters/:encounterId/transcripts", subjectId: id },
+      ),
+    updateTranscriptSpeaker: (
+      actor: NativeActor,
+      id: string,
+      turnId: string,
+      speaker: TranscriptSpeaker,
+    ) =>
+      clinical.perform(actor, (repo) => {
+        const { context } = repo;
+        context.writePermission("transcriptFinal");
+        const { patient } = encounterContext(repo, id);
+        const current = context.require("transcriptFinal", turnId).entity;
+        if (current.encounterId !== id || current.patientId !== patient.id)
+          throw new AppError("Turno de transcrição não encontrado neste atendimento.", 404);
+        if (current.speaker === speaker && current.diarizationReconciled) return current;
+        return context.save(
+          "transcriptFinal",
+          turnId,
+          { ...current, speaker, diarizationReconciled: true },
+          { speaker },
+          { reason: "Identificação do falante revisada pelo profissional" },
+        );
+      }),
+    proposeScribe,
+    proposeScores: (actor: NativeActor, id: string) =>
+      Effect.gen(function* () {
+        const { input, output } = yield* fromSources(
+          actor,
+          id,
+          (inputLocal2) => scores.propose(inputLocal2),
+          (items) => items,
+        );
+        for (const proposal of output) {
+          remember(proposal, actor.id, input);
+          yield* publish(input.vaultId, { kind: "score", proposal });
+        }
+        return output;
+      }),
+    proposeRx,
+    proposeEncounterBundle: (actor: NativeActor, id: string) =>
+      Effect.gen(function* () {
+        const rxOutcome = yield* Effect.result(proposeRx(actor, id));
+        const selectionOutcome = yield* Effect.result(
+          fromSources(actor, id, (input) => scores.selectCalculators(input)),
+        );
+        const scribeOutcome = yield* Effect.result(proposeScribe(actor, id));
+        const scoreOutcome =
+          selectionOutcome._tag === "Success"
+            ? yield* Effect.result(
+                Effect.gen(function* () {
+                  const selectedIds = selectionOutcome.success.output;
+                  if (!selectedIds.length) return [];
+                  const { input, output } = yield* fromSources(
+                    actor,
+                    id,
+                    (inputLocal6) => scores.extractCalculators(inputLocal6, selectedIds),
+                    (items) => items,
+                  );
+                  for (const proposal of output) {
+                    remember(proposal, actor.id, input);
+                    yield* publish(input.vaultId, { kind: "score", proposal });
+                  }
+                  return output;
+                }),
+              )
+            : selectionOutcome;
+
+        for (const outcome of [scribeOutcome, scoreOutcome, rxOutcome]) {
+          if (outcome._tag === "Failure") yield* Effect.fail(outcome.failure);
+        }
+      }),
+    recalculateReviewedScore: (actor: NativeActor, id: string, proposalId: ProposalId) =>
+      Effect.gen(function* () {
+        const candidate = yield* clinical.perform(actor, (repo) => {
+          const { patient } = encounterContext(repo, id, true);
+          const saved = lookup(repo, id, proposalId);
+          const card = saved.proposal;
+          if (!("kind" in card) || card.patientId !== patient.id)
+            throw new AppError("Proposta de escore indisponível.", 404);
+          const current = encounterEvidence(repo, id, rooms.readDraftText, saved.openAcousticIds);
+          if (
+            !isDeepStrictEqual(current.noteRevision, saved.noteRevision) ||
+            current.previousReviewDigest !== saved.clinicalEvidenceDigest
+          )
+            throw new AppError("As fontes clínicas foram alteradas. Gere uma nova proposta.", 409);
+          if (current.clinicalEvidenceDigest === saved.clinicalEvidenceDigest)
+            return { ready: card };
+          const original = saved.originalScore ?? card;
+          const nextId = ProposalId.make(
+            stableId("reviewed-score", original.proposalId, current.clinicalEvidenceDigest),
+          );
+          const cached = proposals.get(nextId)?.proposal;
+          if (cached && "kind" in cached) return { ready: cached };
+          const sources = current.turns.map(({ turnId, text, startedAtMs, uncertainties }) => ({
+            sourceKind: "audio_transcript" as const,
+            sourceId: turnId,
+            text,
+            timestampMs: startedAtMs,
+            ...(uncertainties && { uncertainties }),
+          }));
+          return { saved, card: original, nextId, sources, digest: current.clinicalEvidenceDigest };
+        });
+        if (candidate.ready) return candidate.ready;
+        const result = yield* scores
+          .recalculateReviewed(
+            candidate.card,
+            candidate.sources,
+            candidate.nextId,
+            candidate.saved.openAcousticIds,
+          )
+          .pipe(
+            Effect.mapError((error) =>
+              error._tag === "CalculatorError" && error.code === "invalid_input"
+                ? new AppError(
+                    "O valor revisado foi recusado pelo motor do escore. Confira a medida no trecho e na evolução.",
+                    422,
+                  )
+                : error,
+            ),
+          );
+        if (!result)
+          return yield* Effect.fail(
+            new AppError("A revisão alterou outra fonte do escore. Gere uma nova proposta.", 409),
+          );
+        const verified = yield* clinical.perform(actor, (repo) => {
+          encounterContext(repo, id, true);
+          if (lookup(repo, id, proposalId) !== candidate.saved)
+            throw new AppError("A proposta mudou. Gere uma nova proposta.", 409);
+          const current = encounterEvidence(repo, id, rooms.readDraftText);
+          if (
+            candidate.digest !== current.clinicalEvidenceDigest ||
+            !isDeepStrictEqual(current.noteRevision, candidate.saved.noteRevision)
+          )
+            throw new AppError("As fontes clínicas mudaram. Gere uma nova proposta.", 409);
+          const cached = proposals.get(candidate.nextId)?.proposal;
+          if (cached && "kind" in cached) return cached;
+          remember(result, actor.id, current, candidate.card);
+          return result;
+        });
+        if (verified === result)
+          yield* publish(candidate.saved.vaultId, { kind: "score", proposal: verified });
+        return verified;
+      }),
+    approveScoreProposal: (
+      actor: NativeActor,
+      id: string,
+      { proposalId, fields }: typeof ApproveScoreInput.Type,
+    ) =>
+      Effect.gen(function* () {
+        const scoreId = stableId("accepted-score", proposalId);
+        const existingScore = (repo: NativeClinicalRepository, patientId: string) => {
+          const existing = repo.context.find("acceptedScore", scoreId)?.entity;
+          if (
+            existing?.acceptedByClinicianId === actor.id &&
+            existing.encounterId === id &&
+            existing.patientId === patientId
+          )
+            return existing;
+          return undefined;
+        };
+        const save = (
+          repo: NativeClinicalRepository,
+          verified: Extract<ScorePipelineCard, { kind: "computable" }>,
+        ) => {
+          const { kind: _, fields: inputs, ...rest } = verified;
+          const score = Schema.decodeUnknownSync(AcceptedScoreFactSchema)({
+            ...rest,
+            scoreId,
+            inputs,
+            factType: "accepted_score",
+            acceptedAt: repo.context.now(),
+            acceptedByClinicianId: actor.id,
+          });
+          return repo.context.save(
+            "acceptedScore",
+            scoreId,
+            score,
+            { proposalId },
+            {
+              reason: "Escore aceito pelo profissional",
+            },
+          );
+        };
+
+        const candidate = yield* clinical.perform(actor, (repo) => {
+          const { patient } = encounterContext(repo, id, true);
+          const existing = existingScore(repo, patient.id);
+          if (existing) return existing;
+          const proposal = find(repo, id, proposalId);
+          if (!("kind" in proposal) || proposal.patientId !== patient.id)
+            throw new AppError("A proposta ainda não tem um escore calculado.", 409);
+          return proposal.kind === "computable" ? save(repo, proposal) : proposal;
+        });
+        if ("factType" in candidate) return candidate;
+        if (!fields)
+          return yield* Effect.fail(
+            new AppError("Preencha os campos obrigatórios do escore.", 409),
+          );
+        const completed = yield* scores
+          .complete(candidate, fields)
+          .pipe(
+            Effect.mapError(
+              () => new AppError("Não foi possível verificar os campos do escore.", 409),
+            ),
+          );
+
+        return yield* clinical.perform(actor, (repo) => {
+          const { patient } = encounterContext(repo, id, true);
+          const existing = existingScore(repo, patient.id);
+          if (existing) return existing;
+          if (find(repo, id, proposalId) !== candidate || completed.patientId !== patient.id)
+            throw new AppError("A proposta do escore mudou.", 409);
+          return save(repo, completed);
+        });
+      }),
+    approvePrescriptionProposal: (
+      actor: NativeActor,
+      id: string,
+      command: typeof ApprovePrescriptionInput.Type,
+    ) =>
+      Effect.gen(function* () {
+        const candidate = yield* clinical.perform(actor, (repo) => {
+          const patient = rxPatient(encounterChart(repo, id));
+          const saved = find(repo, id, command.proposalId);
+          if (!("protocolId" in saved) || saved.patientId !== patient.patientId)
+            throw new AppError("Proposta de prescrição indisponível.", 404);
+          return { saved, patient, vaultId: vaultAccessId(repo.context.vault) };
+        });
+        const reevaluated = yield* engine.evaluateProtocol({
+          protocolId: candidate.saved.protocolId,
+          patient: candidate.patient,
+          proposalId: command.proposalId,
+        });
+        return yield* clinical.perform(actor, (repo) => {
+          rejectBlocked(reevaluated);
+          find(repo, id, command.proposalId);
+          if (
+            vaultAccessId(repo.context.vault) !== candidate.vaultId ||
+            !isDeepStrictEqual(rxPatient(encounterChart(repo, id)), candidate.patient) ||
+            !sameMedications(candidate.saved.medications, reevaluated.medications)
+          )
+            throw new AppError("O contexto da prescrição mudou. Gere uma nova proposta.", 409);
+          const selection = command.selectedMedications;
+          if (selection && (!selection.length || new Set(selection).size !== selection.length))
+            throw new AppError("Selecione pelo menos um medicamento sem repetir itens.");
+          const selected = selection
+            ? selection.map((dcb) => {
+                const item = reevaluated.medications.find((medication) => medication.dcb === dcb);
+                if (!item)
+                  throw new AppError("O medicamento selecionado não faz parte da proposta.");
+                return item;
+              })
+            : reevaluated.medications;
+          const quantities = command.quantities;
+          if (!quantities || quantities.length !== selected.length)
+            throw new AppError("Informe a quantidade de cada medicamento selecionado.");
+          const medications = selected.map((item, index) => ({
+            medicationName: item.dcb,
+            dosage: `${item.dose.value} ${item.dose.unit}`,
+            route: item.route,
+            frequency: item.frequency,
+            duration: item.duration,
+            quantity: quantities[index],
+            instructions: item.instructions ?? "",
+          }));
+          return repo.documents.createPrescription(
+            {
+              patientId: candidate.patient.patientId,
+              consultationId: id,
+              requestId: stableId("approved-rx", command.proposalId),
+              medications,
+              ...(command.warningOverride && { warningOverride: command.warningOverride }),
+            },
+            reevaluated,
+          );
+        });
+      }),
+    clear: Effect.sync(() => proposals.clear()),
+  };
+});
+
+export class EncounterAiService extends Context.Service<
+  EncounterAiService,
+  Effect.Success<typeof makeEncounterAi>
+>()("@medsuite/EncounterAiService") {}
+export const EncounterAiLive = Layer.effect(EncounterAiService, makeEncounterAi);

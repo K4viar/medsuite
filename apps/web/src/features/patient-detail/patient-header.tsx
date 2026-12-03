@@ -1,0 +1,625 @@
+import { useToast } from "@medsuite/ui";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { CalculatorDateTimeInput } from "@medsuite/medcalc-ui/components/calculator";
+import {
+  patientSafetyEntrySchema,
+  type PatientSafetyEntry,
+} from "@medsuite/contracts/patient-safety";
+import { Schema } from "effect";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarPlus,
+  ClipboardList,
+  Command,
+  Download,
+  Pill,
+  Printer,
+  X,
+} from "lucide-react";
+import { Badge, Button, Field, Input, Select, Textarea } from "../../components/ui/primitives";
+import { useDialogFocus } from "../../components/use-dialog-focus";
+import {
+  createAppointment,
+  createPatientSafetyEntry,
+  exportPatientChart,
+  queryKeys,
+} from "../../lib/api";
+import { localDateTimeInput, parseAppointmentStart } from "../agenda/appointment-editor";
+import { downloadJson, formatAge, formatCpf, formatDate, nextReturnStartAt } from "./helpers";
+import type { Patient } from "./types";
+
+export function PatientHeader({
+  canWrite,
+  canExport,
+  patient,
+  safetyEntries,
+  safetyState,
+  onOpenPrescriptions,
+  onAttend,
+  attendPending,
+  hasActiveEncounter,
+  canScheduleFirstConsultation,
+  onSafetySaved,
+  onOpenOmni,
+}: {
+  canWrite: boolean;
+  canExport: boolean;
+  patient: Patient;
+  safetyEntries: PatientSafetyEntry[];
+  safetyState: "loading" | "error" | "ready";
+  onOpenPrescriptions: () => void;
+  onAttend: () => void;
+  attendPending: boolean;
+  hasActiveEncounter: boolean;
+  canScheduleFirstConsultation: boolean;
+  onSafetySaved: () => Promise<void>;
+  onOpenOmni: () => void;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [appointmentMessage, setAppointmentMessage] = useState("");
+  const [scheduledReturnDate, setScheduledReturnDate] = useState<string | null>(null);
+  const [appointmentRequestId, setAppointmentRequestId] = useState(() => crypto.randomUUID());
+  const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  const [returnStartsAt, setReturnStartsAt] = useState(() =>
+    localDateTimeInput(nextReturnStartAt()),
+  );
+  const [returnDuration, setReturnDuration] = useState(30);
+  const [safetyAddOpen, setSafetyAddOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportPurpose, setExportPurpose] = useState("");
+  const [exportConfirmation, setExportConfirmation] = useState("");
+  const [exportAcknowledged, setExportAcknowledged] = useState(false);
+  const exportMutation = useMutation({
+    mutationFn: () => exportPatientChart(patient.id, exportPurpose.trim()),
+    onSuccess: (data) => {
+      downloadJson(`prontuario-${patient.fullName}.json`, data);
+      setExportDialogOpen(false);
+      setExportPurpose("");
+      setExportConfirmation("");
+      setExportAcknowledged(false);
+      toast({ title: "Prontuário exportado.", tone: "success" });
+    },
+  });
+  const appointmentMutation = useMutation({
+    mutationFn: (startsAt: Date) =>
+      createAppointment({
+        requestId: appointmentRequestId,
+        patientId: patient.id,
+        patientName: patient.fullName,
+        startsAt: startsAt.toISOString(),
+        durationMinutes: returnDuration,
+        reason: "Retorno",
+        notes: "Criado a partir do prontuário.",
+      }),
+    onSuccess: async (_, startsAt) => {
+      setAppointmentRequestId(crypto.randomUUID());
+      setScheduledReturnDate(localDateTimeInput(startsAt).slice(0, 10));
+      setAppointmentMessage(`Retorno agendado para ${startsAt.toLocaleString("pt-BR")}.`);
+      setReturnDialogOpen(false);
+      toast({ title: "Retorno confirmado na agenda.", tone: "success" });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.appointmentsRoot }),
+      ]);
+    },
+  });
+  const activeAllergies = safetyEntries.filter(
+    (entry) => entry.category === "allergy" && entry.status === "active",
+  );
+  const activeAlerts = safetyEntries.filter(
+    (entry) => entry.category === "alert" && entry.status === "active",
+  );
+  const activeProblems = safetyEntries.filter(
+    (entry) => entry.category === "problem" && entry.status === "active",
+  );
+  const activeMedications = safetyEntries.filter(
+    (entry) => entry.category === "medication" && entry.status === "active",
+  );
+  return (
+    <>
+      <div className="-mx-3 -mb-2.5 flex min-w-0 flex-col items-start gap-x-3 gap-y-0.5 bg-clinical-surface px-3 py-1.5 sm:flex-row sm:items-center md:-mx-5 md:-mb-3 md:px-5 lg:sticky lg:top-12 lg:z-10">
+        <Link
+          to="/"
+          className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md text-xs font-medium text-clinical-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinical-primary"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          Voltar ao painel e agenda
+        </Link>
+        <div className="w-full min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h1 className="min-w-0 break-words text-base leading-snug font-semibold text-clinical-text [overflow-wrap:anywhere] md:text-lg">
+              {patient.fullName}
+            </h1>
+            <Badge tone="blue">{formatAge(patient.dateOfBirth)} anos</Badge>
+          </div>
+          <p className="truncate text-xs text-clinical-muted">
+            {formatDate(patient.dateOfBirth)} · {formatCpf(patient.documentId)} ·{" "}
+            {patient.phone || "sem telefone"}
+          </p>
+        </div>
+      </div>
+      <div className="-mx-3 min-w-0 border-b border-clinical-border bg-clinical-surface px-3 pb-2 md:-mx-5 md:px-5">
+        <div className="flex max-w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap">
+          {canWrite ? (
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0 whitespace-nowrap"
+                disabled={attendPending}
+                onClick={onAttend}
+              >
+                <ClipboardList size={14} />
+                {attendPending ? "Abrindo..." : hasActiveEncounter ? "Retomar" : "Atender"}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0 whitespace-nowrap"
+                disabled={safetyState !== "ready"}
+                onClick={onOpenPrescriptions}
+              >
+                <Pill size={14} />
+                Emitir receita
+              </Button>
+              {canScheduleFirstConsultation && (
+                <Link
+                  to="/agenda"
+                  search={{ new: 1, patientId: patient.id }}
+                  className="inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-clinical-border-strong bg-clinical-surface px-2 text-xs font-medium text-clinical-text hover:bg-clinical-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinical-primary md:min-h-7"
+                >
+                  <CalendarPlus size={14} aria-hidden="true" />
+                  Agendar consulta
+                </Link>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0 whitespace-nowrap"
+                disabled={appointmentMutation.isPending}
+                onClick={() => {
+                  setReturnStartsAt(localDateTimeInput(nextReturnStartAt()));
+                  setReturnDialogOpen(true);
+                }}
+              >
+                <CalendarPlus size={14} />
+                Agendar retorno
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0 whitespace-nowrap"
+                disabled={safetyState !== "ready"}
+                onClick={onOpenOmni}
+              >
+                <Command size={14} />
+                Omni
+              </Button>
+            </>
+          ) : null}
+          {canExport ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="shrink-0 whitespace-nowrap"
+              onClick={() => setExportDialogOpen(true)}
+            >
+              <Download size={14} />
+              Exportar
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="secondary"
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => window.open(`/print/patients/${patient.id}/summary`, "_blank")}
+          >
+            <Printer size={14} />
+            Imprimir/PDF
+          </Button>
+        </div>
+        {appointmentMessage ? (
+          <output className="block mt-2 text-sm text-clinical-success-ink">
+            {appointmentMessage}{" "}
+            <Link
+              to="/agenda"
+              search={
+                scheduledReturnDate
+                  ? { scope: "day", date: scheduledReturnDate }
+                  : { scope: "upcoming" }
+              }
+            >
+              Ver agenda.
+            </Link>
+          </output>
+        ) : null}
+        {appointmentMutation.error ? (
+          <p className="mt-2 text-sm text-clinical-danger-ink" role="alert">
+            Não foi possível agendar o retorno. Revise os dados e tente novamente.
+          </p>
+        ) : null}
+        {exportMutation.error ? (
+          <p className="mt-2 text-sm text-clinical-danger-ink" role="alert">
+            Não foi possível exportar. Nenhum arquivo foi baixado.
+          </p>
+        ) : null}
+        {patient.notes ? (
+          <p className="mt-2 text-sm text-clinical-warning-ink">{patient.notes}</p>
+        ) : null}
+        <div className="mt-1.5 grid gap-1.5">
+          {safetyState === "ready" ? (
+            <>
+              <div className="flex max-w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto text-[11px] sm:flex-wrap">
+                <SafetyChip tone="red" label="Alergias" entries={activeAllergies} />
+                <SafetyChip tone="amber" label="Alertas" entries={activeAlerts} />
+                <SafetyChip tone="blue" label="Problemas" entries={activeProblems} />
+                <SafetyChip tone="green" label="Medicamentos" entries={activeMedications} />
+                {canWrite && !safetyAddOpen ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-h-6 shrink-0 whitespace-nowrap px-1.5 text-[11px]"
+                    onClick={() => setSafetyAddOpen(true)}
+                  >
+                    <AlertTriangle size={12} />
+                    Adicionar segurança
+                  </Button>
+                ) : null}
+              </div>
+              {canWrite && safetyAddOpen ? (
+                <SafetyQuickAdd
+                  patientId={patient.id}
+                  onClose={() => setSafetyAddOpen(false)}
+                  onSaved={onSafetySaved}
+                />
+              ) : null}
+            </>
+          ) : (
+            <div
+              className={`rounded-md border p-2 text-sm font-medium ${
+                safetyState === "error"
+                  ? "border-clinical-danger/35 bg-clinical-danger-surface text-clinical-danger-ink"
+                  : "border-clinical-border bg-clinical-surface text-clinical-text"
+              }`}
+              role={safetyState === "error" ? "alert" : "status"}
+            >
+              {safetyState === "error"
+                ? "Segurança clínica indisponível. Não prescreva até recarregar os alertas."
+                : "Carregando alergias e alertas de segurança..."}
+            </div>
+          )}
+        </div>
+      </div>
+      {canWrite && returnDialogOpen ? (
+        <ReturnAppointmentDialog
+          patient={patient}
+          startsAt={returnStartsAt}
+          duration={returnDuration}
+          pending={appointmentMutation.isPending}
+          error={appointmentMutation.error}
+          onStartsAt={setReturnStartsAt}
+          onDuration={setReturnDuration}
+          onCancel={() => setReturnDialogOpen(false)}
+          onConfirm={appointmentMutation.mutate}
+        />
+      ) : null}
+      {canExport && exportDialogOpen ? (
+        <ExportPatientDialog
+          patient={patient}
+          purpose={exportPurpose}
+          confirmation={exportConfirmation}
+          acknowledged={exportAcknowledged}
+          pending={exportMutation.isPending}
+          error={exportMutation.error}
+          onPurpose={setExportPurpose}
+          onConfirmation={setExportConfirmation}
+          onAcknowledged={setExportAcknowledged}
+          onCancel={() => setExportDialogOpen(false)}
+          onConfirm={() => exportMutation.mutate()}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function ReturnAppointmentDialog({
+  patient,
+  startsAt,
+  duration,
+  pending,
+  error,
+  onStartsAt,
+  onDuration,
+  onCancel,
+  onConfirm,
+}: {
+  patient: Patient;
+  startsAt: string;
+  duration: number;
+  pending: boolean;
+  error: Error | null;
+  onStartsAt: (value: string) => void;
+  onDuration: (value: number) => void;
+  onCancel: () => void;
+  onConfirm: (startsAt: Date) => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useDialogFocus(dialogRef, onCancel, !pending);
+  const parsedStart = parseAppointmentStart(startsAt);
+  return (
+    <dialog
+      ref={dialogRef}
+      className="m-auto w-[calc(100%-2rem)] border border-clinical-border text-clinical-text backdrop:bg-clinical-bg/75 max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-lg bg-clinical-surface p-5 shadow-xl"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
+      <h2
+        id={titleId}
+        className="text-lg font-semibold text-clinical-text"
+        tabIndex={-1}
+        data-dialog-initial-focus
+      >
+        Confirmar retorno
+      </h2>
+      <div className="mt-3 rounded-md border border-clinical-info/35 bg-clinical-info-surface p-3 text-sm text-clinical-info-ink">
+        <strong>Paciente: {patient.fullName}</strong>
+        <p>
+          Nascimento {formatDate(patient.dateOfBirth)} · CPF {formatCpf(patient.documentId)}
+        </p>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <CalculatorDateTimeInput label="Data e hora" value={startsAt} onChange={onStartsAt} />
+        <Field label="Duração em minutos">
+          <Input
+            type="number"
+            min={10}
+            max={240}
+            step={5}
+            value={duration}
+            required
+            onChange={(event) => onDuration(Number(event.target.value))}
+          />
+        </Field>
+      </div>
+      <p className="mt-2 text-xs text-clinical-muted">
+        Horário local: {new Intl.DateTimeFormat().resolvedOptions().timeZone}.
+      </p>
+      {!parsedStart && (
+        <p className="mt-2 text-sm text-clinical-danger-ink">Informe a data e a hora completas.</p>
+      )}
+      {error ? (
+        <p className="mt-3 text-sm text-clinical-danger-ink" role="alert">
+          Não foi possível agendar. Os campos foram mantidos.
+        </p>
+      ) : null}
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button
+          type="button"
+          disabled={!parsedStart || duration < 10 || duration > 240 || pending}
+          onClick={() => {
+            if (parsedStart) onConfirm(parsedStart);
+          }}
+        >
+          {pending ? "Agendando..." : "Confirmar retorno"}
+        </Button>
+      </div>
+    </dialog>
+  );
+}
+
+function ExportPatientDialog({
+  patient,
+  purpose,
+  confirmation,
+  acknowledged,
+  pending,
+  error,
+  onPurpose,
+  onConfirmation,
+  onAcknowledged,
+  onCancel,
+  onConfirm,
+}: {
+  patient: Patient;
+  purpose: string;
+  confirmation: string;
+  acknowledged: boolean;
+  pending: boolean;
+  error: Error | null;
+  onPurpose: (value: string) => void;
+  onConfirmation: (value: string) => void;
+  onAcknowledged: (value: boolean) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useDialogFocus(dialogRef, onCancel, !pending);
+  const valid =
+    purpose.trim().length >= 5 &&
+    confirmation === "EXPORTAR PRONTUARIO SEM CRIPTOGRAFIA" &&
+    acknowledged;
+  return (
+    <dialog
+      ref={dialogRef}
+      className="m-auto w-[calc(100%-2rem)] border border-clinical-border text-clinical-text backdrop:bg-clinical-bg/75 max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-lg bg-clinical-surface p-5 shadow-xl"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
+      <h2
+        id={titleId}
+        className="text-lg font-semibold text-clinical-danger-ink"
+        tabIndex={-1}
+        data-dialog-initial-focus
+      >
+        Exportar prontuário em texto legível
+      </h2>
+      <div className="mt-3 rounded-md border border-clinical-danger/35 bg-clinical-danger-surface p-3 text-sm text-clinical-danger-ink">
+        <strong>Paciente: {patient.fullName}</strong>
+        <p>
+          Nascimento {formatDate(patient.dateOfBirth)} · CPF {formatCpf(patient.documentId)}
+        </p>
+        <p className="mt-2">
+          O arquivo JSON conterá dados clínicos sem criptografia e será baixado neste dispositivo.
+          Guarde-o somente em destino controlado.
+        </p>
+      </div>
+      <div className="mt-4 grid gap-3">
+        <Field label="Finalidade auditável da exportação">
+          <Textarea
+            value={purpose}
+            minLength={5}
+            required
+            placeholder="Ex.: entregar cópia solicitada pelo paciente"
+            onChange={(event) => onPurpose(event.target.value)}
+          />
+        </Field>
+        <label className="flex items-start gap-2 text-sm font-medium text-clinical-text">
+          <input
+            type="checkbox"
+            className="mt-1 size-4"
+            checked={acknowledged}
+            onChange={(event) => onAcknowledged(event.target.checked)}
+          />
+          Conferi a identidade, a finalidade e o destino do arquivo sem criptografia.
+        </label>
+        <Field label="Digite EXPORTAR PRONTUARIO SEM CRIPTOGRAFIA">
+          <Input
+            value={confirmation}
+            autoComplete="off"
+            onChange={(event) => onConfirmation(event.target.value)}
+          />
+        </Field>
+      </div>
+      {error ? (
+        <p className="mt-3 text-sm text-clinical-danger-ink" role="alert">
+          Não foi possível exportar. Os dados foram mantidos para tentar novamente.
+        </p>
+      ) : null}
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="button" variant="danger" disabled={!valid || pending} onClick={onConfirm}>
+          {pending ? "Exportando..." : "Baixar JSON legível"}
+        </Button>
+      </div>
+    </dialog>
+  );
+}
+
+function SafetyChip({
+  tone,
+  label,
+  entries,
+}: {
+  tone: "red" | "amber" | "blue" | "green";
+  label: string;
+  entries: PatientSafetyEntry[];
+}) {
+  const color = {
+    red: "border-clinical-danger/35 bg-clinical-danger-surface text-clinical-danger-ink",
+    amber: "border-clinical-warning/35 bg-clinical-warning-surface text-clinical-warning-ink",
+    blue: "border-clinical-info/35 bg-clinical-info-surface text-clinical-info-ink",
+    green: "border-clinical-success/35 bg-clinical-success-surface text-clinical-success-ink",
+  }[tone];
+  const text = entries.length ? entries.map((entry) => entry.label).join(", ") : "sem registro";
+  return (
+    <span className={`shrink-0 whitespace-nowrap rounded-md border px-1.5 py-0.5 ${color}`}>
+      <strong>{label}:</strong> {text}
+    </span>
+  );
+}
+
+function SafetyQuickAdd({
+  patientId,
+  onClose,
+  onSaved,
+}: {
+  patientId: string;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [label, setLabel] = useState("");
+  const [details, setDetails] = useState("");
+  const [category, setCategory] = useState<PatientSafetyEntry["category"]>("allergy");
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const mutation = useMutation({
+    mutationFn: () =>
+      createPatientSafetyEntry({
+        requestId,
+        patientId,
+        category,
+        label,
+        details,
+        status: "active",
+        onsetDate: null,
+      }),
+    onSuccess: async () => {
+      setRequestId(crypto.randomUUID());
+      setLabel("");
+      setDetails("");
+      onClose();
+      await onSaved();
+    },
+  });
+
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
+
+  return (
+    <div className="grid w-full gap-2 rounded-md border border-clinical-border bg-clinical-surface p-2 md:grid-cols-[150px_1fr_1fr_auto]">
+      <Select
+        aria-label="Tipo de segurança"
+        value={category}
+        onChange={(event) =>
+          setCategory(
+            Schema.decodeUnknownSync(patientSafetyEntrySchema.fields.category)(event.target.value),
+          )
+        }
+      >
+        <option value="allergy">Alergia</option>
+        <option value="problem">Problema</option>
+        <option value="medication">Medicamento</option>
+        <option value="alert">Alerta</option>
+      </Select>
+      <Input
+        aria-label="Nome do item de segurança"
+        value={label}
+        placeholder="Dipirona, HAS, anticoagulado..."
+        onChange={(event) => setLabel(event.target.value)}
+      />
+      <Input
+        aria-label="Detalhes do item de segurança"
+        value={details}
+        placeholder="Reação, dose, observação"
+        onChange={(event) => setDetails(event.target.value)}
+      />
+      <div className="flex gap-2">
+        <Button disabled={!label || mutation.isPending} onClick={() => mutation.mutate()}>
+          Salvar
+        </Button>
+        <Button variant="ghost" className="px-2" onClick={onClose} aria-label="Fechar">
+          <X size={16} />
+        </Button>
+      </div>
+    </div>
+  );
+}

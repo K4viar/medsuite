@@ -1,0 +1,100 @@
+import { expect, test } from "bun:test";
+import type { JsonValue } from "@medsuite/contracts/shared";
+import {
+  createTemplateSection,
+  createTemplateSections,
+  moveTemplateSection,
+  readTemplateSections,
+  updateTemplateSection,
+  writeTemplateDocument,
+  writeTemplateSections,
+} from "../src/template-sections";
+
+const content: JsonValue[] = [
+  { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "Avaliação" }] },
+  {
+    type: "paragraph",
+    attrs: { textAlign: "right" },
+    content: [{ type: "text", text: "Texto preservado", marks: [{ type: "bold" }] }],
+  },
+  { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Plano" }] },
+  {
+    type: "table",
+    content: [
+      {
+        type: "tableRow",
+        content: [
+          {
+            type: "tableCell",
+            attrs: { colspan: 1, rowspan: 1 },
+            content: [
+              { type: "paragraph", content: [{ type: "text", text: "Tabela preservada" }] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+function sections() {
+  let next = 0;
+  return readTemplateSections(content, () => `section-${next++}`);
+}
+
+test("metadata-only template edits preserve headings, marks, alignment and tables", () => {
+  expect(writeTemplateSections(sections())).toEqual(content);
+});
+
+test("existing empty or absent content stays unchanged; defaults belong to creation", () => {
+  let next = 0;
+  const newKey = () => `section-${next++}`;
+  for (const original of [{ type: "doc" }, { type: "doc", content: [] }]) {
+    const existing = readTemplateSections(original.content, newKey);
+    expect(existing).toEqual([]);
+    expect(writeTemplateDocument(existing, original)).toStrictEqual(original);
+  }
+  expect(createTemplateSections(newKey).map((section) => section.title)).toEqual([
+    "Queixa principal",
+    "Avaliação",
+    "Plano",
+  ]);
+});
+
+test("moving sections preserves stable identities and rich nodes without changing the source", () => {
+  const initial = sections();
+  const moved = moveTemplateSection(initial, "section-1", -1);
+  expect(moved.map((section) => section.key)).toEqual(["section-1", "section-0"]);
+  expect(initial.map((section) => section.key)).toEqual(["section-0", "section-1"]);
+  expect(writeTemplateSections(moved)).toEqual([...content.slice(2), ...content.slice(0, 2)]);
+  expect(moveTemplateSection(initial, "missing", 1)).toBe(initial);
+  expect(moveTemplateSection(initial, "section-0", -1)).toBe(initial);
+});
+
+test("editing one section leaves the other section's structured content intact", () => {
+  const initial = sections();
+  const changed = updateTemplateSection(initial, "section-0", {
+    body: "Primeira linha\nSegunda linha",
+  });
+  expect(writeTemplateSections(changed)).toEqual([
+    ...content.slice(0, 1),
+    { type: "paragraph", content: [{ type: "text", text: "Primeira linha" }] },
+    { type: "paragraph", content: [{ type: "text", text: "Segunda linha" }] },
+    ...content.slice(2),
+  ]);
+  expect(writeTemplateSections(initial)).toEqual(content);
+  const renamed = updateTemplateSection(initial, "section-0", { title: "Nova avaliação" });
+  expect(writeTemplateSections(renamed).slice(1)).toEqual(content.slice(1));
+});
+
+test("adding and removing sections retains the content and identity of remaining sections", () => {
+  const initial = sections();
+  const added = createTemplateSection("section-new", "Seguimento");
+  const updated = [...initial, added].filter((section) => section.key !== "section-0");
+  expect(updated.map((section) => section.key)).toEqual(["section-1", "section-new"]);
+  expect(writeTemplateSections(updated)).toEqual([
+    ...content.slice(2),
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Seguimento" }] },
+    { type: "paragraph" },
+  ]);
+});

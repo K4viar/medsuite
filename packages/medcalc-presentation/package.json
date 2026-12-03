@@ -1,0 +1,19 @@
+{
+  "name": "@medsuite/medcalc-presentation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./assets/*": "./assets/*",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@medsuite/medcalc-core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  }
+}

@@ -1,0 +1,203 @@
+import { createHash } from "node:crypto";
+import { canonicalBytes } from "@medsuite/vault-crypto";
+import { parseClinicalEntity, prepareClinicalRecord } from "@medsuite/clinical-facts/record";
+import type {
+  ClinicalRecord,
+  ClinicalRecordKind,
+  ClinicalEntity,
+} from "@medsuite/clinical-facts/record";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import type { PepServerEvent } from "@medsuite/contracts/server-event";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import {
+  getClinicalRecord,
+  listClinicalRecords,
+  listClinicalRecordsIncludingDeleted,
+} from "@medsuite/projections/record";
+import { readNativePatient } from "@medsuite/projections/patient";
+import { nativeVaultReducer } from "@medsuite/projections/system-audit";
+import { AppError } from "@medsuite/shared/errors";
+import { newId } from "@medsuite/shared/ids";
+import type { Vault } from "@medsuite/vault-store";
+import { currentVaultActor } from "../services/native-authority";
+
+type Change = Extract<PepServerEvent, { type: "record.changed" }>;
+export class ClinicalContext {
+  readonly changes: Change[] = [];
+  constructor(
+    readonly vault: Vault,
+    readonly actor: NativeActor,
+  ) {
+    this.actor = currentVaultActor(vault, actor);
+    if (!roleHasPermission(actor.role, "records:read"))
+      throw new AppError("Permissão insuficiente.", 403);
+  }
+  writePermission(kind: ClinicalRecordKind = "consultation"): void {
+    const adminKinds: readonly ClinicalRecordKind[] = [
+      "settings",
+      "backupPolicy",
+      "clinicLocation",
+      "clinicService",
+      "holidayPreference",
+      "apiKey",
+      "mcpServer",
+    ];
+    if (
+      !roleHasPermission(
+        this.actor.role,
+        adminKinds.includes(kind) ? "settings:manage" : "clinical:write",
+      )
+    )
+      throw new AppError("Permissão insuficiente.", 403);
+  }
+  now(previous?: string): string {
+    return new Date(Math.max(Date.now(), previous ? Date.parse(previous) + 1 : 0)).toISOString();
+  }
+  patient(id: string) {
+    const patient = readNativePatient(this.vault, id);
+    if (!patient) throw new AppError("Paciente não encontrado.", 404);
+    return patient;
+  }
+  find<K extends ClinicalRecordKind>(kind: K, id: string): ClinicalRecord<K> | null {
+    return getClinicalRecord(this.vault, kind, id);
+  }
+  require<K extends ClinicalRecordKind>(kind: K, id: string): ClinicalRecord<K> {
+    const record = this.find(kind, id);
+    if (!record || record.deleted) throw new AppError("Registro clínico não encontrado.", 404);
+    return record;
+  }
+  list<K extends ClinicalRecordKind>(kind: K, patientId?: string): ClinicalRecord<K>[] {
+    if (patientId) this.patient(patientId);
+    return listClinicalRecords(this.vault, kind, patientId);
+  }
+  listIncludingDeleted<K extends ClinicalRecordKind>(
+    kind: K,
+    patientId?: string,
+  ): ClinicalRecord<K>[] {
+    if (patientId) this.patient(patientId);
+    return listClinicalRecordsIncludingDeleted(this.vault, kind, patientId);
+  }
+  listDeleted<K extends ClinicalRecordKind>(kind: K): ClinicalRecord<K>[] {
+    return listClinicalRecordsIncludingDeleted(this.vault, kind).filter((record) => record.deleted);
+  }
+  link(patientId: string, consultationId: string | null | undefined): void {
+    this.patient(patientId);
+    if (
+      consultationId &&
+      this.require("consultation", consultationId).entity.patientId !== patientId
+    )
+      throw new AppError("O atendimento não pertence ao paciente informado.", 409);
+  }
+  intent(input: unknown): string {
+    const bytes = canonicalBytes(input, 20 * 1024 * 1024);
+    try {
+      return createHash("sha256").update(bytes).digest("base64url");
+    } finally {
+      bytes.fill(0);
+    }
+  }
+  replay<K extends ClinicalRecordKind>(
+    kind: K,
+    requestId: string | undefined,
+    intent: unknown,
+  ): { entity: ClinicalEntity<K>; version: number } | null {
+    this.writePermission(kind);
+    if (!requestId) return null;
+    const saved = this.vault.readRequest(requestId);
+    if (!saved) return null;
+    const value = saved.fact.content.payload;
+    if (
+      !value ||
+      typeof value !== "object" ||
+      Array.isArray(value) ||
+      value.kind !== kind ||
+      value.intent !== this.intent(intent) ||
+      !value.actor ||
+      typeof value.actor !== "object" ||
+      Array.isArray(value.actor) ||
+      value.actor.id !== this.actor.id ||
+      typeof value.entityId !== "string"
+    )
+      throw new AppError("Chave de idempotência já utilizada para outra operação.", 409);
+    this.require(kind, value.entityId);
+    return {
+      entity: parseClinicalEntity(kind, value.entity),
+      version: saved.fact.header.streamSeq,
+    };
+  }
+  save<K extends ClinicalRecordKind>(
+    kind: K,
+    id: string,
+    entity: ClinicalEntity<K>,
+    intent: unknown,
+    options: { reason: string; requestId?: string; type?: string; tombstone?: boolean },
+  ): ClinicalEntity<K> {
+    this.writePermission(kind);
+    const replay = this.replay(kind, options.requestId, intent);
+    if (replay) return replay.entity;
+    const previous = this.find(kind, id);
+    const command = prepareClinicalRecord(this.actor, {
+      kind,
+      entityId: id,
+      entity,
+      intent: this.intent(intent),
+      requestId: options.requestId ?? newId(),
+      previous,
+      reason: options.reason,
+      ...(options.type ? { type: options.type } : {}),
+      ...(options.tombstone === undefined ? {} : { tombstone: options.tombstone }),
+    });
+    this.vault.append(command, nativeVaultReducer);
+    const result = this.find(kind, id);
+    if (!result) throw new AppError("Não foi possível salvar o registro.", 500);
+    const change = clinicalRecordChange(result);
+    if (change) this.changes.push(change);
+    return result.entity;
+  }
+  expected(actual: string | number | null, expected: string | number | null): void {
+    if (actual !== expected)
+      throw new AppError(
+        "Este registro foi alterado em outra sessão. Recarregue antes de continuar.",
+        409,
+      );
+  }
+}
+
+export function clinicalRecordChange(record: ClinicalRecord): Change | null {
+  if (record.kind === "transcriptFinal" && "encounterId" in record.entity)
+    return {
+      type: "record.changed",
+      entityType: "transcriptFinal",
+      entityId: record.entity.encounterId,
+      patientId: record.entity.patientId,
+    };
+  if (
+    record.kind === "settings" ||
+    record.kind === "aiSettings" ||
+    record.kind === "backupPolicy" ||
+    record.kind === "transcriptFinal" ||
+    record.kind === "acceptedScore"
+  )
+    return null;
+  const entityType: Change["entityType"] =
+    record.kind === "patientSafety"
+      ? "patientSafetyEntry"
+      : record.kind === "encounterDraft" || record.kind === "clinicalFormDraft"
+        ? "consultation"
+        : record.kind;
+  const patientId =
+    record.kind !== "assistantThread" && "patientId" in record.entity
+      ? record.entity.patientId
+      : null;
+  const entityId =
+    "consultationId" in record.entity &&
+    (record.kind === "encounterDraft" || record.kind === "clinicalFormDraft")
+      ? record.entity.consultationId
+      : record.entityId;
+  return {
+    type: "record.changed",
+    entityType,
+    entityId: entityId ?? record.entityId,
+    patientId,
+  };
+}

@@ -1,0 +1,91 @@
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    versioning-strategy: "increase"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      effect:
+        patterns:
+          - "effect"
+          - "@effect/*"
+      ai-sdk:
+        patterns:
+          - "ai"
+          - "@ai-sdk/*"
+      react-and-compiler:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+          - "babel-plugin-react-compiler"
+      tanstack:
+        patterns:
+          - "@tanstack/*"
+      tiptap:
+        patterns:
+          - "@tiptap/*"
+      vite-and-tailwind:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "@rolldown/*"
+          - "tailwindcss"
+          - "@tailwindcss/*"
+      babel:
+        patterns:
+          - "@babel/*"
+          - "@types/babel__*"
+      react-native:
+        patterns:
+          - "react-native"
+          - "react-native-*"
+          - "@react-native/*"
+          - "@react-native-community/*"
+          - "hermes-compiler"
+      playwright:
+        patterns:
+          - "@playwright/*"
+          - "@axe-core/playwright"
+      runtime-types:
+        patterns:
+          - "@types/bun"
+          - "@types/node"
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "gradle"
+    directory: "/apps/android/android"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      android-gradle:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

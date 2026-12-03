@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.pdf binary
+docs/clinical-references/medcalc/** -text
+packages/medcalc-core/lean-engine/** -text

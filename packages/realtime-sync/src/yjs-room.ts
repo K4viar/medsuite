@@ -1,0 +1,457 @@
+import { richTextToPlainText } from "@medsuite/shared/rich-text";
+import { ValidationError } from "@medsuite/contracts/primitives/errors";
+import type { EncounterId } from "@medsuite/contracts/primitives/ids";
+import type {
+  EncounterMicCommandAction,
+  EncounterMicCommandPayload,
+} from "@medsuite/contracts/realtime/protocol";
+import type { YjsRoomMetadata, YjsSyncFrame } from "@medsuite/contracts/realtime/yjs-sync";
+import type { JsonValue } from "@medsuite/contracts/shared";
+import { readYjsNote } from "./yjs-note";
+import { Clock, Context, Effect, Layer, Schedule } from "effect";
+import * as Y from "yjs";
+import type { PresenceDetails, RoomPresence } from "./presence";
+import { plainNoteField, richNoteField, yjsDiffFrame, yjsStateVectorFrame } from "./protocol";
+
+export type YjsRoomEvent =
+  | { readonly type: "yjs"; readonly frame: YjsSyncFrame }
+  | { readonly type: "presence"; readonly presence: RoomPresence }
+  | { readonly type: "mic.command"; readonly command: EncounterMicCommandPayload };
+
+export interface YjsRoomPeer extends Pick<
+  RoomPresence,
+  "clientId" | "clinicianId" | "deviceKind" | "clientRole"
+> {
+  /** Send synchronously in transport order. Throw if the connection can no longer receive. */
+  readonly send: (event: YjsRoomEvent) => void;
+}
+
+export interface YjsRoomConnection {
+  readonly stateVector: YjsSyncFrame;
+  readonly diff: YjsSyncFrame;
+  readonly peers: readonly RoomPresence[];
+  readonly applyUpdate: (update: Uint8Array) => Effect.Effect<void, ValidationError>;
+  readonly diffSince: (stateVector: Uint8Array) => Effect.Effect<YjsSyncFrame, ValidationError>;
+  /** Refresh presence on heartbeat, even when cursor and recording state are unchanged. */
+  readonly updatePresence: (details: PresenceDetails) => Effect.Effect<void, ValidationError>;
+  readonly sendMicCommand: (input: {
+    readonly action: EncounterMicCommandAction;
+    readonly targetClientId?: number;
+  }) => Effect.Effect<void, ValidationError>;
+  readonly disconnect: () => Effect.Effect<void>;
+}
+
+export interface YjsRoomSnapshot {
+  readonly update: Uint8Array;
+  readonly stateVector: Uint8Array;
+  readonly note: {
+    readonly text: string;
+    readonly structuredXml: string;
+    readonly contentJson: ReturnType<typeof readYjsNote>;
+    readonly plainText: string;
+  };
+  readonly exportedAt: string;
+}
+
+export interface YjsRoomService {
+  readonly joinRoom: (
+    metadata: YjsRoomMetadata,
+    peer: YjsRoomPeer,
+    stateVector?: Uint8Array,
+    initial?:
+      | { readonly update: Uint8Array }
+      | { readonly content: readonly JsonValue[]; readonly seed?: number },
+  ) => Effect.Effect<YjsRoomConnection, ValidationError>;
+  readonly readDraftText: (encounterId: EncounterId) => string | undefined;
+  readonly readRoomPeers: (encounterId: EncounterId) => readonly RoomPresence[];
+  readonly exportSnapshot: (
+    encounterId: EncounterId,
+  ) => Effect.Effect<YjsRoomSnapshot, ValidationError>;
+  /** Merge a trusted saved update into the room without replacing an active draft. */
+  readonly hydrateRoomFromSnapshot: (
+    encounterId: EncounterId,
+    update: Uint8Array,
+    existingOnly?: boolean,
+  ) => Effect.Effect<void, ValidationError>;
+  /** Call after the draft has been persisted or explicitly discarded. */
+  readonly clear: Effect.Effect<void>;
+  readonly closeRoom: (encounterId: EncounterId) => Effect.Effect<void, ValidationError>;
+}
+
+export class YjsRoomManager extends Context.Service<YjsRoomManager, YjsRoomService>()(
+  "@medsuite/YjsRoomManager",
+) {}
+
+interface ConnectedPeer {
+  readonly send: YjsRoomPeer["send"];
+  presence: RoomPresence;
+  seenAt: number;
+}
+
+interface Room {
+  readonly doc: Y.Doc;
+  readonly peers: Map<number, ConnectedPeer>;
+  metadata?: YjsRoomMetadata;
+}
+
+function yjsChildren(nodes: readonly JsonValue[]): (Y.XmlElement | Y.XmlText)[] {
+  return nodes.flatMap((node): (Y.XmlElement | Y.XmlText)[] => {
+    if (!node || typeof node !== "object" || Array.isArray(node) || typeof node.type !== "string")
+      return [];
+    if (node.type === "text" && typeof node.text === "string") {
+      const text = new Y.XmlText();
+      const marks = Array.isArray(node.marks) ? node.marks : [];
+      const attributes = Object.fromEntries(
+        marks.flatMap((mark) =>
+          mark && typeof mark === "object" && !Array.isArray(mark) && typeof mark.type === "string"
+            ? [[mark.type, mark.attrs ?? {}]]
+            : [],
+        ),
+      );
+      text.insert(0, node.text, attributes);
+      return [text];
+    }
+    const element = new Y.XmlElement<Record<string, JsonValue>>(node.type);
+    if (node.attrs && typeof node.attrs === "object" && !Array.isArray(node.attrs)) {
+      for (const [attribute, value] of Object.entries(node.attrs))
+        element.setAttribute(attribute, value);
+    }
+    if (Array.isArray(node.content)) element.insert(0, yjsChildren(node.content));
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Yjs serializes validated JSON attributes, but XmlFragment.insert fixes the attribute type to string.
+    return [element as unknown as Y.XmlElement];
+  });
+}
+
+function makeRoom(): Room {
+  const doc = new Y.Doc();
+  doc.getText(plainNoteField);
+  doc.getXmlFragment(richNoteField);
+  return { doc, peers: new Map() };
+}
+
+function disconnected(peer: ConnectedPeer, now: number): RoomPresence {
+  return {
+    ...peer.presence,
+    status: "disconnected",
+    cursor: null,
+    isRecordingAudio: false,
+    recordingPhase: "idle",
+    recordingStartedAt: null,
+    audioLevel: null,
+    updatedAt: new Date(now).toISOString(),
+  };
+}
+
+function sendToTargets(
+  room: Room,
+  targets: readonly [number, ConnectedPeer][],
+  event: YjsRoomEvent,
+  now: number,
+) {
+  const disconnectedEvents: YjsRoomEvent[] = [];
+  for (const [clientId, peer] of targets) {
+    try {
+      peer.send(event);
+    } catch {
+      room.peers.delete(clientId);
+      disconnectedEvents.push({ type: "presence", presence: disconnected(peer, now) });
+    }
+  }
+  for (const dropped of disconnectedEvents) broadcast(room, dropped, now);
+}
+
+function broadcast(room: Room, event: YjsRoomEvent, now: number, origin?: ConnectedPeer) {
+  const pending = [event];
+  for (const next of pending) {
+    for (const [clientId, peer] of room.peers) {
+      if (peer === origin && next === event) continue;
+      try {
+        peer.send(next);
+      } catch {
+        room.peers.delete(clientId);
+        pending.push({ type: "presence", presence: disconnected(peer, now) });
+      }
+    }
+  }
+}
+
+function applyUpdate(room: Room, update: Uint8Array, now: number, origin?: ConnectedPeer) {
+  Y.decodeUpdate(update);
+  Y.applyUpdate(room.doc, update);
+  if (room.metadata) {
+    // Forward the received update even when Yjs is waiting for its dependencies.
+    const frame: YjsSyncFrame = { roomId: room.metadata.roomId, kind: "update", payload: update };
+    broadcast(room, { type: "yjs", frame }, now, origin);
+  }
+}
+
+const makeYjsRoomManager = Effect.gen(function* () {
+  const rooms = new Map<EncounterId, Room>();
+
+  let closing = false;
+  const clear = Effect.sync(() => {
+    for (const room of rooms.values()) {
+      room.peers.clear();
+      room.doc.destroy();
+    }
+    rooms.clear();
+  });
+  yield* Effect.addFinalizer(() =>
+    Effect.andThen(
+      Effect.sync(() => {
+        closing = true;
+      }),
+      clear,
+    ),
+  );
+
+  const expireStalePeers = Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    for (const room of rooms.values()) {
+      for (const [id, peer] of room.peers) {
+        if (now - peer.seenAt >= 60_000) {
+          room.peers.delete(id);
+          broadcast(room, { type: "presence", presence: disconnected(peer, now) }, now);
+        }
+      }
+    }
+  });
+  yield* expireStalePeers.pipe(Effect.repeat(Schedule.spaced("15 seconds")), Effect.forkScoped);
+
+  return {
+    clear,
+    joinRoom: (metadata, peer, stateVector, initial) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        Effect.try({
+          try: () => {
+            if (closing) throw new ValidationError({ message: "Salas Yjs indisponíveis." });
+            const { encounterId, patientId, roomId } = metadata;
+            const { clientId, clinicianId, deviceKind, clientRole, send } = peer;
+            const existing = rooms.get(encounterId);
+            const previous = existing?.metadata;
+            if (previous && (previous.patientId !== patientId || previous.roomId !== roomId)) {
+              throw new ValidationError({ message: "Vínculo da sala inválido." });
+            }
+            if (existing?.peers.has(clientId)) {
+              throw new ValidationError({ message: "Cliente já conectado à sala." });
+            }
+            const room = existing ?? makeRoom();
+            try {
+              if (!existing && initial) {
+                if ("update" in initial) applyUpdate(room, initial.update, now);
+                else {
+                  const randomClientId = room.doc.clientID;
+                  if (initial.seed !== undefined) room.doc.clientID = initial.seed;
+                  try {
+                    room.doc.getXmlFragment(richNoteField).insert(0, yjsChildren(initial.content));
+                  } finally {
+                    room.doc.clientID = randomClientId;
+                  }
+                }
+              }
+              const diff = yjsDiffFrame(roomId, room.doc, stateVector);
+              const initialState = yjsStateVectorFrame(roomId, room.doc);
+              const joined: ConnectedPeer = {
+                send,
+                seenAt: now,
+                presence: {
+                  roomId,
+                  clinicianId,
+                  clientId,
+                  deviceKind,
+                  ...(clientRole ? { clientRole } : {}),
+                  status: "active",
+                  cursor: null,
+                  isRecordingAudio: false,
+                  recordingPhase: "idle",
+                  recordingStartedAt: null,
+                  audioLevel: null,
+                  updatedAt: new Date(now).toISOString(),
+                },
+              };
+              room.metadata = { encounterId, patientId, roomId };
+              rooms.set(encounterId, room);
+              room.peers.set(clientId, joined);
+              broadcast(room, { type: "presence", presence: joined.presence }, now, joined);
+
+              const isConnected = () => room.peers.get(clientId) === joined;
+              function connected<A>(use: (time: number) => A, invalidMessage: string) {
+                return Effect.flatMap(Clock.currentTimeMillis, (time) =>
+                  Effect.try({
+                    try: () => {
+                      if (!isConnected()) {
+                        throw new ValidationError({ message: "Cliente desconectado da sala." });
+                      }
+                      const result = use(time);
+                      joined.seenAt = time;
+                      return result;
+                    },
+                    catch: (error) =>
+                      error instanceof ValidationError
+                        ? error
+                        : new ValidationError({ message: invalidMessage }),
+                  }),
+                );
+              }
+              return {
+                stateVector: initialState,
+                diff,
+                peers: Array.from(room.peers.values(), (entry) => entry.presence),
+                applyUpdate: (update) =>
+                  connected(
+                    (time) => applyUpdate(room, update, time, joined),
+                    "Atualização Yjs inválida.",
+                  ),
+                diffSince: (vector) =>
+                  connected(
+                    () => yjsDiffFrame(roomId, room.doc, vector),
+                    "Vetor de estado Yjs inválido.",
+                  ),
+                updatePresence: (details) =>
+                  connected((time) => {
+                    const recordingPhase =
+                      details.recordingPhase ?? (details.isRecordingAudio ? "recording" : "idle");
+                    const recordingStartedAt =
+                      details.recordingStartedAt !== undefined
+                        ? details.recordingStartedAt
+                        : recordingPhase === "recording"
+                          ? (joined.presence.recordingStartedAt ?? null)
+                          : null;
+                    const audioLevel =
+                      recordingPhase === "recording"
+                        ? (details.audioLevel ?? joined.presence.audioLevel ?? null)
+                        : null;
+                    joined.presence = {
+                      ...joined.presence,
+                      status: details.status,
+                      cursor: details.cursor,
+                      isRecordingAudio: details.isRecordingAudio,
+                      recordingPhase,
+                      recordingStartedAt,
+                      audioLevel,
+                      updatedAt: new Date(time).toISOString(),
+                    };
+                    broadcast(room, { type: "presence", presence: joined.presence }, time);
+                  }, "Presença Yjs inválida."),
+                sendMicCommand: (input) =>
+                  connected((time) => {
+                    const sameClinician = [...room.peers.entries()].filter(
+                      ([, candidate]) =>
+                        candidate !== joined && candidate.presence.clinicianId === clinicianId,
+                    );
+                    const targets =
+                      input.targetClientId !== undefined
+                        ? sameClinician.filter(
+                            ([candidateId]) => candidateId === input.targetClientId,
+                          )
+                        : input.action === "start"
+                          ? sameClinician.filter(
+                              ([, candidate]) =>
+                                candidate.presence.clientRole === "microphone" ||
+                                candidate.presence.deviceKind === "mobile",
+                            )
+                          : sameClinician.filter(
+                              ([, candidate]) =>
+                                candidate.presence.isRecordingAudio ||
+                                candidate.presence.recordingPhase === "starting" ||
+                                candidate.presence.recordingPhase === "recording" ||
+                                candidate.presence.clientRole === "microphone",
+                            );
+                    if (!targets.length) return;
+                    const command: EncounterMicCommandPayload = {
+                      action: input.action,
+                      fromClientId: clientId,
+                      fromDeviceKind: deviceKind,
+                      ...(input.targetClientId !== undefined
+                        ? { targetClientId: input.targetClientId }
+                        : {}),
+                    };
+                    sendToTargets(room, targets, { type: "mic.command", command }, time);
+                  }, "Comando de microfone inválido."),
+                disconnect: () =>
+                  Effect.map(Clock.currentTimeMillis, (time) => {
+                    if (isConnected()) {
+                      room.peers.delete(clientId);
+                      broadcast(
+                        room,
+                        { type: "presence", presence: disconnected(joined, time) },
+                        time,
+                      );
+                    }
+                  }),
+              } satisfies YjsRoomConnection;
+            } catch (error) {
+              if (!existing) room.doc.destroy();
+              throw error;
+            }
+          },
+          catch: (error) =>
+            error instanceof ValidationError
+              ? error
+              : new ValidationError({ message: "Vetor de estado Yjs inválido." }),
+        }),
+      ),
+    readDraftText: (encounterId) => {
+      const room = rooms.get(encounterId);
+      return room ? richTextToPlainText(readYjsNote(room.doc)) : undefined;
+    },
+    readRoomPeers: (encounterId) => {
+      const room = rooms.get(encounterId);
+      return room ? Array.from(room.peers.values(), (peer) => peer.presence) : [];
+    },
+    exportSnapshot: (encounterId) =>
+      Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        const room = rooms.get(encounterId);
+        if (!room) return yield* new ValidationError({ message: "Sala inexistente." });
+        const fragment = room.doc.getXmlFragment(richNoteField);
+        const contentJson = readYjsNote(room.doc);
+        return {
+          update: Y.encodeStateAsUpdate(room.doc),
+          stateVector: Y.encodeStateVector(room.doc),
+          note: {
+            text: richTextToPlainText(contentJson),
+            structuredXml: fragment.toJSON(),
+            contentJson,
+            plainText: room.doc.getText(plainNoteField).toString(),
+          },
+          exportedAt: new Date(now).toISOString(),
+        };
+      }),
+    hydrateRoomFromSnapshot: (encounterId, update, existingOnly) =>
+      Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        if (closing) return yield* new ValidationError({ message: "Salas Yjs indisponíveis." });
+        const existing = rooms.get(encounterId);
+        if (existingOnly && !existing) return undefined;
+        const room = existing ?? makeRoom();
+        return yield* Effect.try({
+          try: () => {
+            applyUpdate(room, update, now);
+            rooms.set(encounterId, room);
+          },
+          catch: () => {
+            if (!existing) room.doc.destroy();
+            return new ValidationError({ message: "Estado salvo Yjs inválido." });
+          },
+        });
+      }),
+    closeRoom: (encounterId) =>
+      Effect.gen(function* () {
+        const room = rooms.get(encounterId);
+        if (!room) return;
+        if (room.peers.size > 0) {
+          yield* new ValidationError({ message: "A sala tem clientes conectados." });
+        }
+        room.doc.destroy();
+        rooms.delete(encounterId);
+      }),
+  } satisfies YjsRoomService;
+});
+
+export function mergeYjsSnapshots(updates: Uint8Array[]): Uint8Array {
+  for (const update of updates) Y.decodeUpdate(update);
+  return new Uint8Array(Y.mergeUpdates(updates));
+}
+
+export const YjsRoomManagerLive = Layer.effect(YjsRoomManager, makeYjsRoomManager);

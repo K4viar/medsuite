@@ -1,0 +1,410 @@
+import { Schema } from "effect";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
+import explorer from "./docs.html.txt" with { type: "text" };
+import { getCalculator, priorityCalculators } from "@medsuite/medcalc-core/registry";
+
+import type {
+  LeanCatalogResponse,
+  LeanEngineEnvelope,
+  NativeClinicalEngineAdapter,
+} from "@medsuite/medcalc-core/lean/index";
+import {
+  evaluateLeanJson,
+  getLeanCalculatorSpec,
+  getLeanCatalog,
+  getLeanEngineInfo,
+} from "@medsuite/medcalc-core/lean/index";
+import { LeanNativeRpcError } from "@medsuite/medcalc-core/lean/native";
+import { withAbort } from "@medsuite/medcalc-core/lean/withAbort";
+
+import { isJsonObject, parseExactJson } from "./json";
+import { createMedCalcMcpHandler } from "./mcp";
+import { BATCH_MAX_ITEMS, buildMcpToolsResponse, buildOpenApiSpec } from "./openapi";
+import { API_VERSION, MCP_LEGACY_BATCH_VERSION, supportsMcpHttpVersion } from "./version";
+
+export { API_VERSION } from "./version";
+
+const MAX_BODY_BYTES = 64 * 1024;
+const decodeBatch = Schema.decodeUnknownResult(
+  Schema.Struct({
+    items: Schema.Array(
+      Schema.Struct({
+        id: Schema.optional(Schema.String),
+        calculatorId: Schema.String,
+        input: Schema.Unknown.pipe(Schema.refine(isJsonObject)),
+      }),
+    ).check(Schema.isMinLength(1), Schema.isMaxLength(BATCH_MAX_ITEMS)),
+  }),
+  { onExcessProperty: "error" },
+);
+const noStoreHeaders = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
+
+function routingMetadata(id: string) {
+  const entry = getCalculator(id);
+  return { priority: entry?.priority ?? false, clinicalTriggers: entry?.clinicalTriggers ?? [] };
+}
+
+async function readBodyWithinLimit(request: Request): Promise<string | null> {
+  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
+    void request.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  try {
+    while (true) {
+      // eslint-disable-next-line no-await-in-loop -- Decode chunks in order and enforce the body limit before the next read.
+      const { done, value } = await withAbort(reader.read(), request.signal);
+      if (done) return text + decoder.decode();
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) return null;
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return serializedJsonResponse(JSON.stringify(body), status);
+}
+
+function serializedJsonResponse(body: string, status = 200, cacheControl = "no-store"): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      ...noStoreHeaders,
+      "cache-control": cacheControl,
+    },
+  });
+}
+
+function requestError(code: string, reason: string, status: number): Response {
+  return jsonResponse({ ok: false, apiVersion: API_VERSION, code, reason }, status);
+}
+
+async function readJsonRequest(request: Request): Promise<string | Response> {
+  const contentType = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return requestError("UNSUPPORTED_MEDIA_TYPE", "Use Content-Type: application/json.", 415);
+  }
+  const body = await readBodyWithinLimit(request);
+  request.signal.throwIfAborted();
+  return body ?? requestError("PAYLOAD_TOO_LARGE", "Payload excede o limite de 64 KiB.", 413);
+}
+
+function evaluationStatus(envelope: LeanEngineEnvelope<unknown>): number {
+  if (envelope.ok) return 200;
+  if (envelope.code === "UNKNOWN_CALCULATOR") return 404;
+  return envelope.code === "INVALID_JSON" ? 400 : 422;
+}
+
+type DiscoveryPath = "/api/medcalc/calculators" | "/openapi" | "/api/medcalc/tools";
+
+function createMedCalcApiHandler(adapter: NativeClinicalEngineAdapter) {
+  const handleMcp = createMedCalcMcpHandler(adapter);
+  const discoveryCache = new WeakMap<LeanCatalogResponse, Partial<Record<DiscoveryPath, string>>>();
+
+  function serializeDiscovery(catalog: LeanCatalogResponse, route: DiscoveryPath): string {
+    switch (route) {
+      case "/api/medcalc/calculators":
+        return JSON.stringify({
+          apiVersion: API_VERSION,
+          engineVersion: catalog.engineVersion,
+          engineRuntime: adapter.runtime,
+          count: catalog.count,
+          calculators: catalog.calculators.map((entry) => ({
+            ...entry,
+            ...routingMetadata(entry.id),
+          })),
+        });
+      case "/openapi":
+        return JSON.stringify(buildOpenApiSpec(catalog, API_VERSION));
+      case "/api/medcalc/tools":
+        return JSON.stringify(buildMcpToolsResponse(catalog, API_VERSION));
+    }
+    throw new Error("Rota de descoberta clínica desconhecida.");
+  }
+
+  return async function handleRequest(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
+    const options = { signal: request.signal };
+
+    if (pathname === "/mcp") {
+      if (request.method !== "POST") {
+        return new Response(null, {
+          status: 405,
+          headers: { ...noStoreHeaders, allow: "POST, OPTIONS" },
+        });
+      }
+
+      try {
+        request.signal.throwIfAborted();
+        const protocolVersion =
+          request.headers.get("mcp-protocol-version") ?? MCP_LEGACY_BATCH_VERSION;
+        if (!supportsMcpHttpVersion(protocolVersion)) {
+          return requestError(
+            "UNSUPPORTED_MCP_VERSION",
+            "Versão do protocolo MCP não suportada.",
+            400,
+          );
+        }
+        const body = await readJsonRequest(request);
+        if (body instanceof Response) return body;
+        const result = await handleMcp(body, { ...options, protocolVersion });
+        request.signal.throwIfAborted();
+        return result.body === null
+          ? new Response(null, { status: result.status, headers: noStoreHeaders })
+          : jsonResponse(result.body, result.status);
+      } catch (error: unknown) {
+        return engineErrorResponse(request, error);
+      }
+    }
+
+    try {
+      request.signal.throwIfAborted();
+
+      if (request.method === "GET" && pathname === "/api/medcalc/docs") {
+        return new Response(explorer, {
+          headers: {
+            ...noStoreHeaders,
+            "content-type": "text/html; charset=utf-8",
+            "content-security-policy":
+              "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'",
+          },
+        });
+      }
+
+      if (request.method === "GET" && pathname === "/api/medcalc/health") {
+        const info = await getLeanEngineInfo(options, adapter);
+        return jsonResponse({
+          status: "ok",
+          apiVersion: API_VERSION,
+          engineVersion: info.engineVersion,
+          engineRuntime: info.engineRuntime,
+          calculatorsCount: info.calculatorsCount,
+        });
+      }
+
+      if (
+        request.method === "GET" &&
+        (pathname === "/api/medcalc/calculators" ||
+          pathname === "/openapi" ||
+          pathname === "/api/medcalc/tools")
+      ) {
+        const catalog = await getLeanCatalog(options, adapter);
+        let bodies = discoveryCache.get(catalog);
+        if (!bodies) {
+          bodies = {};
+          discoveryCache.set(catalog, bodies);
+        }
+        const body = (bodies[pathname] ??= serializeDiscovery(catalog, pathname));
+        return serializedJsonResponse(
+          body,
+          200,
+          pathname === "/openapi" ? "public, max-age=300" : "no-store",
+        );
+      }
+
+      if (request.method === "GET" && pathname === "/api/medcalc/priority") {
+        return jsonResponse({
+          apiVersion: API_VERSION,
+          calculators: priorityCalculators.map(({ id, clinicalTriggers }) => ({
+            id,
+            clinicalTriggers,
+          })),
+        });
+      }
+
+      const specMatch = /^\/api\/medcalc\/calculators\/([a-z0-9-]+)$/.exec(pathname);
+      if (request.method === "GET" && specMatch) {
+        const calculatorId = specMatch[1];
+        const entry = calculatorId
+          ? await getLeanCalculatorSpec(calculatorId, options, adapter)
+          : null;
+        if (!entry) {
+          return jsonResponse(
+            {
+              ok: false,
+              apiVersion: API_VERSION,
+              code: "UNKNOWN_CALCULATOR",
+              reason: `Calculadora não encontrada: ${calculatorId ?? ""}`,
+            },
+            404,
+          );
+        }
+        return jsonResponse({
+          ok: true,
+          apiVersion: API_VERSION,
+          engineRuntime: adapter.runtime,
+          calculator: { ...entry, ...routingMetadata(entry.id) },
+        });
+      }
+
+      if (request.method === "POST" && pathname === "/api/medcalc/evaluate/batch") {
+        const body = await readJsonRequest(request);
+        if (body instanceof Response) return body;
+
+        let input: unknown;
+        try {
+          input = parseExactJson(body);
+        } catch {
+          return requestError("INVALID_JSON", "Corpo JSON inválido.", 400);
+        }
+        const batch = decodeBatch(input);
+        if (batch._tag === "Failure") {
+          return requestError(
+            "INVALID_INPUT",
+            "Envie de 1 a 25 itens com calculatorId e input do tipo objeto.",
+            400,
+          );
+        }
+
+        const results = await Promise.all(
+          batch.success.items.map(async ({ id, calculatorId, input: inputLocal }, index) => {
+            const identified = { index, ...(id !== undefined && { id }) };
+            try {
+              const envelope = await evaluateLeanJson(
+                calculatorId,
+                JSON.stringify(inputLocal),
+                options,
+                adapter,
+              );
+              return { ...identified, ...envelope, status: evaluationStatus(envelope) };
+            } catch (error: unknown) {
+              request.signal.throwIfAborted();
+              logEngineError(request, error);
+              return { ...identified, calculatorId, status: 500, ...engineFailure };
+            }
+          }),
+        );
+        request.signal.throwIfAborted();
+        return jsonResponse({
+          ok: true,
+          apiVersion: API_VERSION,
+          engineRuntime: adapter.runtime,
+          count: results.length,
+          results,
+        });
+      }
+
+      const evalMatch = /^\/api\/medcalc\/calculators\/([a-z0-9-]+)\/evaluate$/.exec(pathname);
+      const calculatorId = evalMatch?.[1];
+      if (request.method === "POST" && calculatorId) {
+        const body = await readJsonRequest(request);
+        if (body instanceof Response) return body;
+
+        let input: unknown;
+        try {
+          input = parseExactJson(body);
+        } catch {
+          return requestError("INVALID_JSON", "Corpo JSON inválido.", 400);
+        }
+
+        if (!isJsonObject(input)) {
+          return requestError("INVALID_INPUT", "O corpo JSON deve ser um objeto.", 400);
+        }
+
+        const envelope = await evaluateLeanJson(calculatorId, body, options, adapter);
+        return jsonResponse({ apiVersion: API_VERSION, ...envelope }, evaluationStatus(envelope));
+      }
+
+      return jsonResponse(
+        {
+          ok: false,
+          apiVersion: API_VERSION,
+          code: "NOT_FOUND",
+          reason: "Endpoint não encontrado. Consulte /openapi.",
+        },
+        404,
+      );
+    } catch (error: unknown) {
+      return engineErrorResponse(request, error);
+    }
+  };
+}
+
+const engineFailure = {
+  ok: false,
+  apiVersion: API_VERSION,
+  code: "ENGINE_ERROR",
+  reason: "Falha interna no núcleo clínico.",
+};
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}
+
+function logEngineError(request: Request, error: unknown): void {
+  const failure =
+    error instanceof LeanNativeRpcError && /^[A-Z_]{1,64}$/.test(error.code)
+      ? error.code
+      : "ENGINE_ERROR";
+  const operation = request.method === "POST" ? "evaluate" : "read";
+  process.stderr.write(`Falha em operação do núcleo clínico (${operation}, ${failure}).\n`);
+}
+
+function engineErrorResponse(request: Request, error: unknown): Response {
+  if (request.signal.aborted || isAbortError(error)) {
+    return requestError("REQUEST_CANCELLED", "Avaliação clínica cancelada.", 499);
+  }
+  logEngineError(request, error);
+  return jsonResponse(engineFailure, 500);
+}
+
+export function createMedCalcRoutes(
+  getAdapter: () => Promise<NativeClinicalEngineAdapter>,
+  mcpOrigin = process.env["MEDCALC_MCP_ORIGIN"],
+) {
+  const app = new Hono();
+  const mcpPaths = ["/mcp", "/mcp/"];
+  const openapiPaths = ["/openapi", "/openapi/"];
+  const paths = ["/api/medcalc/*", ...openapiPaths, ...mcpPaths];
+  function allowedMcpOrigin(origin: string, requestUrl: string) {
+    return origin === mcpOrigin || origin === new URL(requestUrl).origin;
+  }
+  for (const path of mcpPaths) {
+    app.use(path, async (c, next) => {
+      const origin = c.req.header("origin");
+      if (origin !== undefined && !allowedMcpOrigin(origin, c.req.url)) {
+        c.header("Vary", "Origin");
+        return requestError("INVALID_ORIGIN", "Origem MCP não permitida.", 403);
+      }
+      return next();
+    });
+    app.use(
+      path,
+      cors({
+        origin: (origin, c) => (allowedMcpOrigin(origin, c.req.url) ? origin : null),
+        allowMethods: ["POST", "OPTIONS"],
+        allowHeaders: ["Content-Type", "MCP-Protocol-Version"],
+      }),
+    );
+  }
+  const publicCors = cors({
+    allowMethods: ["GET", "POST", "OPTIONS"],
+    allowHeaders: ["Content-Type"],
+  });
+  app.use("/api/medcalc/*", publicCors);
+  for (const path of openapiPaths) app.use(path, publicCors);
+  const limit = bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: () => requestError("PAYLOAD_TOO_LARGE", "Payload excede o limite de 64 KiB.", 413),
+  });
+  for (const path of paths) app.use(path, limit);
+  let handler: ReturnType<typeof createMedCalcApiHandler> | undefined;
+  app.on(["GET", "POST", "DELETE", "PUT", "PATCH"], paths, async (c) => {
+    if (!handler) handler = createMedCalcApiHandler(await getAdapter());
+    return handler(c.req.raw);
+  });
+  return app;
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["bun", "vite/client"],
+    "paths": {
+      "@medsuite/medcalc-core": ["../medcalc-core/src/index.ts"],
+      "@medsuite/medcalc-core/lean-engine/*": ["../medcalc-core/lean-engine/*"],
+      "@medsuite/medcalc-core/*": ["../medcalc-core/src/*"]
+    }
+  },
+  "include": ["src", "test/**/*.property.test.ts"]
+}

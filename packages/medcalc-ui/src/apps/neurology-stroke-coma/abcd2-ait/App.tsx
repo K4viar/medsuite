@@ -1,0 +1,20 @@
+import type { CalculatorAppProps } from "../../../registry/contracts";
+import { CalculatorCanvas, SimpleCalculatorApp } from "../../../shared/components/calculator/index";
+
+import { evaluateAbcd2 } from "@medsuite/medcalc-core/apps/neurology-stroke-coma/abcd2-ait/calculate";
+import { abcd2Fields, parseInput } from "@medsuite/medcalc-presentation/forms/abcd2-ait";
+
+export default function App({ meta }: CalculatorAppProps) {
+  return (
+    <CalculatorCanvas>
+      <SimpleCalculatorApp
+        meta={meta}
+        fields={abcd2Fields}
+        parseInput={parseInput}
+        evaluateAsync={evaluateAbcd2}
+        inputTitle="AIT"
+        inputSubtitle="Informe dados da apresentação inicial."
+      />
+    </CalculatorCanvas>
+  );
+}

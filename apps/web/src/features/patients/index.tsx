@@ -1,0 +1,200 @@
+import type { PatientGroup } from "@medsuite/contracts/clinical/workspace-ops";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import { Dialog } from "@medsuite/ui";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { UserRoundPlus, UsersRound } from "lucide-react";
+import { useState } from "react";
+import { ListSkeleton } from "../../components/page-skeleton";
+import { Button, Field, Textarea } from "../../components/ui/primitives";
+import { getSession, queryKeys } from "../../lib/api";
+import { workspaceApi } from "../../lib/api/workspace-ops";
+import { PatientDirectory } from "./patient-directory";
+import { PatientFilters } from "./patient-filters";
+import { GroupEditor, GroupMembershipDialog } from "./patient-groups";
+import { RegistrationDrawer } from "./registration-drawer";
+import { usePatientDirectory } from "./use-patient-directory";
+
+export function PatientsPage({ newPatient }: { newPatient?: boolean } = {}) {
+  const [register, setRegister] = useState(false);
+  const [groupEditor, setGroupEditor] = useState<PatientGroup | "new" | null>(null);
+  const [membership, setMembership] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [archiveTarget, setArchiveTarget] = useState<{ id: string; name: string } | null>(null);
+  const [archiveReason, setArchiveReason] = useState("");
+  const [archived, setArchived] = useState<{ id: string; name: string } | null>(null);
+  const navigate = useNavigate();
+  const session = useQuery({ queryKey: queryKeys.session, queryFn: getSession });
+  const canWrite = roleHasPermission(session.data?.user?.role ?? "viewer", "patients:write");
+
+  const directory = usePatientDirectory();
+  const { groups, refreshPatients, setGroupId, setOffset, total } = directory;
+
+  const archive = useMutation({
+    mutationFn: ({ id }: { id: string; name: string }) =>
+      workspaceApi.archive(id, archiveReason.trim()),
+    onSuccess: async (_, target) => {
+      setArchiveTarget(null);
+      setArchived(target);
+      setSelected((previous) => previous.filter((id) => id !== target.id));
+      setOffset(0);
+      await refreshPatients();
+    },
+  });
+  const restore = useMutation({
+    mutationFn: (id: string) => workspaceApi.restore("patient", id),
+    onSuccess: async () => {
+      setArchived(null);
+      await refreshPatients();
+    },
+  });
+  const openPatient = (patientId: string) =>
+    navigate({ to: "/patients/$patientId", params: { patientId } });
+  const closeRegistration = () => {
+    setRegister(false);
+    if (newPatient) void navigate({ to: "/patients", search: {}, replace: true });
+  };
+
+  return (
+    <div className="grid w-full gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-12 place-items-center rounded-2xl bg-clinical-accent-surface text-clinical-primary">
+            <UsersRound size={21} />
+          </span>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-clinical-text">Pacientes</h1>
+            <p className="text-sm text-clinical-muted">
+              {total} {total === 1 ? "paciente" : "pacientes"}
+            </p>
+          </div>
+        </div>
+        {canWrite && (
+          <Button onClick={() => setRegister(true)}>
+            <UserRoundPlus size={17} />
+            Novo paciente
+          </Button>
+        )}
+      </header>
+
+      <PatientFilters directory={directory} canWrite={canWrite} setGroupEditor={setGroupEditor} />
+      {directory.patientsQuery.isPending ? (
+        <section
+          aria-label="Lista de pacientes"
+          className="rounded-2xl border border-clinical-border bg-clinical-surface px-5"
+        >
+          <ListSkeleton rows={6} />
+        </section>
+      ) : (
+        <PatientDirectory
+          directory={directory}
+          canWrite={canWrite}
+          selected={selected}
+          setSelected={setSelected}
+          setMembership={setMembership}
+          openPatient={openPatient}
+          openArchive={(target) => {
+            setArchiveReason("");
+            archive.reset();
+            setArchiveTarget(target);
+          }}
+        />
+      )}
+
+      {canWrite && (register || newPatient) && (
+        <RegistrationDrawer
+          onClose={closeRegistration}
+          onCreated={({ id }) => {
+            setRegister(false);
+            void refreshPatients();
+            void openPatient(id);
+          }}
+          onRegistered={() => void refreshPatients()}
+        />
+      )}
+      {groupEditor && (
+        <GroupEditor
+          group={groupEditor === "new" ? null : groupEditor}
+          onClose={() => setGroupEditor(null)}
+          onSaved={(id) => {
+            setGroupEditor(null);
+            setGroupId(id);
+            setOffset(0);
+          }}
+        />
+      )}
+      {membership.length > 0 && (
+        <GroupMembershipDialog
+          patientIds={membership}
+          groups={groups}
+          onClose={() => setMembership([])}
+        />
+      )}
+      {archiveTarget && (
+        <Dialog
+          open
+          title="Enviar paciente para a lixeira"
+          onClose={() => {
+            if (!archive.isPending) setArchiveTarget(null);
+          }}
+        >
+          <form
+            className="grid gap-4 p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              archive.mutate(archiveTarget);
+            }}
+          >
+            <p className="text-sm text-clinical-muted">
+              {archiveTarget.name} sairá da lista de pacientes. Você poderá restaurar o cadastro
+              pela lixeira.
+            </p>
+            <Field label="Motivo">
+              <Textarea
+                required
+                minLength={3}
+                maxLength={500}
+                value={archiveReason}
+                onChange={(event) => setArchiveReason(event.target.value)}
+              />
+            </Field>
+            {archive.error && <p role="alert">{archive.error.message}</p>}
+            <Button
+              variant="danger"
+              type="submit"
+              disabled={archive.isPending || archiveReason.trim().length < 3}
+            >
+              Enviar para lixeira
+            </Button>
+          </form>
+        </Dialog>
+      )}
+      {archived && (
+        <div className="fixed inset-x-3 bottom-3 z-30 mx-auto max-w-lg rounded-xl border border-clinical-border bg-clinical-surface-elevated p-4 shadow-lg">
+          <output className="block text-sm font-semibold">
+            {archived.name} foi enviado à lixeira.
+          </output>
+          {restore.error && <p role="alert">{restore.error.message}</p>}
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <Button
+              variant="ghost"
+              disabled={restore.isPending}
+              onClick={() => restore.mutate(archived.id)}
+            >
+              Desfazer
+            </Button>
+            <a
+              href="/settings/trash"
+              className="rounded px-2 text-sm text-clinical-primary underline focus-visible:outline-2"
+            >
+              Ver lixeira
+            </a>
+            <Button variant="ghost" onClick={() => setArchived(null)}>
+              Dispensar
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

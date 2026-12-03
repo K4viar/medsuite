@@ -1,0 +1,538 @@
+[
+  {
+    "protocolId": "ref-acatisia",
+    "name": "Acatisia",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Psiquiatria"],
+    "keywords": [
+      "acatisia",
+      "inquietação motora por antipsicótico",
+      "efeito extrapiramidal",
+      "propranolol acatisia"
+    ],
+    "indications": "Manejo da acatisia induzida por antipsicóticos com propranolol, benzodiazepínicos ou anticolinérgico.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 125,
+        "label": "Fonte p125",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 126,
+        "label": "Fonte p126",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0097"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0017",
+        "dcb": "Biperideno"
+      },
+      {
+        "sourceId": "FRM-0036",
+        "dcb": "Clonazepam"
+      },
+      {
+        "sourceId": "FRM-0084",
+        "dcb": "Lorazepam"
+      },
+      {
+        "sourceId": "FRM-0111",
+        "dcb": "Propranolol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0097:1",
+        "title": "Propranolol citado como primeira linha",
+        "text": "Propranolol 10 mg VO\n\n- Início: um comprimido duas vezes ao dia.\n- A fonte sugere titulação para 20 a 40 mg, duas ou três vezes ao dia.\n- Faixa usual citada: 40 a 120 mg/dia.\n\nPrecauções mencionadas: asma, bloqueio AV, insuficiência cardíaca descompensada, hipotensão e bradicardia. O documento sugere avaliar pressão arterial e frequência em supino e ortostatismo.",
+        "sourcePages": [
+          {
+            "page": 125,
+            "label": "Fonte p125",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 126,
+            "label": "Fonte p126",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0097:2",
+        "title": "Benzodiazepínicos adjuvantes citados",
+        "text": "Clonazepam VO\n\n- Faixa inicial mencionada: 0,5 a 1 mg duas vezes ao dia.\n- O guia também registra faixa diária de 0,5 a 2,5 mg.\n- Alertas: sedação, dependência, depressão respiratória e necessidade de retirada gradual após uso prolongado.\n\nOU: lorazepam 0,5 mg VO\n\n- Duas vezes ao dia, com dose máxima mencionada no documento de 6 a 10 mg/dia.",
+        "sourcePages": [
+          {
+            "page": 125,
+            "label": "Fonte p125",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 126,
+            "label": "Fonte p126",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0097:3",
+        "title": "Biperideno em situações selecionadas",
+        "text": "Biperideno\n\n- Dose IM descrita para alívio: 2 mg.\n- Manutenção: 2 mg VO duas ou três vezes ao dia, por curto período.\n- O guia cita maior interesse se houver parkinsonismo ou distonia associados.\n- Precauções: efeitos anticolinérgicos, retenção urinária, glaucoma de ângulo fechado, íleo e prejuízo cognitivo.",
+        "sourcePages": [
+          {
+            "page": 125,
+            "label": "Fonte p125",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 126,
+            "label": "Fonte p126",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-agressividade-e-agitacao-psicomotora",
+    "name": "Agressividade e agitação psicomotora",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Psiquiatria"],
+    "keywords": [
+      "agitação psicomotora",
+      "agressividade aguda",
+      "contenção química",
+      "haloperidol IM",
+      "midazolam IM"
+    ],
+    "indications": "Opções orais e intramusculares para manejo seguro da agitação psicomotora aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 129,
+        "label": "Fonte p129",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 130,
+        "label": "Fonte p130",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 131,
+        "label": "Fonte p131",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0100"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0036",
+        "dcb": "Clonazepam"
+      },
+      {
+        "sourceId": "FRM-0045",
+        "dcb": "Diazepam"
+      },
+      {
+        "sourceId": "FRM-0068",
+        "dcb": "Haloperidol"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0084",
+        "dcb": "Lorazepam"
+      },
+      {
+        "sourceId": "FRM-0113",
+        "dcb": "Risperidona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0100:1",
+        "title": "Medicações orais descritas",
+        "text": "| Fármaco | Esquema citado | Máximo anotado |\n| --- | --- | --- |\n| Clonazepam 2 mg | Repetir a cada 1 h, se necessário | 8 mg/dia |\n| Diazepam 10 mg | Repetir a cada 1 h, se necessário | 60 mg/dia |\n| Lorazepam 2 a 4 mg | Repetir a cada 2 h | 10 mg/dia |\n| Risperidona 2 mg | Repetir a cada 1 h | 8 mg/dia |\n| Olanzapina 10 mg | Repetir a cada 4 h | 30 mg/dia |\n\nO documento também menciona tempo de início estimado para cada medicamento, mas esses intervalos não são previsões individuais de segurança.",
+        "sourcePages": [
+          {
+            "page": 129,
+            "label": "Fonte p129",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 130,
+            "label": "Fonte p130",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 131,
+            "label": "Fonte p131",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0100:2",
+        "title": "Associações orais citadas",
+        "text": "Risperidona + clonazepam, 2 + 2 mg\n\n- A fonte cita repetição a cada hora e máximo de 6 + 6 mg.\n\nRisperidona + lorazepam, 2 + 2 mg\n\n- A fonte cita repetição a cada hora e máximo de 6 + 6 mg.",
+        "sourcePages": [
+          {
+            "page": 129,
+            "label": "Fonte p129",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 130,
+            "label": "Fonte p130",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 131,
+            "label": "Fonte p131",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0100:3",
+        "title": "Opções IM citadas",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 129,
+            "label": "Fonte p129",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 130,
+            "label": "Fonte p130",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 131,
+            "label": "Fonte p131",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-ansiedade-aguda-e-crise-de-panico",
+    "name": "Ansiedade aguda e crise de pânico",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Psiquiatria"],
+    "keywords": [
+      "ansiedade aguda",
+      "crise de pânico",
+      "ataque de pânico",
+      "transtorno do pânico",
+      "crise ansiosa"
+    ],
+    "indications": "Medicações orais de resgate de curto prazo em crises agudas de ansiedade e pânico.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 131,
+        "label": "Fonte p131",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 132,
+        "label": "Fonte p132",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0101"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0006",
+        "dcb": "Alprazolam"
+      },
+      {
+        "sourceId": "FRM-0036",
+        "dcb": "Clonazepam"
+      },
+      {
+        "sourceId": "FRM-0045",
+        "dcb": "Diazepam"
+      },
+      {
+        "sourceId": "FRM-0084",
+        "dcb": "Lorazepam"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0101:1",
+        "title": "Medicamentos orais listados",
+        "text": "Clonazepam 2 mg VO\n\n- O guia menciona faixa de manutenção de 0,25 a 4 mg/dia.\n\nLorazepam 0,5 a 2 mg VO\n\n- Faixa de manutenção citada: 2 a 3 mg/dia.\n- Dose máxima mencionada: 10 mg/dia.\n\nDiazepam 5 a 10 mg VO\n\n- Faixa de manutenção no guia: 5 a 40 mg/dia.\n\nAlprazolam 0,25 a 1 mg VO\n\n- Faixa de manutenção citada: 0,5 a 4 mg/dia.\n\nNão prescrever todas as opções\n\nEsses medicamentos são alternativas, não um esquema combinado. Confirmar indicação, duração, risco de depressão respiratória e plano de seguimento.",
+        "sourcePages": [
+          {
+            "page": 131,
+            "label": "Fonte p131",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 132,
+            "label": "Fonte p132",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-sindrome-psicotica",
+    "name": "Síndrome psicótica",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Psiquiatria"],
+    "keywords": [
+      "síndrome psicótica",
+      "surto psicótico",
+      "psicose aguda",
+      "delírio e alucinação",
+      "antipsicótico"
+    ],
+    "indications": "Seleção de antipsicóticos e adjuvantes no manejo inicial da síndrome psicótica aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 126,
+        "label": "Fonte p126",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 127,
+        "label": "Fonte p127",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 128,
+        "label": "Fonte p128",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 129,
+        "label": "Fonte p129",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0098", "PRT-0099"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0045",
+        "dcb": "Diazepam"
+      },
+      {
+        "sourceId": "FRM-0068",
+        "dcb": "Haloperidol"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0084",
+        "dcb": "Lorazepam"
+      },
+      {
+        "sourceId": "FRM-0113",
+        "dcb": "Risperidona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0098:1",
+        "title": "Antipsicóticos citados como alternativas",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 126,
+            "label": "Fonte p126",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 127,
+            "label": "Fonte p127",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 128,
+            "label": "Fonte p128",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0098:2",
+        "title": "Benzodiazepínicos como adjuvantes",
+        "text": "O PDF os indica em casos com ansiedade ou insônia.\n\n- Midazolam 15 mg/1 mL: metade da ampola, sem detalhamento suficiente de via.\n- Lorazepam 2 mg VO: máximo citado de 12 mg/dia.\n- Diazepam 10 mg EV: máximo citado de 30 mg/dia.",
+        "sourcePages": [
+          {
+            "page": 126,
+            "label": "Fonte p126",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 127,
+            "label": "Fonte p127",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 128,
+            "label": "Fonte p128",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0098:3",
+        "title": "Anti-histamínico sedativo",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 126,
+            "label": "Fonte p126",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 127,
+            "label": "Fonte p127",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 128,
+            "label": "Fonte p128",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0099:1",
+        "title": "Haloperidol",
+        "text": "Via oral\n\n- Dose de 0,5 a 5 mg VO, com repetição e titulação a cada 30 minutos, segundo o material.\n- Máximo descrito de 20 mg/dia.\n\nVia IM ou EV\n\n- Apresentação de 5 mg/mL.\n- O guia descreve meia ampola a cada 30 minutos, até três vezes.\n\nA fonte recomenda realizar ECG e evitar haloperidol quando QTc acima de 500 ms.",
+        "sourcePages": [
+          {
+            "page": 128,
+            "label": "Fonte p128",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 129,
+            "label": "Fonte p129",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0099:2",
+        "title": "Outros antipsicóticos orais citados",
+        "text": "Risperidona\n\n- Faixa de 0,5 a 6 mg/dia.\n- Sugere iniciar com 0,5 mg à noite e titular; pode fracionar conforme sintomas.\n- Máximo de 6 mg/dia.\n\nOlanzapina\n\n- Faixa de 2,5 a 7,5 mg/dia.\n- Sugere iniciar com 5 mg à noite e aumentar 2,5 mg conforme resposta.\n- O guia menciona máximo de 30 mg/dia, que exige revisão.\n\nQuetiapina\n\n- Faixa de 12,5 a 150 mg/dia.\n- Sugere iniciar com 25 mg à noite, aumentando 50 mg conforme resposta.\n- Máximo de 300 mg/dia citado.\n\nEtiologia e monitorização\n\nAntes de qualquer antipsicótico, avaliar delirium, intoxicação, distúrbio metabólico, ECG e risco de quedas, sedação ou prolongamento do QT.",
+        "sourcePages": [
+          {
+            "page": 128,
+            "label": "Fonte p128",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 129,
+            "label": "Fonte p129",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

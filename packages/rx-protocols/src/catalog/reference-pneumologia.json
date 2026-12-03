@@ -1,0 +1,847 @@
+[
+  {
+    "protocolId": "ref-crise-asmatica",
+    "name": "Crise asmática",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Pneumologia"],
+    "keywords": [
+      "crise asmática",
+      "exacerbação da asma",
+      "asma aguda",
+      "broncoespasmo agudo",
+      "sibilância aguda",
+      "salbutamol"
+    ],
+    "indications": "Oxigenoterapia, broncodilatadores inalatórios, corticoide sistêmico e sulfato de magnésio na crise asmática.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 39,
+        "label": "Fonte p039",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 40,
+        "label": "Fonte p040",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 41,
+        "label": "Fonte p041",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 42,
+        "label": "Fonte p042",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0017"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0070",
+        "dcb": "Hidrocortisona"
+      },
+      {
+        "sourceId": "FRM-0075",
+        "dcb": "Ipratrópio"
+      },
+      {
+        "sourceId": "FRM-0086",
+        "dcb": "Metilprednisolona"
+      },
+      {
+        "sourceId": "FRM-0109",
+        "dcb": "Prednisona"
+      },
+      {
+        "sourceId": "FRM-0108",
+        "dcb": "Prednisolona"
+      },
+      {
+        "sourceId": "FRM-0115",
+        "dcb": "Salbutamol"
+      },
+      {
+        "sourceId": "FRM-0119",
+        "dcb": "Sulfato de magnésio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0017:1",
+        "title": "Oxigenoterapia",
+        "text": "O guia descreve oxigênio com alvo de SpO₂ entre 93% e 95%.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0017:2",
+        "title": "Salbutamol",
+        "text": "Salbutamol — spray de 100 mcg/jato\n\n- Com espaçador: 4 a 10 jatos a cada 20 minutos, na primeira hora.\n- Ou nebulização: 5 mg (20 gotas) em 3 a 4 mL de SF 0,9%, a cada 20 minutos na primeira hora.\n\nPediatria, spray com espaçador\n\n- Peso inferior a 20 kg: 4 a 6 jatos a cada 20 minutos na primeira hora.\n- Peso superior a 20 kg: 6 a 10 jatos no mesmo intervalo.\n\nPediatria, nebulização\n\n- Menos de 20 kg: 2,5 mg a cada 20 minutos na primeira hora.\n- Mais de 20 kg: 5 mg no mesmo intervalo.\n\nApós a primeira hora, a fonte recomenda ajustar segundo resposta clínica.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0017:3",
+        "title": "Ipratrópio",
+        "text": "Ipratrópio por nebulização\n\n- Adulto: 500 mcg (40 gotas) a cada 20 minutos na primeira hora, associado a salbutamol.\n- Pediatria abaixo de 20 kg: 250 mcg (1 mL).\n- Pediatria acima de 20 kg: 500 mcg (2 mL).\n- A fonte menciona intervalos de 4 a 6 horas após a fase inicial.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0017:4",
+        "title": "Corticosteroide oral",
+        "text": "Prednisolona — comprimido de 20 mg\n\n- O guia descreve 2 comprimidos pela manhã por 5 dias.\n- Pediatria: 1 a 2 mg/kg/dia, máximo citado de 40 a 60 mg/dia.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0017:5",
+        "title": "Suporte respiratório",
+        "text": "- Oxigênio com alvo citado de SpO₂ de 93% a 95%.\n- Reavaliação clínica e monitorização.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0017:6",
+        "title": "Broncodilatadores",
+        "text": "O material repete salbutamol spray (4 a 10 jatos a cada 20 minutos) ou nebulização de 5 mg (20 gotas) em 3 a 4 mL de SF 0,9% na primeira hora.\n\nAssociar ipratrópio, conforme a fonte:\n\n- Nebulização: 500 mcg (40 gotas) a cada 20 minutos na primeira hora.\n- Ou spray: 2 a 3 jatos (400 a 600 mcg) em intervalos de 3 a 8 horas.\n\nO guia recomenda acompanhar potássio sérico e monitorar pacientes expostos a doses elevadas de beta-agonistas.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0017:7",
+        "title": "Corticosteroides: opções citadas",
+        "text": "Metilprednisolona EV\n\n- Ataque: 125 mg em bolus.\n- Manutenção: 40 a 60 mg/dia, em uma ou duas doses.\n\nOU: hidrocortisona EV\n\n- Dose inicial: 200 a 300 mg/dia.\n- Manutenção: 100 mg IV a cada 6 ou 8 horas.\n\nOU: prednisona VO\n\n- 40 a 80 mg/dia, em dose única ou dividida.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0017:8",
+        "title": "Sulfato de magnésio EV",
+        "text": "Sulfato de magnésio 50%\n\n- Dose descrita: 2 g em 100 mL de SF 0,9%, administrados em 20 a 30 minutos.\n- Pediatria: 25 a 50 mg/kg, máximo de 2 g, em 100 mL de solução salina durante 20 a 30 minutos.",
+        "sourcePages": [
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 40,
+            "label": "Fonte p040",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 41,
+            "label": "Fonte p041",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-dpoc",
+    "name": "DPOC",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Pneumologia"],
+    "keywords": [
+      "DPOC",
+      "exacerbação de DPOC",
+      "doença pulmonar obstrutiva crônica",
+      "bronquite crônica exacerbada"
+    ],
+    "indications": "Suporte ventilatório, broncodilatadores, corticoide sistêmico e critérios de antibioticoterapia na exacerbação de DPOC.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 42,
+        "label": "Fonte p042",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 43,
+        "label": "Fonte p043",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 44,
+        "label": "Fonte p044",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 45,
+        "label": "Fonte p045",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0018"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0023",
+        "dcb": "Cefepima"
+      },
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0025",
+        "dcb": "Ceftazidima"
+      },
+      {
+        "sourceId": "FRM-0070",
+        "dcb": "Hidrocortisona"
+      },
+      {
+        "sourceId": "FRM-0075",
+        "dcb": "Ipratrópio"
+      },
+      {
+        "sourceId": "FRM-0080",
+        "dcb": "Levofloxacino"
+      },
+      {
+        "sourceId": "FRM-0086",
+        "dcb": "Metilprednisolona"
+      },
+      {
+        "sourceId": "FRM-0085",
+        "dcb": "Meropenem"
+      },
+      {
+        "sourceId": "FRM-0109",
+        "dcb": "Prednisona"
+      },
+      {
+        "sourceId": "FRM-0107",
+        "dcb": "Piperacilina e tazobactam"
+      },
+      {
+        "sourceId": "FRM-0115",
+        "dcb": "Salbutamol"
+      },
+      {
+        "sourceId": "FRM-0119",
+        "dcb": "Sulfato de magnésio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0018:1",
+        "title": "Oxigenoterapia e suporte ventilatório",
+        "text": "- O guia indica oxigênio por cânula nasal ou máscara, com alvo de SpO₂ de 88% a 92%.\n- Cita ventilação não invasiva (VNI) precoce em insuficiência respiratória hipercápnica.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:2",
+        "title": "Salbutamol — spray de 100 mcg/jato",
+        "text": "- Spray com espaçador: 4 a 10 jatos a cada 20 minutos, na primeira hora.\n- Nebulização: 5 mg (20 gotas) em 3 a 4 mL de SF 0,9%, a cada 20 minutos durante 1 hora.\n\nA fonte recomenda monitorização e avaliação da potassemia quando forem empregadas doses elevadas.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:3",
+        "title": "Ipratrópio, associado ao salbutamol",
+        "text": "- Nebulização: 500 mcg (40 gotas), a cada 20 minutos na primeira hora.\n- Spray: 2 a 3 jatos (400 a 600 mcg), com intervalo de 3 a 8 horas.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:4",
+        "title": "Corticosteroides apresentados como alternativas",
+        "text": "Metilprednisolona EV\n\n- Ataque: 125 mg em bolus.\n- Manutenção: 40 a 60 mg/dia, em uma ou duas doses.\n\nOU: hidrocortisona EV\n\n- Dose inicial descrita de 200 a 300 mg/dia.\n- Em seguida, 100 mg IV a cada 6 a 8 horas.\n\nOU: prednisona VO\n\n- 40 a 80 mg/dia, em dose única ou dividida em duas doses.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:5",
+        "title": "Sulfato de magnésio citado como medida adicional",
+        "text": "- Solução a 50%: 2 g em 100 mL de SF 0,9%, infundidos em 20 a 30 minutos.\n- Dose pediátrica descrita: 25 a 50 mg/kg (máximo de 2 g), diluídos em 100 mL de solução salina, também em 20 a 30 minutos.\n\nRequer revisão de indicação\n\nO PDF inclui sulfato de magnésio no tratamento da exacerbação de DPOC. Não tratar essa inclusão como indicação estabelecida sem verificar a evidência e o diagnóstico diferencial.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:6",
+        "title": "Antibioticoterapia descrita no guia",
+        "text": "A fonte recomenda antibióticos de forma ampla nas exacerbações. Essa afirmação deve ser conferida em função de critérios clínicos e das diretrizes atuais.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:7",
+        "title": "Exacerbações leves a moderadas, sem fatores de resistência",
+        "text": "Amoxicilina + clavulanato 875/125 mg, VO\n\n- 1 comprimido a cada 12 horas, por 7 dias.\n\nOU: azitromicina VO\n\n- 500 mg no primeiro dia; em seguida, 250 mg/dia por mais 4 dias.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:8",
+        "title": "Exacerbações graves ou com fatores de resistência",
+        "text": "A tabela da página 45 apresenta três opções distintas:\n\n- Ceftriaxona 1 g: 1 g IV a cada 12 horas, por 7 a 10 dias.\n- Levofloxacino 750 mg: 1 comprimido VO uma vez ao dia, por 5 a 7 dias.\n- Piperacilina + tazobactam: 4,5 g IV a cada 6 horas.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0018:9",
+        "title": "Com risco para *Pseudomonas*",
+        "text": "Outra tabela da página 45 apresenta:\n\n- Ceftazidima 2 g: 2 g IV a cada 8 horas.\n- Cefepima 2 g: 2 g a cada 8 horas.\n- Meropenem 1 g: 1 g IV a cada 8 horas.\n\nAntibioticoterapia\n\nEstas alternativas foram transcritas da fonte, inclusive as durações e intervalos. Confirmar necessidade de antibiótico, gravidade, função renal, microbiologia local e esquema vigente antes de qualquer uso.",
+        "sourcePages": [
+          {
+            "page": 42,
+            "label": "Fonte p042",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 43,
+            "label": "Fonte p043",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 44,
+            "label": "Fonte p044",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 45,
+            "label": "Fonte p045",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-pneumotorax-e-hemotorax",
+    "name": "Pneumotórax e hemotórax",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Pneumologia"],
+    "keywords": [
+      "pneumotórax",
+      "hemotórax",
+      "drenagem torácica",
+      "toracostomia",
+      "sedação drenagem de tórax"
+    ],
+    "indications": "Sedação para drenagem pleural, profilaxia infecciosa e analgesia pós-procedimento em pneumotórax e hemotórax.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 49,
+        "label": "Fonte p049",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 50,
+        "label": "Fonte p050",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0021"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0022",
+        "dcb": "Cefazolina"
+      },
+      {
+        "sourceId": "FRM-0027",
+        "dcb": "Cetamina"
+      },
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0021:1",
+        "title": "Sedação para procedimento: exemplos citados",
+        "text": "Midazolam — 5 mg/mL\n\n- O material descreve 1 mL (5 mg) EV, acompanhando a resposta e repetindo com cautela caso haja agitação.\n\nAssociado no guia a escetamina (cetamina) — 50 mg/mL\n\n- Cita 1 mL EV com dose anotada incorretamente como 5 mg.\n- A divergência precisa ser resolvida antes de qualquer procedimento.",
+        "sourcePages": [
+          {
+            "page": 49,
+            "label": "Fonte p049",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0021:2",
+        "title": "Profilaxia infecciosa descrita",
+        "text": "Cefazolina — frasco de 1 g\n\n- O guia descreve 2 frascos (2 g) reconstituídos em 20 mL de água destilada e administrados IV imediatamente.",
+        "sourcePages": [
+          {
+            "page": 49,
+            "label": "Fonte p049",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0021:3",
+        "title": "Analgesia pós-procedimento citada",
+        "text": "Dipirona — 1 g/2 mL\n\n- Uma ampola IV em bolus lento a cada 6 horas.\n\nCetoprofeno — 100 mg/2 mL\n\n- Uma ampola diluída em 100 mL de SF 0,9%, infundida IV em 20 minutos.\n\nTramadol — 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, administrada IV ao longo de 30 minutos.\n\nPrescrição não é técnica do procedimento\n\nEsta seção do guia não detalha diagnóstico, indicação de drenagem, escolha de dispositivos, analgesia adequada à gravidade ou controle de complicações. Esses itens devem ser definidos com protocolos específicos.",
+        "sourcePages": [
+          {
+            "page": 49,
+            "label": "Fonte p049",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

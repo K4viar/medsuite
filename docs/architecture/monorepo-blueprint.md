@@ -1,0 +1,316 @@
+# MedSuite monorepo blueprint
+
+MedSuite uses **Electron (`apps/desktop`) as the primary host/server** across Windows, Linux, and
+macOS for up to five concurrent clinicians over localhost, clinic LAN, or Tailscale. Electron
+embeds `apps/server`, the native Lean calculator binary (`medcalc_native`), the encrypted SQLite
+vault, and local AI sidecars, and renders `apps/web` inside its desktop window. Closing Electron
+always shuts down the embedded server (including on macOS) and disconnects all Web and Android
+clients.
+
+`apps/web` (served same-origin by the Electron server) and `apps/android` (connecting over HTTPS,
+such as Tailscale) are full-featured thin remote clients with zero local databases, processing, or
+client-side Wasm engines. PEP Local owns patient records and encounter workflows. MedCalc supplies
+a dedicated calculator Hub and scores embedded in encounters, backed exclusively by the server's
+native Lean engine (`/api/medcalc/*`).
+
+## Topology
+
+```text
+medsuite/
+  apps/
+    desktop/                 Electron host (Windows/Linux/macOS): embedded server lifecycle, window, menu
+    server/                  Bun.serve, Hono, local auth, REST/OpenAPI/MCP, native WS, static web host
+    web/                     React, plain Vite, TanStack Router/Query, Tailwind, Shadcn/ui thin client
+    android/                 React Native thin remote client over HTTPS (no local DB or offline engine)
+  packages/
+    shared/                  Pure helpers
+    contracts/               Effect Schema wire DTOs, IDs, permissions, commands and events
+    vault-crypto/            Encryption, key hierarchy, signatures
+    vault-store/             SQLite WAL, immutable facts, snapshots, encrypted disk blobs and TTL
+    realtime-sync/           Yjs rooms, presence, 16 kHz PCM ingestion
+    client-runtime/          Promise API for HTTP/WS, Yjs and audio capture transport
+    clinical-domain/         Pure clinical validation and safety policy
+    clinical-facts/          Immutable, versioned records, TranscriptFinal and AcceptedScoreFact
+    projections/             Rebuildable views and longitudinal reads
+    medcalc-core/            Lean bindings (native Bun & thin browser HTTP), catalog, schemas, docs
+    rx-protocols/            Deterministic protocols, dosing, adjustments and safety alerts
+    ai-pipeline/             Transcription, model roles, de-identification and proposals
+    server-runtime/          Effect layer composition, lifecycle, jobs and EventBus
+    ui/                      Shared React design system
+    medcalc-ui/              Calculator forms and EmbeddedScoreCard
+  formal/
+    medcalc-lean/            Lean, Lake and CheckAxioms.lean
+    invariants/              Executable system specifications and verification
+  packaging/
+    electron-builder.yml     Windows NSIS, Linux AppImage, macOS DMG packaging config
+  quality/
+    e2e/                     Playwright tests through real application entry points
+  tooling/
+    check-boundaries.mjs     Workspace dependency guard
+    lean-build.mjs           Native Lean build, axiom check, evidence & docs publishing
+    build-standalone.ts      Bun server compilation and web asset embedding
+  docs/
+    architecture/            Architecture and policies
+    clinical-references/     MedCalc evidence and future Rx references
+  AGENTS.md
+  bunfig.toml
+  bun.lock
+  knip.json
+  package.json
+  playwright.config.ts
+  tsconfig.base.json
+  tsconfig.json
+```
+
+## Layers 0–4 and application dependencies
+
+Internal imports use public `@medsuite/*` exports. The allowed edges below express ownership.
+`tooling/check-boundaries.mjs` enforces the allowed imports.
+
+| Layer | Package | Allowed workspace dependencies |
+| --- | --- | --- |
+| 0 | `shared`, `contracts` | None. Pure libraries such as Effect are allowed. |
+| 1 | `vault-crypto` | `shared`, `contracts`. No storage or application dependencies. |
+| 1 | `vault-store` | `shared`, `contracts`, `vault-crypto`. Stores opaque facts and projections. |
+| 1 | `realtime-sync` | `shared`, `contracts`. Runtime injects blob and STT adapters. |
+| 1 | `client-runtime` | `shared`, `contracts`, browser-safe `realtime-sync` exports. Promise entry points. |
+| 2 | `clinical-domain` | `shared`, `contracts`. |
+| 2 | `clinical-facts` | `shared`, `contracts`. |
+| 2 | `projections` | `shared`, `contracts`, `clinical-domain`, `clinical-facts`, `vault-store`. Keep reducers deterministic. |
+| 2 | `medcalc-core` | `shared`, `contracts`. Pure bindings and catalog. Native server (`lean/native`) and thin browser HTTP (`lean/http`) adapters have separate entry points. |
+| 2 | `rx-protocols` | `shared`, `contracts`, `clinical-domain`, `medcalc-core`. |
+| 3 | `ai-pipeline` | `shared`, `contracts`, `clinical-domain`, `medcalc-core`, `rx-protocols`. Receives authorized inputs as DTOs. |
+| 4 | `server-runtime` | Server-facing packages in layers 0–3. |
+| 4 | `design-tokens` | Defines semantic values and generates CSS for Tailwind and Uniwind. |
+| 4 | `medcalc-presentation` | `medcalc-core` schemas, form metadata and display models. Clients load Lean descriptors from the server and pass the input schemas to presentation functions. |
+| 4 | `ui` | `shared`, `contracts`. |
+| 4 | `medcalc-ui` | `shared`, `contracts`, `ui`, `medcalc-presentation` and browser-safe `medcalc-core` exports. |
+| Apps | `apps/desktop` | `shared`, `contracts`, Electron main/preload APIs. Launches and manages `apps/server` as a child process; never imports React, UI, vault, runtime, AI, or other apps. |
+| Apps | `apps/server` | `server-runtime` and server-safe libraries. Endpoints delegate orchestration to the runtime. |
+| Apps | `apps/web` | `shared`, `contracts`, `client-runtime`, `design-tokens`, `ui`, `medcalc-ui` and browser-safe `medcalc-core` exports. |
+| Apps | `apps/android` | `shared`, `contracts`, `client-runtime`, `design-tokens`, `medcalc-core`, `medcalc-presentation`. |
+
+`medcalc-core` and `rx-protocols` never import AI, vault storage, the server runtime or React/UI.
+`ai-pipeline` never imports `vault-store` or `clinical-facts`. `apps/desktop` never imports React,
+UI, `vault-store`, `server-runtime`, `ai-pipeline`, or other apps. `apps/web`, `apps/android`,
+`ui` and `medcalc-ui` never import server/runtime, vault, AI or native Lean entry points. No React
+code invokes `Effect.run*`. Run `bun run check:boundaries` for changes to these edges.
+
+## Desktop host, HTTP, events and jobs
+
+`apps/desktop` runs Electron as a single-instance desktop host. On startup, `DesktopServerManager`
+spawns the embedded server (`apps/server/src/server.ts` in dev, or bundled `pep-local(.exe)` +
+`medcalc_native(.exe)` under `resources/server/` in packaged builds) with `--desktop-shell`,
+`--no-open`, and `--shutdown-on-stdin-close`, awaits the `native-server.ready` handshake on stdout,
+and opens a sandboxed `BrowserWindow` (`contextIsolation: true`, `nodeIntegration: false`,
+`sandbox: true`, `webSecurity: true`) pointing at the server origin. On `window-all-closed` (across
+Windows, Linux, and macOS), `before-quit`, or `SIGINT`/`SIGTERM`, Electron closes stdin and sends
+`SIGTERM` so the embedded server drains HTTP, closes all WebSockets with code `1001`, disposes
+`medcalc_native` and local AI sidecars, and closes SQLite WAL cleanly.
+
+`Bun.serve()` owns WebSockets. Hono owns PEP and MedCalc REST, OpenAPI and MCP. Hono checks
+host, origin and session, decodes ingress with Effect Schema and encodes public responses.
+Effect services in `server-runtime` enforce role, patient and encounter access and own
+the vault lifecycle. The server exposes `capabilities.desktopShell` on `GET /api/environment` and
+stores its installation UUID in `environment-id` beside the vault metadata. Snapshots carry
+the vault identity. A restore retains the destination installation UUID.
+
+`client-runtime` owns the typed HTTP operations, the access epoch, and the general and encounter
+event processing. Effect Atom exposes access and live connection state to React. TanStack Router
+handles navigation and TanStack Query caches server reads. The Web adapter applies the runtime's
+query invalidations and provides browser lifecycle and capture APIs. Vite builds the Web assets
+that the standalone Bun executable embeds. Node is used by development tooling and the Electron
+main process. See the [multiplatform parity matrix](multiplatform-parity.md) for the state of each
+surface.
+
+The Web adapter resolves the installation descriptor without credentials before reading vault
+and session state. The access gate observes both vault status polling and `serverConnectionAtom`
+disconnection events so closing the Electron server disconnects Web clients almost immediately
+and clears private client state. The client runtime releases audio capture resources when the
+capture session or runtime closes.
+
+Services publish typed events after their transactions commit. The general event bus carries
+identifiers and job summaries in protocol-v2 `server.event` envelopes with an explicit audience.
+The WebSocket adapter checks current access before forwarding. Clients mint a ticket at
+`POST /api/ws-tickets` before opening the general event channel or a full encounter channel.
+A ticket lasts up to 30 seconds and binds the session, unlocked vault generation, origin and
+route. Reconnects mint a new ticket. QR capture uses its separate encounter-scoped grant.
+Clinical payloads travel through authorized encounter channels. The shared client runtime
+selects the queries to invalidate. Lock, logout and access loss clear authorized client state.
+
+`CommandService` and `JobQueueService` run backup and restore outside HTTP handlers. Clients follow
+the returned job ID through authorized job reads and events. Job records store safe lifecycle
+summaries. Stale queued or running jobs become cancelled on restart. The automatic backup
+scheduler stops with the runtime. [Vault and recovery](vault-and-recovery.md)
+
+### Google Calendar
+
+The hub owns the optional Google Calendar OAuth grant for each authorized clinical user.
+The callback consumes one short-lived state and checks the initiating session, current role, and
+unlocked vault instance, independently of the callback browser's cookie jar. Calendar credentials,
+private event identifiers, and the incremental sync cursor stay in the encrypted vault. A grant is
+usable only under the device identity that established it.
+
+The scoped scheduler uses the native job queue for automatic and requested sync. The hub stages
+all event pages before applying imported intervals and advancing the cursor in a transaction.
+Google's `410 Gone` response triggers a full fetch and reconciliation. Outbound updates use opaque
+identifiers and Google entity tags to restrict changes to verified MedSuite mirrors. The agenda
+uses the resulting timed intervals for conflict checks. [Google Calendar sync protocol](https://developers.google.com/workspace/calendar/api/guides/sync)
+
+## MedCalc Hub and encounter scores
+
+Lean owns calculator validation, formulas, interpretations, versions and evidence. The Hub is
+the dedicated calculator entry point. Embedded encounter scores use the same catalog and engine
+through `medcalc-ui`. Calculator pages use the lazy registry. Components parse form state and
+render typed results.
+
+REST, MCP, Web, Electron, and Android ALL evaluate exclusively through the server's native Lean
+engine (`engineRuntime: "lean-native"` over `/api/medcalc/*`). There is no browser Wasm runtime or
+offline calculator mode; `/calculators/*` routes sit behind the vault and session gates so closing
+the Electron host disconnects MedCalc along with the rest of the application. The Lean build
+compiles `medcalc_native`, runs `medcalc_check_axioms`, and publishes only the derived HTML
+evidence dossier and per-category documentation JSON (`packages/medcalc-core/lean-engine/`).
+
+`score_router` selects catalog IDs (using either the local CPU decision model `d1_2b` over `/v1/systemone` or a configured LLM). `score_extractor` (falling back to `score_router` when it is an LLM, or to `scribe`) extracts proposed inputs carrying `EvidenceRef` with `Confirmed`, `ExplicitlyDenied` or `Missing`. An extracted answer must be supported by the cited source statement for that specific field. An unverified answer remains missing. A missing input required by the applicable schema branch produces a `PartialScoreCard`. Complete inputs go to Lean for evaluation. If the clinician completes a partial proposal, the server evaluates the updated inputs through the native engine before acceptance. The approval transaction rechecks the collected evidence, including eligible lab revisions and the current note, summary, vitals and transcript. Explicit approval appends an `AcceptedScoreFact` with the reviewed inputs, evidence, instrument version and engine stamp.
+
+## Encounter collaboration and mobile capture
+
+One authorized Yjs room holds each encounter draft. Tiptap exchanges edits and presence over
+the encounter WebSocket. An explicit commit validates the observed revision and patient
+linkage before recording a chart revision and its audit entry. Reconnection resynchronizes
+the draft within the authorized room.
+
+The QR capture workflow opens the encounter's `/capture/:encounterId` URL on a phone with a
+short-lived token. The token grants capture, draft editing and live transcript for that encounter.
+Chart commits, proposal approvals and administration require a clinician session. The capture
+client hides clinical content while reconnecting and discards it on expiry or failed
+reauthorization. The browser sends sequenced 16 kHz PCM in 250–500 ms frames. The host stages
+audio in encrypted disk blobs with a retention deadline. Interim transcript tokens stay in
+memory and on the authorized socket. Each stable `TranscriptFinal` gets one encrypted WAL
+row, with retry deduplication. When a capture grant expires during a recording, the host
+finalizes the audio it already accepted if the originating clinician session and encounter
+still authorize it. Expiry finalization uses local transcription and skips proposal jobs.
+
+The server ships its Nemotron sidecar next to the standalone binary. The installer pins NeMo
+Speech and the NVIDIA checkpoints. The runtime reads the installed environment and weights,
+starts Python in a private temporary directory and sends PCM over an authenticated loopback
+WebSocket. The sidecar loads the weights once and opens independent streaming ASR and diarization
+state per recording. PCM accumulation runs independently of GPU work. Between streaming chunks,
+the beam decoder uses bounded, absolute-frame slices of the same post-prompt encoder output.
+The hub commits one encrypted greedy final before broadcasting it. A later signed acoustic
+revision updates the same turn and preserves the original, even across an interruption. Acoustic speaker IDs
+are scoped to the recording. A clinician can separately assign a clinical role to each turn.
+If the sidecar disconnects, the host retries once by replaying the encrypted staging stream from
+the beginning. Proposal jobs wait for the final transcript. Authenticated desktop capture with
+Nemotron accepts up to 120 minutes. Mobile capture still observes its encounter grant expiry.
+
+## AI roles, GPU scheduler and Cloud ZDR
+
+Configure `stt`, `deidentifier`, `scribe`, `score_router`, `score_extractor` (optional) and
+`rx_selector` independently. Transcription (`local` or `nemotron`) and `deidentifier` (`local`
+OpenAI-compatible loopback endpoint or local GPU `openmed_pii`) stay on the trusted desktop host.
+`score_router` and `rx_selector` also support the local CPU decision model `d1_2b` via
+`llama-server` (`/v1/systemone`). `GpuScheduler` in `server-runtime` coordinates leases for
+`nemotron`, `openmed_pii`, `d1_2b`, `ocr` and exclusive heavy local LLMs such as Strata. Lightweight
+models share available VRAM. CPU OCR uses a zero-VRAM lease and can run alongside a heavy LLM.
+The scheduler evicts idle GPU models to make room for exclusive workloads and calls Strata's
+`POST /unload` when other GPU models need the card. The VRAM probe has a deadline. Runtime shutdown
+interrupts lease work and unloads the sidecars. Post-recording proposals run `d1_2b` routing before
+a single heavy LLM window for Scribe prose anamnesis and score extraction.
+
+The hub applies a generation deadline to each encounter proposal stage, including time spent
+waiting for the GPU. An authenticated proposal request with a valid body can keep its HTTP
+connection idle during generation. The client allows time to receive the hub's timeout response.
+Disconnecting a request interrupts its pending lease or provider call.
+
+The `deidentifier` receives authorized text and returns identifier spans for reversible
+tokenization. The host validates the structured response, checks for known identifiers that remain,
+and restores known tokens only in authorized outputs. The mapping stays in memory. Raw PCM stays
+on the trusted host.
+
+For cloud text generation, the Vercel AI SDK `wrapLanguageModel` boundary checks the HTTPS
+provider, endpoint and model against the operator's ZDR allowlist and requires de-identification
+before generation, streaming and retries. Failure to configure, run or validate the local
+de-identifier, or to verify the cloud route, refuses the request before transport. There is
+no automatic Cloud ZDR fallback. The operator supplies the allowed provider, endpoint and model
+tuples in `MEDSUITE_ZDR_ALLOWLIST` and resolves cloud credentials through `MEDSUITE_ZDR_KEY_<REF>`.
+
+Unresolved acoustic spans enter the text prompts with encounter-scoped IDs. A local validator
+checks whether the clinician's note resolves the same fact and attaches clinically relevant IDs
+to the affected Scribe section, calculator field or protocol item. The live monitor stays quiet.
+After recording, the clinician can hear the authenticated clip and resolve the point. One signed
+review records the choice for every dependent proposal. A changed calculator input is evaluated
+again by the native Lean engine before separate approval. These reviews update encounter-level
+counters inside the vault. Beam support and word confidence are uncalibrated acoustic measures.
+
+## Structured labs and prescriptions
+
+The longitudinal chart carries typed lab results with analyte, value, unit and measurement
+time. Lab corrections retain prior facts. Encounter context includes eligible measurements
+through the consultation date in the host's time zone. An active consultation today uses
+the server read time as its cutoff. The server uses the same rule on Rx approval.
+
+The Scribe drafts structured Brazilian Portuguese clinical anamnesis prose following active
+consultation template headings (or default clinical sections), requiring verified verbatim
+`EvidenceRef` citations from transcript turns for every drafted section, and merges in the order
+Manual Note > Structured Chart Data > Audio Transcript. A disagreement with a manual value emits
+`SourceConflict` with `resolution: "kept_manual"`. All proposal writes require explicit clinician
+approval.
+
+`rx_selector` supplies candidate IDs from the protocol catalog. `rx-protocols` computes
+doses, adjustments and alerts from current patient context. A blocking alert forces
+`blocked: true` and prevents issuance at the server, including direct requests.
+An eligible proposal needs explicit approval and a current revision. MVP prescription
+signatures are symbolic metadata.
+
+## Dependency and toolchain management
+
+Exact dependency and toolchain versions live only in repository manifests so documentation never
+drifts:
+
+- `.bun-version` and `package.json` (`engines`, `packageManager`) pin Bun and supported Node ranges.
+- `package.json` (`workspaces.catalog` and workspace manifests) and `bun.lock` pin JS/TS packages.
+  Use `catalog:` for shared versions and `bun install --frozen-lockfile` for a reproducible install.
+- `formal/medcalc-lean/lean-toolchain` and `formal/medcalc-lean/lake-manifest.json` pin Lean and
+  Lake.
+- `apps/android/android/gradle/wrapper/gradle-wrapper.properties` and
+  `apps/android/android/build.gradle` pin Gradle and Android build dependencies.
+- `bunfig.toml` owns Bun format, lint and test discovery settings.
+
+## Root scripts and release checks
+
+| Run with `bun run` | Purpose |
+| --- | --- |
+| `dev`, `dev:desktop`, `dev:server`, `dev:web` | Run the Electron desktop host, the paired server+web dev mode, or either application. |
+| `fmt`, `fmt:check`, `lint` | Bun native formatting and lint. Use the pinned canary for lint. |
+| `check`, `typecheck`, `tools:typecheck` | Bun native TypeScript checks. |
+| `check:boundaries` | Enforce workspace dependencies and the React runtime rule for application and package sources. |
+| `tokens:generate`, `tokens:check` | Regenerate or check the Web and Uniwind stylesheets. |
+| `test`, `test:native` | Bun tests or the focused server and server-runtime tests. |
+| `build`, `build:standalone`, `build:desktop` | Build the Vite app, compile the Bun standalone server with embedded web assets, and bundle Electron main/preload. |
+| `verify` | Format check, lint, boundaries, typecheck, native Lean proofs, tests, invariants, hygiene and build. |
+| `lean:verify` | Rebuild native Lean, verify axioms, and regenerate published documentation and evidence HTML. Use `--check-only` to verify proofs and compare generated docs/evidence with checked-in files. |
+| `hygiene` | Run `bunx knip` for unused exports, files and dependencies. |
+| `test:e2e`, `security:audit`, `smoke` | Run Playwright, audit dependencies and exercise the local server and web ports. |
+| `recover:admin`, `vault:proof`, `vault:checkpoint`, `vault:snapshot`, `auth:proof` | Scoped administrator recovery and vault/auth operations and checks. |
+
+Before running `verify` or `test:e2e`, install Chromium with `bun x playwright install chromium`.
+For release, also run `security:audit` and `verify:os-smoke`. Follow the
+[formal verification policy](formal-verification-policy.md) when changing Lean or the system
+invariants.
+
+## Run the native smoke check in GitHub Actions
+
+Once `os-native-verify.yml` is on the default branch, dispatch it against the branch you want to
+test. Choose `windows`, `macos`, `linux`, or `all`.
+
+```sh
+gh workflow run os-native-verify.yml --ref <branch> -f target=windows
+gh run watch
+gh run view --log-failed
+```
+
+Select the dispatched run when prompted. The same workflow runs on `v*` tags and checks Windows
+and macOS on pull requests to `main` that touch the listed platform-sensitive paths.
+
+To run the check locally, build with `bun run build` and then run `bun run verify:os-smoke`.

@@ -1,0 +1,240 @@
+import { ExternalPrescriptionProviderPort } from "@medsuite/contracts/rx/provider";
+import { LocalSymbolicPrescriptionProvider } from "./prescription-provider";
+import { Context, Effect, Layer, Schema } from "effect";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import { ClinicalContext } from "../native-clinical/context";
+import { NativeAgenda } from "../native-clinical/agenda";
+import { NativeEncounters } from "../native-clinical/encounters";
+import {
+  NativeEncounterDocuments,
+  NativeLetterheads,
+} from "../native-clinical/encounter-documents";
+import { NativeLibrary } from "../native-clinical/library";
+import { NativeScheduleConfig } from "../native-clinical/schedule-config";
+import { NativeStructuredRecords } from "../native-clinical/structured";
+import { NativeWorkspaceOps } from "../native-clinical/workspace-ops";
+import { VaultLifecycleService } from "./vault-lifecycle";
+import { EventBusService } from "../events/event-bus";
+import { NativeDocuments } from "../native-clinical/documents";
+import { prepareSystemAudit } from "@medsuite/clinical-facts/system-audit";
+import { nativeSystemAuditReducer, nativeVaultReducer } from "@medsuite/projections/system-audit";
+import { newId } from "@medsuite/shared/ids";
+import { clinicalRevisionSchema } from "@medsuite/contracts/revision";
+import type { RevisionEntityType, ClinicalRevision } from "@medsuite/contracts/revision";
+import { patientSchema } from "@medsuite/contracts/patient";
+import { decodeClinicalRecord } from "@medsuite/projections/record";
+import type { Projection } from "@medsuite/vault-store";
+import { StreamResolutionType } from "@medsuite/vault-store";
+import { DeltaResolutionFactSchema } from "@medsuite/contracts/vault-delta";
+import { NativeAdministration } from "../native-clinical/administration";
+import { chartExportSchema } from "@medsuite/contracts/chart-export";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+
+export class NativeClinicalRepository {
+  readonly agenda: NativeAgenda;
+  readonly encounters: NativeEncounters;
+  readonly encounterDocuments: NativeEncounterDocuments;
+  readonly letterheads: NativeLetterheads;
+  readonly library: NativeLibrary;
+  readonly schedule: NativeScheduleConfig;
+  readonly structured: NativeStructuredRecords;
+  readonly workspaceOps: NativeWorkspaceOps;
+  constructor(
+    readonly context: ClinicalContext,
+    provider: Context.Service.Shape<
+      typeof ExternalPrescriptionProviderPort
+    > = LocalSymbolicPrescriptionProvider,
+  ) {
+    this.agenda = new NativeAgenda(context);
+    this.encounters = new NativeEncounters(context);
+    this.encounterDocuments = new NativeEncounterDocuments(context, this.encounters);
+    this.letterheads = new NativeLetterheads(context);
+    this.library = new NativeLibrary(context);
+    this.schedule = new NativeScheduleConfig(context);
+    this.structured = new NativeStructuredRecords(context, this.encounters);
+    this.documents = new NativeDocuments(context, this.encounters, provider);
+    this.administration = new NativeAdministration(context);
+    this.workspaceOps = new NativeWorkspaceOps(context);
+  }
+
+  readonly documents: NativeDocuments;
+
+  history(entityType: RevisionEntityType, entityId: string): ClinicalRevision[] {
+    const kind = entityType === "patientSafetyEntry" ? "patientSafety" : entityType;
+    const streamId = kind === "patient" ? entityId : this.context.find(kind, entityId)?.streamId;
+    if (!streamId) return [];
+    const conflict = this.context.vault.readStreamConflict(streamId);
+    const tips = new Set(conflict?.alternatives.map(({ contentHash }) => contentHash));
+    const revisions = new Map<string, Projection>();
+    let legacyPrevious: Projection | null = null;
+    return this.context.vault.readStream(streamId).map((fact) => {
+      const parent = fact.header.previousStreamHash;
+      const previous =
+        parent === undefined ? legacyPrevious : parent === null ? null : revisions.get(parent)!;
+      const next = nativeVaultReducer.reduce(previous, fact);
+      const nextSnapshot =
+        kind === "patient"
+          ? Schema.decodeUnknownSync(patientSchema)(next.value)
+          : decodeClinicalRecord(next.value).entity;
+      const previousSnapshot = previous
+        ? kind === "patient"
+          ? Schema.decodeUnknownSync(patientSchema)(previous.value)
+          : decodeClinicalRecord(previous.value).entity
+        : null;
+      const payload = fact.content.payload;
+      const data =
+        payload && typeof payload === "object" && !Array.isArray(payload) ? payload.data : null;
+      const correctionReason =
+        data && typeof data === "object" && !Array.isArray(data) && typeof data.reason === "string"
+          ? data.reason
+          : null;
+      const reason =
+        fact.content.type === StreamResolutionType
+          ? Schema.decodeUnknownSync(DeltaResolutionFactSchema)(payload).reason
+          : kind === "patient"
+            ? (correctionReason ??
+              (previous ? "Correção de cadastro do paciente" : "Paciente cadastrado"))
+            : decodeClinicalRecord(next.value).reason;
+      const result = Schema.decodeUnknownSync(clinicalRevisionSchema)({
+        id: fact.header.factId,
+        entityType,
+        entityId,
+        patientId:
+          "patientId" in nextSnapshot
+            ? nextSnapshot.patientId
+            : kind === "patient"
+              ? entityId
+              : null,
+        consultationId:
+          kind === "consultation"
+            ? entityId
+            : "consultationId" in nextSnapshot
+              ? nextSnapshot.consultationId
+              : null,
+        actorUserId: fact.content.actorId,
+        reason,
+        ...(tips.has(fact.contentHash) && { conflictStatus: "pending-review" }),
+        previousSnapshot,
+        nextSnapshot,
+        auditEventId: fact.header.factId,
+        createdAt: fact.content.recordedAt,
+      });
+      legacyPrevious = next;
+      revisions.set(fact.contentHash, next);
+      return result;
+    });
+  }
+
+  readonly administration: NativeAdministration;
+
+  chart(patientId: string, purpose: string) {
+    this.context.writePermission();
+    const patient = this.context.patient(patientId);
+    this.context.vault.appendSystem(
+      prepareSystemAudit(
+        {
+          type: "PatientChartExported.v1",
+          actor: this.context.actor,
+          data: { patientId, purpose },
+        },
+        newId(),
+      ),
+      nativeSystemAuditReducer,
+    );
+    const consultations = this.encounters.list(patientId),
+      prescriptions = this.documents.prescriptions(patientId),
+      examRequests = this.documents.exams(patientId),
+      medicalCertificates = this.documents.certificates(patientId),
+      safety = this.structured.safety(patientId);
+    const encounterIds = new Set(consultations.map(({ id }) => id));
+    const revisions = [
+      ...this.history("patient", patientId),
+      ...this.history("clinicalSummary", patientId),
+      ...consultations.flatMap((row) => this.history("consultation", row.id)),
+      ...prescriptions.flatMap((row) => this.history("prescription", row.id)),
+      ...examRequests.flatMap((row) => this.history("examRequest", row.id)),
+      ...medicalCertificates.flatMap((row) => this.history("medicalCertificate", row.id)),
+      ...safety.flatMap((row) => this.history("patientSafetyEntry", row.id)),
+      ...this.structured.labs(patientId).flatMap((row) => this.history("labResult", row.id)),
+    ];
+    return Schema.decodeUnknownSync(chartExportSchema)({
+      exportedAt: new Date().toISOString(),
+      patient,
+      clinicalSummary: this.structured.summary(patientId),
+      vitalSigns: this.structured.vitals(patientId),
+      consultations,
+      encounterDocuments: this.context
+        .list("encounterDocument", patientId)
+        .map(({ entity }) => entity)
+        .filter((document) => encounterIds.has(document.consultationId)),
+      prescriptions,
+      examRequests,
+      patientDocuments: this.documents
+        .archives(patientId)
+        .map((document) => this.documents.archive(document.id)),
+      medicalCertificates,
+      patientSafetyEntries: safety,
+      clinicalRevisions: revisions,
+      auditEvents: roleHasPermission(this.context.actor.role, "audit:read")
+        ? this.administration.audit({ patientId, limit: 100 }, true)
+        : [],
+    });
+  }
+}
+export interface NativeClinicalServiceShape {
+  readonly perform: <A>(
+    actor: NativeActor,
+    work: (repository: NativeClinicalRepository) => A,
+    access?: { operation: string; subjectId: string | null },
+  ) => Effect.Effect<A, unknown>;
+}
+export class NativeClinicalService extends Context.Service<
+  NativeClinicalService,
+  NativeClinicalServiceShape
+>()("@pep-local/NativeClinicalService") {}
+export const NativeClinicalLive = Layer.effect(
+  NativeClinicalService,
+  Effect.gen(function* () {
+    const lifecycle = yield* VaultLifecycleService;
+    const events = yield* EventBusService;
+    const provider = yield* ExternalPrescriptionProviderPort;
+    return {
+      perform: <A>(
+        actor: NativeActor,
+        work: (repository: NativeClinicalRepository) => A,
+        access?: { operation: string; subjectId: string | null },
+      ) =>
+        lifecycle.withVault((vault) =>
+          Effect.gen(function* () {
+            const context = new ClinicalContext(vault, actor);
+            const value = yield* Effect.try({
+              try: () =>
+                vault.transaction(() => {
+                  const result = work(new NativeClinicalRepository(context, provider));
+                  if (access)
+                    vault.appendSystem(
+                      prepareSystemAudit(
+                        { type: "ClinicalDataAccessed.v1", actor, data: access },
+                        newId(),
+                      ),
+                      nativeSystemAuditReducer,
+                    );
+                  return result;
+                }),
+              catch: (error) => error,
+            });
+            for (const event of context.changes)
+              yield* events
+                .publish(
+                  event,
+                  event.entityType === "assistantThread"
+                    ? { type: "user", userId: context.actor.id }
+                    : undefined,
+                )
+                .pipe(Effect.catchCause(() => Effect.void));
+            return value;
+          }),
+        ),
+    } satisfies NativeClinicalServiceShape;
+  }),
+);

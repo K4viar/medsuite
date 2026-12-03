@@ -1,0 +1,372 @@
+import { parseArgs } from "node:util";
+import { homedir } from "node:os";
+import { join, resolve, basename, dirname } from "node:path";
+import { existsSync } from "node:fs";
+import type { Hono } from "hono";
+import { Effect, Schema } from "effect";
+import { makeNativeRuntime } from "@medsuite/server-runtime/native-runtime";
+import type { GoogleCalendarOptions } from "@medsuite/server-runtime/google-calendar";
+import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
+import { WebSocketConnectionsService } from "@medsuite/server-runtime/websocket-connections";
+import { ManagedResources } from "@medsuite/server-runtime/local-resources";
+import { createNativeApp } from "./native-app";
+import { startBunListener } from "./bun-listener";
+import { registerStaticSite } from "./static-site";
+import {
+  protectedInput,
+  recoverNativeAdministrator,
+  restoreNativeCopy,
+} from "./native-maintenance";
+
+export interface NativeServerOptions {
+  vaultPath: string;
+  hostname?: string;
+  port?: number;
+  publicUrl?: string;
+  webOrigin?: string;
+  checkpointPath?: string;
+  snapshotDirectory?: string;
+  nemotronDirectory?: string;
+  localAiDirectory?: string;
+  desktopShell?: boolean;
+  googleCalendar?: GoogleCalendarOptions;
+}
+
+function createManagedResources(options: NativeServerOptions, sidecarPath: string) {
+  const configDirectory = process.env.MEDSUITE_DESKTOP_USER_DATA;
+  if (
+    !options.desktopShell ||
+    process.platform !== "win32" ||
+    process.arch !== "x64" ||
+    !configDirectory
+  )
+    return undefined;
+  const packaged = Bun.embeddedFiles.length > 0;
+  const serverDirectory = dirname(process.execPath);
+  const uv = packaged ? join(serverDirectory, "uv.exe") : process.env.MEDSUITE_DEV_UV;
+  if (!uv || !existsSync(uv)) return undefined;
+  const localAi = packaged
+    ? join(serverDirectory, "local-ai")
+    : resolve(import.meta.dir, "../../local-ai");
+  const project = join(localAi, "portable");
+  return new ManagedResources({
+    configDirectory,
+    defaultDirectory:
+      process.env.MEDSUITE_DEV_DATA_DIR ??
+      join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "MedSuite", "data"),
+    uv,
+    project,
+    ocrSidecar: join(localAi, "ocr_sidecar.py"),
+    nemotronSidecar: sidecarPath,
+    systemTar: join(process.env.SYSTEMROOT ?? "C:\\Windows", "System32", "tar.exe"),
+    ocrSample: join(project, "ocr-test.png"),
+    speechSample: join(project, "speech-test.pcm"),
+  });
+}
+function loopback(host: string): boolean {
+  return ["127.0.0.1", "localhost", "::1", "[::1]"].includes(host);
+}
+function origin(value: string): string {
+  const url = new URL(value);
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.origin !== value ||
+    url.username ||
+    url.password
+  )
+    throw new Error("Origem inválida");
+  if (!loopback(url.hostname) && url.protocol !== "https:")
+    throw new Error("Use HTTPS para acesso remoto.");
+  return url.origin;
+}
+const ZdrAllowlist = Schema.Array(
+  Schema.Struct({
+    id: Schema.NonEmptyString,
+    providerId: Schema.NonEmptyString,
+    baseUrl: Schema.NonEmptyString,
+    models: Schema.NonEmptyArray(Schema.NonEmptyString),
+  }),
+);
+
+function serverModelOptions() {
+  const input = process.env.MEDSUITE_ZDR_ALLOWLIST;
+  const allowlist = input
+    ? Schema.decodeUnknownSync(ZdrAllowlist, { onExcessProperty: "error" })(JSON.parse(input))
+    : [];
+  return {
+    allowlist,
+    resolveApiKey: (ref: string) =>
+      /^[A-Z0-9_]{1,64}$/u.test(ref) ? process.env["MEDSUITE_ZDR_KEY_" + ref] : undefined,
+  };
+}
+export async function startNativeApplication(options: NativeServerOptions) {
+  const hostname = options.hostname ?? "127.0.0.1",
+    port = options.port ?? 8787;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("Porta inválida.");
+  if (!loopback(hostname))
+    throw new Error("O servidor interno só escuta no próprio computador. Use o proxy HTTPS.");
+  const path = resolve(options.vaultPath);
+  if (
+    !path.endsWith(".pepvault") ||
+    path.startsWith("\\\\") ||
+    /(?:^|[\\/])(?:OneDrive[^\\/]*|Dropbox|Google Drive|My Drive)(?:[\\/]|$)/iu.test(path) ||
+    /^[a-f0-9-]{36}-g[0-9]+-[a-f0-9]{64}\.pepvault$/u.test(basename(path))
+  )
+    throw new Error("Use um arquivo de trabalho local, fora de pastas sincronizadas.");
+  const publicUrl = options.publicUrl ? origin(options.publicUrl) : undefined;
+  const configuredWebOrigin = options.webOrigin ? origin(options.webOrigin) : undefined;
+  const extraOrigins = (process.env["PEP_LOCAL_EXTRA_ORIGINS"] ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map(origin);
+  const remoteAccess = [publicUrl, ...extraOrigins].some(
+    (address) => address && !loopback(new URL(address).hostname),
+  );
+  if (remoteAccess && !publicUrl?.startsWith("https://"))
+    throw new Error("Informe a origem HTTPS principal em --public-url.");
+  const nemotronDirectory = resolve(
+    options.nemotronDirectory ?? join(dirname(defaultVaultPath()), "nemotron"),
+  );
+  const localAiDirectory = resolve(
+    options.localAiDirectory ?? join(dirname(defaultVaultPath()), "local-ai"),
+  );
+  const googleCalendar = options.googleCalendar ?? {
+    clientId: process.env.MEDSUITE_GOOGLE_CALENDAR_CLIENT_ID ?? "",
+    clientSecret: process.env.MEDSUITE_GOOGLE_CALENDAR_CLIENT_SECRET ?? "",
+    redirectUri: process.env.MEDSUITE_GOOGLE_CALENDAR_REDIRECT_URI ?? "",
+  };
+  const sidecarPath = Bun.embeddedFiles.length
+    ? join(dirname(process.execPath), "nemotron", "sidecar.py")
+    : resolve(import.meta.dir, "../../nemotron/sidecar.py");
+  const managedResources = createManagedResources(options, sidecarPath);
+  const runtime = makeNativeRuntime(path, {
+    googleCalendar,
+    models: serverModelOptions(),
+    audio: {
+      nemotronDirectory,
+      sidecarPath,
+      ...(managedResources && {
+        managedAiSettings: (config) => managedResources.overlay(config),
+      }),
+      ...(managedResources &&
+        !options.nemotronDirectory && {
+          resolveNemotronInstallation: () => managedResources.resolveNemotron(),
+        }),
+    },
+    localAi: {
+      localAiDirectory,
+      nemotronDirectory,
+      ...(managedResources && { managedResources }),
+      ...(managedResources &&
+        !options.localAiDirectory && { resolveOcr: () => managedResources.resolveOcr() }),
+    },
+    ...(options.checkpointPath ? { checkpointPath: resolve(options.checkpointPath) } : {}),
+    ...(options.snapshotDirectory ? { snapshotDirectory: resolve(options.snapshotDirectory) } : {}),
+  });
+  let listener: Awaited<ReturnType<typeof startBunListener>> | undefined;
+  try {
+    const status = await runtime.runPromise(
+      Effect.gen(function* () {
+        const lifecycle = yield* VaultLifecycleService;
+        if (!remoteAccess) yield* lifecycle.tryAutoUnlockOnStartup;
+        return yield* lifecycle.status;
+      }),
+    );
+    if (
+      remoteAccess &&
+      (status.state === "uninitialized" || (status.state === "locked" && !status.initialized))
+    )
+      throw new Error(
+        "Inicialize o cofre e o administrador no computador local antes de habilitar a rede.",
+      );
+    const readyApp: { value: Hono | undefined } = { value: undefined };
+    listener = await startBunListener({
+      app: {
+        fetch: (request, env, context) =>
+          readyApp.value
+            ? readyApp.value.fetch(request, env, context)
+            : new Response("Servidor iniciando.", { status: 503 }),
+      },
+      hostname,
+      port,
+      closeWebSockets: () =>
+        runtime.runPromise(
+          Effect.gen(function* () {
+            yield* (yield* WebSocketConnectionsService).closeAll(1001, "Servidor encerrando");
+          }),
+        ),
+      dispose: async () => {
+        try {
+          await managedResources?.stop();
+        } finally {
+          await runtime.dispose();
+        }
+      },
+    });
+    const baseUrl = publicUrl ?? listener.url,
+      webOrigin = configuredWebOrigin ?? baseUrl;
+    if (loopback(new URL(baseUrl).hostname) && !loopback(new URL(webOrigin).hostname))
+      throw new Error("Configure a origem pública para o acesso remoto.");
+    const app = createNativeApp({
+      runtime,
+      baseUrl,
+      webOrigin,
+      ...(extraOrigins.length ? { extraOrigins } : {}),
+      ...(options.desktopShell ? { desktopShell: true } : {}),
+      ...(managedResources && { managedResources }),
+    });
+    await registerStaticSite(app);
+    readyApp.value = app;
+    return { runtime, url: baseUrl, port: listener.port, shutdown: listener.shutdown };
+  } catch (error) {
+    if (listener) await listener.shutdown();
+    else await runtime.dispose();
+    throw error;
+  }
+}
+function defaultVaultPath(): string {
+  const root =
+    process.platform === "win32"
+      ? (process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"))
+      : process.platform === "darwin"
+        ? join(homedir(), "Library", "Application Support")
+        : (process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"));
+  return join(root, "pep-local", "clinic.pepvault");
+}
+export async function runServerCli(): Promise<void> {
+  const { values, tokens } = parseArgs({
+    args: process.argv.slice(2),
+    options: {
+      "recover-admin": { type: "boolean" },
+      "confirm-local-recovery": { type: "boolean" },
+      "restore-source": { type: "string" },
+      "restore-as-new": { type: "boolean" },
+      vault: { type: "string" },
+      host: { type: "string" },
+      port: { type: "string" },
+      "public-url": { type: "string" },
+      "web-origin": { type: "string" },
+      checkpoint: { type: "string" },
+      "snapshot-directory": { type: "string" },
+      "nemotron-directory": { type: "string" },
+      "local-ai-directory": { type: "string" },
+      "desktop-shell": { type: "boolean" },
+      open: { type: "boolean" },
+      "no-open": { type: "boolean" },
+      "shutdown-on-stdin-close": { type: "boolean" },
+      help: { type: "boolean" },
+      version: { type: "boolean" },
+    },
+    strict: true,
+    tokens: true,
+  });
+  const seen = new Set<string>();
+  for (const token of tokens)
+    if (token.kind === "option") {
+      if (seen.has(token.name)) throw new Error("Opção repetida");
+      seen.add(token.name);
+    }
+  if (values.help) {
+    process.stdout.write(
+      "pep-local [--vault clinic.pepvault] [--host 127.0.0.1] [--port 8787] [--public-url ORIGEM] [--web-origin ORIGEM] [--checkpoint MINIMO.pepcheckpoint] [--snapshot-directory PASTA] [--nemotron-directory PASTA] [--local-ai-directory PASTA] [--desktop-shell] [--no-open] [--shutdown-on-stdin-close]\nSenhas são fornecidas pela interface, nunca por argumentos ou arquivos .env.\n",
+    );
+    return;
+  }
+  if (values.version) {
+    process.stdout.write("pep-local 0.1.0 / Bun " + Bun.version + "\n");
+    return;
+  }
+  if (values["recover-admin"]) {
+    if (!values["confirm-local-recovery"]) {
+      process.stderr.write("Use --confirm-local-recovery para confirmar a recuperação local.\n");
+      process.exitCode = 1;
+      return;
+    }
+    const result = await recoverNativeAdministrator(
+      resolve(values.vault ?? process.env.PEP_LOCAL_VAULT_PATH ?? defaultVaultPath()),
+      await protectedInput(),
+      values["snapshot-directory"],
+    );
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
+  if (values["restore-source"] || values["restore-as-new"]) {
+    if (!values["restore-source"] || !values["restore-as-new"] || !values.vault)
+      throw new Error("input");
+    const result = await restoreNativeCopy(
+      resolve(values["restore-source"]),
+      resolve(values.vault),
+      await protectedInput(),
+    );
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
+  const nemotronDirectory = values["nemotron-directory"] ?? process.env.PEP_LOCAL_NEMOTRON_DIR;
+  const localAiDirectory = values["local-ai-directory"] ?? process.env.PEP_LOCAL_LOCAL_AI_DIR;
+  const desktopShell = Boolean(values["desktop-shell"]);
+  const app = await startNativeApplication({
+    vaultPath: values.vault ?? process.env.PEP_LOCAL_VAULT_PATH ?? defaultVaultPath(),
+    hostname: values.host ?? process.env.PEP_LOCAL_HOST ?? "127.0.0.1",
+    port: Number(values.port ?? process.env.PEP_LOCAL_PORT ?? 8787),
+    ...(values["public-url"] ? { publicUrl: values["public-url"] } : {}),
+    ...((values["web-origin"] ?? process.env.PEP_LOCAL_WEB_ORIGIN)
+      ? { webOrigin: values["web-origin"] ?? process.env.PEP_LOCAL_WEB_ORIGIN! }
+      : {}),
+    ...(values.checkpoint ? { checkpointPath: values.checkpoint } : {}),
+    ...(values["snapshot-directory"] ? { snapshotDirectory: values["snapshot-directory"] } : {}),
+    ...(nemotronDirectory ? { nemotronDirectory } : {}),
+    ...(localAiDirectory ? { localAiDirectory } : {}),
+    ...(desktopShell ? { desktopShell: true } : {}),
+  });
+  const stdinShutdown = values["shutdown-on-stdin-close"] ? new AbortController() : undefined;
+  const stop = () => {
+    stdinShutdown?.abort();
+    void app.shutdown().catch(() => {
+      process.stderr.write("Encerramento do servidor não pôde ser confirmado.\n");
+      process.exitCode = 1;
+    });
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  if (stdinShutdown) {
+    void Bun.stdin
+      .stream()
+      .pipeTo(new WritableStream(), { signal: stdinShutdown.signal })
+      .then(stop, () => {
+        if (stdinShutdown.signal.aborted) return;
+        process.exitCode = 1;
+        stop();
+      });
+  }
+  process.stdout.write(
+    JSON.stringify({
+      type: "native-server.ready",
+      origin: app.url,
+      port: app.port,
+      scope: "native-clinical",
+      runtime: Bun.version,
+    }) + "\n",
+  );
+  if (!desktopShell && !values["no-open"] && (values.open || process.platform === "win32")) {
+    try {
+      const command =
+        process.platform === "win32"
+          ? ["rundll32.exe", "url.dll,FileProtocolHandler", app.url]
+          : process.platform === "darwin"
+            ? ["open", app.url]
+            : ["xdg-open", app.url];
+      const child = Bun.spawn(command, { stdout: "ignore", stderr: "ignore" });
+      child.unref();
+    } catch {
+      process.stderr.write("Abra o endereço informado no navegador.\n");
+    }
+  }
+}
+if (import.meta.main)
+  void runServerCli().catch(() => {
+    process.stderr.write(
+      "Não foi possível iniciar o PEP-Local. Confira o arquivo de trabalho e se outro servidor já usa este cofre.\n",
+    );
+    process.exitCode = 1;
+  });

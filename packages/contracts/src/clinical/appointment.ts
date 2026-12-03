@@ -1,0 +1,160 @@
+import { hasUpdateFields } from "../schema";
+import { withFieldDefault } from "../schema";
+import { Struct, Schema } from "effect";
+import { idSchema, isoDateTimeSchema, calendarDateSchema, paginationQuerySchema } from "../shared";
+
+const appointmentStatusSchema = Schema.Literals([
+  "scheduled",
+  "in_progress",
+  "completed",
+  "cancelled",
+  "no_show",
+]);
+
+export const appointmentSchema = Schema.Struct({
+  id: idSchema,
+  patientId: Schema.NullOr(idSchema),
+  patientName: Schema.String,
+  startsAt: isoDateTimeSchema,
+  durationMinutes: Schema.Finite.check(
+    Schema.isInt(),
+    Schema.isGreaterThanOrEqualTo(5),
+    Schema.isLessThanOrEqualTo(480),
+  ),
+  reason: Schema.String,
+  status: appointmentStatusSchema,
+  statusReason: Schema.String,
+  notes: Schema.String,
+  clinicianUserId: Schema.optional(Schema.NullOr(Schema.String)),
+  serviceId: Schema.optional(Schema.NullOr(idSchema)),
+  locationId: Schema.optional(Schema.NullOr(idSchema)),
+  modality: Schema.optional(Schema.Literals(["in_person", "telemedicine"])),
+  teamContext: Schema.optional(Schema.String.check(Schema.isMaxLength(2000))),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const createAppointmentInputSchema = Schema.Struct({
+  requestId: Schema.optional(idSchema),
+  patientId: withFieldDefault(Schema.NullOr(idSchema), () => null),
+  patientName: Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(200)),
+  startsAt: isoDateTimeSchema,
+  durationMinutes: withFieldDefault(
+    Schema.Finite.check(
+      Schema.isInt(),
+      Schema.isGreaterThanOrEqualTo(5),
+      Schema.isLessThanOrEqualTo(480),
+    ),
+    () => 30,
+  ),
+  reason: withFieldDefault(Schema.String.check(Schema.isMaxLength(300)), () => ""),
+  notes: withFieldDefault(Schema.String.check(Schema.isMaxLength(2000)), () => ""),
+  clinicianUserId: Schema.optional(Schema.NullOr(Schema.String)),
+  serviceId: Schema.optional(Schema.NullOr(idSchema)),
+  locationId: Schema.optional(Schema.NullOr(idSchema)),
+  modality: Schema.optional(Schema.Literals(["in_person", "telemedicine"])),
+  teamContext: Schema.optional(Schema.String.check(Schema.isMaxLength(2000))),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+const appointmentUpdate = Schema.Struct({
+  patientId: Schema.optional(Schema.NullOr(idSchema)),
+  patientName: Schema.optional(Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(200))),
+  startsAt: Schema.optional(isoDateTimeSchema),
+  durationMinutes: Schema.optional(
+    Schema.Finite.check(
+      Schema.isInt(),
+      Schema.isGreaterThanOrEqualTo(5),
+      Schema.isLessThanOrEqualTo(480),
+    ),
+  ),
+  reason: Schema.optional(Schema.String.check(Schema.isMaxLength(300))),
+  notes: Schema.optional(Schema.String.check(Schema.isMaxLength(2000))),
+  clinicianUserId: Schema.optional(Schema.NullOr(Schema.String)),
+  serviceId: Schema.optional(Schema.NullOr(idSchema)),
+  locationId: Schema.optional(Schema.NullOr(idSchema)),
+  modality: Schema.optional(Schema.Literals(["in_person", "telemedicine"])),
+  teamContext: Schema.optional(Schema.String.check(Schema.isMaxLength(2000))),
+  status: Schema.optional(appointmentStatusSchema),
+  statusReason: Schema.optional(Schema.Trim.check(Schema.isMaxLength(500))),
+}).mapFields(Struct.map(Schema.mutableKey));
+export const updateAppointmentInputSchema = appointmentUpdate.check(
+  Schema.makeFilter((value) => {
+    const issues: Schema.FilterIssue[] = [];
+    if (!hasUpdateFields(appointmentUpdate.fields, value)) {
+      issues.push({ path: [], issue: "Informe ao menos um campo para atualizar" });
+    }
+    if (
+      (value.status === "cancelled" || value.status === "no_show") &&
+      (!value.statusReason || value.statusReason.length < 3)
+    ) {
+      issues.push({
+        path: ["statusReason"],
+        issue: "Informe o motivo do cancelamento ou da falta",
+      });
+    }
+    return issues;
+  }),
+);
+
+const appointmentWindowFields = {
+  startsFrom: Schema.optional(isoDateTimeSchema),
+  startsBefore: Schema.optional(isoDateTimeSchema),
+};
+
+function orderedAppointmentWindow({
+  startsFrom,
+  startsBefore,
+}: {
+  startsFrom?: string | undefined;
+  startsBefore?: string | undefined;
+}) {
+  return !startsFrom || !startsBefore || Date.parse(startsFrom) < Date.parse(startsBefore);
+}
+
+export const appointmentWindowSchema = Schema.Struct(appointmentWindowFields).check(
+  Schema.makeFilter(
+    (value) =>
+      Boolean(value.startsFrom) === Boolean(value.startsBefore) && orderedAppointmentWindow(value),
+    { message: "Informe os limites de início e fim em ordem." },
+  ),
+);
+
+export type AppointmentWindow = typeof appointmentWindowSchema.Type;
+
+export const appointmentListQuerySchema = paginationQuerySchema
+  .pipe(
+    Schema.fieldsAssign(
+      Schema.Struct({
+        ...appointmentWindowFields,
+        clinicianUserId: Schema.optional(Schema.NonEmptyString),
+        date: Schema.optional(calendarDateSchema),
+        from: Schema.optional(calendarDateSchema),
+        to: Schema.optional(calendarDateSchema),
+        status: Schema.optional(appointmentStatusSchema),
+      }).mapFields(Struct.map(Schema.mutableKey)).fields,
+    ),
+  )
+  .check(
+    Schema.makeFilter(
+      (value) =>
+        !((value.startsFrom || value.startsBefore) && (value.date || value.from || value.to)) &&
+        !(value.date && (value.from || value.to)) &&
+        !(value.from && value.to && value.from > value.to) &&
+        orderedAppointmentWindow(value),
+      { message: "Informe um intervalo válido por data ou por horário." },
+    ),
+  );
+
+export const appointmentListOutputSchema = Schema.Struct({
+  appointments: Schema.Array(appointmentSchema).pipe(Schema.mutable),
+  total: Schema.Finite.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const appointmentOutputSchema = Schema.Struct({
+  appointment: appointmentSchema,
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export type Appointment = Schema.Schema.Type<typeof appointmentSchema>;
+export type AppointmentStatus = Schema.Schema.Type<typeof appointmentStatusSchema>;
+export type CreateAppointmentInput = Schema.Schema.Type<typeof createAppointmentInputSchema>;
+export type UpdateAppointmentInput = Schema.Schema.Type<typeof updateAppointmentInputSchema>;

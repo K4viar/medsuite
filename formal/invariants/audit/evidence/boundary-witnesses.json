@@ -1,0 +1,14 @@
+{
+  "ocr": {
+    "codePointsPerLine": 501,
+    "asciiUtf16Length": 501,
+    "mathGreekUtf16Length": 1002,
+    "pythonIncludedBlocks": [true, true],
+    "typescriptAccepted": [true, false]
+  },
+  "desktop": {
+    "startDuringStop": "returned original ready origin",
+    "runningAfterStop": false,
+    "restartSameManager": "rejected"
+  }
+}

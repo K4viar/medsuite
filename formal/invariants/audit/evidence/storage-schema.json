@@ -1,0 +1,1304 @@
+{
+  "schemaHash": "ZLTSDLl9h5TJTRazsgFHWYbC3Ep2KfnekkVt_rtP4wc",
+  "foreignKeys": 1,
+  "tables": [
+    {
+      "name": "audit_checkpoints",
+      "sql": "CREATE TABLE audit_checkpoints (checkpoint_id TEXT PRIMARY KEY NOT NULL, through_global_seq INTEGER NOT NULL CHECK(through_global_seq>=0), record BLOB NOT NULL) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "checkpoint_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "through_global_seq",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "checkpoint_through_seq",
+          "unique": 0,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 1,
+              "name": "through_global_seq"
+            }
+          ]
+        },
+        {
+          "seq": 1,
+          "name": "sqlite_autoindex_audit_checkpoints_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "checkpoint_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "blob_manifests",
+      "sql": "CREATE TABLE blob_manifests (blob_id TEXT PRIMARY KEY NOT NULL, key_id TEXT NOT NULL REFERENCES key_envelopes(key_id), scope_id TEXT NOT NULL, record BLOB NOT NULL CHECK(length(record)<=4096)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "blob_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "key_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "scope_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 3,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "key_envelopes",
+          "from": "key_id",
+          "to": "key_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_blob_manifests_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "blob_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clinical_facts",
+      "sql": "CREATE TABLE clinical_facts (global_seq INTEGER PRIMARY KEY AUTOINCREMENT, fact_id TEXT NOT NULL UNIQUE, stream_id TEXT NOT NULL, stream_seq INTEGER NOT NULL CHECK(stream_seq>0), scope_id TEXT NOT NULL, key_id TEXT NOT NULL REFERENCES key_envelopes(key_id), device_id TEXT NOT NULL REFERENCES device_identities(device_id), device_seq INTEGER NOT NULL CHECK(device_seq>0), content_hash TEXT NOT NULL, record BLOB NOT NULL) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "global_seq",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "fact_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "stream_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 3,
+          "name": "stream_seq",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 4,
+          "name": "scope_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 5,
+          "name": "key_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 6,
+          "name": "device_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 7,
+          "name": "device_seq",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 8,
+          "name": "content_hash",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 9,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "device_identities",
+          "from": "device_id",
+          "to": "device_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 0,
+          "table": "key_envelopes",
+          "from": "key_id",
+          "to": "key_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "fact_content_hash",
+          "unique": 1,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 8,
+              "name": "content_hash"
+            }
+          ]
+        },
+        {
+          "seq": 1,
+          "name": "fact_device_sequence",
+          "unique": 1,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 6,
+              "name": "device_id"
+            },
+            {
+              "seqno": 1,
+              "cid": 7,
+              "name": "device_seq"
+            }
+          ]
+        },
+        {
+          "seq": 2,
+          "name": "fact_stream_sequence",
+          "unique": 1,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 2,
+              "name": "stream_id"
+            },
+            {
+              "seqno": 1,
+              "cid": 3,
+              "name": "stream_seq"
+            },
+            {
+              "seqno": 2,
+              "cid": 6,
+              "name": "device_id"
+            }
+          ]
+        },
+        {
+          "seq": 3,
+          "name": "sqlite_autoindex_clinical_facts_1",
+          "unique": 1,
+          "origin": "u",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 1,
+              "name": "fact_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_identities",
+      "sql": "CREATE TABLE device_identities (device_id TEXT PRIMARY KEY NOT NULL, record BLOB NOT NULL) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "device_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_device_identities_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "device_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "encrypted_blobs",
+      "sql": "CREATE TABLE encrypted_blobs (blob_id TEXT NOT NULL, chunk_index INTEGER NOT NULL CHECK(chunk_index>=0), key_id TEXT NOT NULL REFERENCES key_envelopes(key_id), content_hash TEXT NOT NULL, record BLOB NOT NULL, PRIMARY KEY(blob_id,chunk_index)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "blob_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "chunk_index",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 2,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "key_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 3,
+          "name": "content_hash",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 4,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "key_envelopes",
+          "from": "key_id",
+          "to": "key_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_encrypted_blobs_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "blob_id"
+            },
+            {
+              "seqno": 1,
+              "cid": 1,
+              "name": "chunk_index"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "encrypted_projections",
+      "sql": "CREATE TABLE encrypted_projections (stream_id TEXT PRIMARY KEY NOT NULL, scope_id TEXT NOT NULL, key_id TEXT NOT NULL REFERENCES key_envelopes(key_id), through_fact_hash TEXT NOT NULL, reducer_version INTEGER NOT NULL CHECK(reducer_version>0), record BLOB NOT NULL) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "stream_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "scope_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "key_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 3,
+          "name": "through_fact_hash",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 4,
+          "name": "reducer_version",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 5,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "key_envelopes",
+          "from": "key_id",
+          "to": "key_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_encrypted_projections_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "stream_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ephemeral_blob_manifests",
+      "sql": "CREATE TABLE ephemeral_blob_manifests (blob_id TEXT PRIMARY KEY NOT NULL, key_id TEXT NOT NULL REFERENCES key_envelopes(key_id), scope_id TEXT NOT NULL, record BLOB NOT NULL CHECK(length(record)<=4096)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "blob_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "key_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "scope_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 3,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "key_envelopes",
+          "from": "key_id",
+          "to": "key_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_ephemeral_blob_manifests_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "blob_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "key_envelopes",
+      "sql": "CREATE TABLE key_envelopes (key_id TEXT PRIMARY KEY NOT NULL, scope_id TEXT NOT NULL, key_version INTEGER NOT NULL CHECK(key_version>0), record BLOB NOT NULL) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "key_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "scope_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "key_version",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 3,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "key_scope_version",
+          "unique": 1,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 1,
+              "name": "scope_id"
+            },
+            {
+              "seqno": 1,
+              "cid": 2,
+              "name": "key_version"
+            }
+          ]
+        },
+        {
+          "seq": 1,
+          "name": "sqlite_autoindex_key_envelopes_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "key_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "local_credentials",
+      "sql": "CREATE TABLE local_credentials (device_id TEXT NOT NULL REFERENCES device_identities(device_id), token BLOB NOT NULL CHECK(length(token)=32), record BLOB NOT NULL CHECK(length(record)<=4096), PRIMARY KEY(device_id,token)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "device_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "token",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 2,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "device_identities",
+          "from": "device_id",
+          "to": "device_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_local_credentials_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "device_id"
+            },
+            {
+              "seqno": 1,
+              "cid": 1,
+              "name": "token"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lookup_claims",
+      "sql": "CREATE TABLE lookup_claims (namespace BLOB NOT NULL, token BLOB NOT NULL, target_id TEXT NOT NULL REFERENCES encrypted_projections(stream_id) ON DELETE CASCADE, PRIMARY KEY(namespace,token)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "namespace",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "token",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 2,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "target_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "encrypted_projections",
+          "from": "target_id",
+          "to": "stream_id",
+          "on_update": "NO ACTION",
+          "on_delete": "CASCADE",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "lookup_claims_target",
+          "unique": 0,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 2,
+              "name": "target_id"
+            }
+          ]
+        },
+        {
+          "seq": 1,
+          "name": "sqlite_autoindex_lookup_claims_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "namespace"
+            },
+            {
+              "seqno": 1,
+              "cid": 1,
+              "name": "token"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lookup_tokens",
+      "sql": "CREATE TABLE lookup_tokens (namespace BLOB NOT NULL, token BLOB NOT NULL, scope_id TEXT NOT NULL, target_id TEXT NOT NULL REFERENCES encrypted_projections(stream_id) ON DELETE CASCADE, PRIMARY KEY(namespace,token,target_id)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "namespace",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "token",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 2,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "scope_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 3,
+          "name": "target_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 3,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "encrypted_projections",
+          "from": "target_id",
+          "to": "stream_id",
+          "on_update": "NO ACTION",
+          "on_delete": "CASCADE",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "lookup_tokens_target",
+          "unique": 0,
+          "origin": "c",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 3,
+              "name": "target_id"
+            }
+          ]
+        },
+        {
+          "seq": 1,
+          "name": "sqlite_autoindex_lookup_tokens_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "namespace"
+            },
+            {
+              "seqno": 1,
+              "cid": 1,
+              "name": "token"
+            },
+            {
+              "seqno": 2,
+              "cid": 3,
+              "name": "target_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nonce_registry",
+      "sql": "CREATE TABLE nonce_registry (key_id TEXT NOT NULL, purpose TEXT NOT NULL, nonce BLOB NOT NULL CHECK(length(nonce)=12), PRIMARY KEY(key_id,purpose,nonce)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "key_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "purpose",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 2,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "nonce",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 3,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_nonce_registry_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "key_id"
+            },
+            {
+              "seqno": 1,
+              "cid": 1,
+              "name": "purpose"
+            },
+            {
+              "seqno": 2,
+              "cid": 2,
+              "name": "nonce"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "request_results",
+      "sql": "CREATE TABLE request_results (request_token BLOB PRIMARY KEY NOT NULL, fact_id TEXT NOT NULL UNIQUE REFERENCES clinical_facts(fact_id), record BLOB NOT NULL) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "request_token",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "fact_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "clinical_facts",
+          "from": "fact_id",
+          "to": "fact_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_request_results_2",
+          "unique": 1,
+          "origin": "u",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 1,
+              "name": "fact_id"
+            }
+          ]
+        },
+        {
+          "seq": 1,
+          "name": "sqlite_autoindex_request_results_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "request_token"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "snapshot_manifest",
+      "sql": "CREATE TABLE snapshot_manifest (id INTEGER PRIMARY KEY CHECK(id=1), record BLOB NOT NULL CHECK(length(record)<=4096)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": []
+    },
+    {
+      "name": "system_chunks",
+      "sql": "CREATE TABLE system_chunks (chunk_index INTEGER PRIMARY KEY CHECK(chunk_index>=0 AND chunk_index<256), record BLOB NOT NULL CHECK(length(record)<=131072)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "chunk_index",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": []
+    },
+    {
+      "name": "system_manifest",
+      "sql": "CREATE TABLE system_manifest (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL CHECK(revision>0 AND revision<=9007199254740991), record BLOB NOT NULL CHECK(length(record)<=16384)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "revision",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        },
+        {
+          "cid": 2,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": []
+    },
+    {
+      "name": "vault_metadata",
+      "sql": "CREATE TABLE vault_metadata (key TEXT PRIMARY KEY NOT NULL, record BLOB NOT NULL) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "key",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 1,
+          "hidden": 0
+        },
+        {
+          "cid": 1,
+          "name": "record",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_vault_metadata_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0,
+          "columns": [
+            {
+              "seqno": 0,
+              "cid": 0,
+              "name": "key"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vault_verification",
+      "sql": "CREATE TABLE vault_verification(proof BLOB NOT NULL CHECK(length(proof)=3072)) STRICT",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "proof",
+          "type": "BLOB",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0,
+          "hidden": 0
+        }
+      ],
+      "references": [],
+      "indexes": []
+    }
+  ],
+  "triggers": [
+    {
+      "type": "trigger",
+      "name": "audit_checkpoints_no_delete",
+      "tbl_name": "audit_checkpoints",
+      "sql": "CREATE TRIGGER audit_checkpoints_no_delete BEFORE DELETE ON audit_checkpoints BEGIN SELECT RAISE(ABORT,'Immutable checkpoint'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "audit_checkpoints_no_replace",
+      "tbl_name": "audit_checkpoints",
+      "sql": "CREATE TRIGGER audit_checkpoints_no_replace BEFORE INSERT ON audit_checkpoints WHEN EXISTS(SELECT 1 FROM audit_checkpoints WHERE checkpoint_id=NEW.checkpoint_id) BEGIN SELECT RAISE(ABORT,'Immutable checkpoint'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "audit_checkpoints_no_update",
+      "tbl_name": "audit_checkpoints",
+      "sql": "CREATE TRIGGER audit_checkpoints_no_update BEFORE UPDATE ON audit_checkpoints BEGIN SELECT RAISE(ABORT,'Immutable checkpoint'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "blob_manifests_no_delete",
+      "tbl_name": "blob_manifests",
+      "sql": "CREATE TRIGGER blob_manifests_no_delete BEFORE DELETE ON blob_manifests BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "blob_manifests_no_replace",
+      "tbl_name": "blob_manifests",
+      "sql": "CREATE TRIGGER blob_manifests_no_replace BEFORE INSERT ON blob_manifests WHEN EXISTS(SELECT 1 FROM blob_manifests WHERE blob_id=NEW.blob_id) BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "blob_manifests_no_update",
+      "tbl_name": "blob_manifests",
+      "sql": "CREATE TRIGGER blob_manifests_no_update BEFORE UPDATE ON blob_manifests BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "clinical_facts_no_delete",
+      "tbl_name": "clinical_facts",
+      "sql": "CREATE TRIGGER clinical_facts_no_delete BEFORE DELETE ON clinical_facts BEGIN SELECT RAISE(ABORT,'Immutable clinical fact'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "clinical_facts_no_replace",
+      "tbl_name": "clinical_facts",
+      "sql": "CREATE TRIGGER clinical_facts_no_replace BEFORE INSERT ON clinical_facts WHEN EXISTS(SELECT 1 FROM clinical_facts WHERE global_seq=NEW.global_seq OR fact_id=NEW.fact_id OR (stream_id=NEW.stream_id AND stream_seq=NEW.stream_seq AND device_id=NEW.device_id) OR content_hash=NEW.content_hash OR (device_id=NEW.device_id AND device_seq=NEW.device_seq)) BEGIN SELECT RAISE(ABORT,'Immutable clinical fact'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "clinical_facts_no_update",
+      "tbl_name": "clinical_facts",
+      "sql": "CREATE TRIGGER clinical_facts_no_update BEFORE UPDATE ON clinical_facts BEGIN SELECT RAISE(ABORT,'Immutable clinical fact'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "clinical_facts_scope",
+      "tbl_name": "clinical_facts",
+      "sql": "CREATE TRIGGER clinical_facts_scope BEFORE INSERT ON clinical_facts WHEN EXISTS(SELECT 1 FROM clinical_facts WHERE stream_id=NEW.stream_id AND scope_id<>NEW.scope_id) BEGIN SELECT RAISE(ABORT,'Stream scope mismatch'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "encrypted_blobs_no_delete",
+      "tbl_name": "encrypted_blobs",
+      "sql": "CREATE TRIGGER encrypted_blobs_no_delete BEFORE DELETE ON encrypted_blobs BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "encrypted_blobs_no_replace",
+      "tbl_name": "encrypted_blobs",
+      "sql": "CREATE TRIGGER encrypted_blobs_no_replace BEFORE INSERT ON encrypted_blobs WHEN EXISTS(SELECT 1 FROM encrypted_blobs WHERE blob_id=NEW.blob_id AND chunk_index=NEW.chunk_index) BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "encrypted_blobs_no_update",
+      "tbl_name": "encrypted_blobs",
+      "sql": "CREATE TRIGGER encrypted_blobs_no_update BEFORE UPDATE ON encrypted_blobs BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "ephemeral_blob_manifests_no_replace",
+      "tbl_name": "ephemeral_blob_manifests",
+      "sql": "CREATE TRIGGER ephemeral_blob_manifests_no_replace BEFORE INSERT ON ephemeral_blob_manifests WHEN EXISTS(SELECT 1 FROM ephemeral_blob_manifests WHERE blob_id=NEW.blob_id) BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob manifest'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "ephemeral_blob_manifests_no_update",
+      "tbl_name": "ephemeral_blob_manifests",
+      "sql": "CREATE TRIGGER ephemeral_blob_manifests_no_update BEFORE UPDATE ON ephemeral_blob_manifests BEGIN SELECT RAISE(ABORT,'Immutable encrypted blob manifest'); END"
+    }
+  ]
+}

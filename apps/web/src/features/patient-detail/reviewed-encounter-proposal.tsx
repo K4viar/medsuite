@@ -1,0 +1,90 @@
+import type { EncounterProposalEvent } from "@medsuite/client-runtime";
+import { amendScribeReview } from "@medsuite/client-runtime/acoustic-review";
+import { TransportError } from "@medsuite/contracts/errors";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { Button } from "../../components/ui/primitives";
+import { clinicalApi, queryKeys } from "../../lib/api";
+import type { EncounterAudioReview } from "./encounter-audio-review";
+
+export function ReviewedEncounterProposal({
+  event,
+  review,
+  regenerate,
+  children,
+}: {
+  event: EncounterProposalEvent;
+  review: EncounterAudioReview;
+  regenerate: (() => void) | undefined;
+  children: (resolved: EncounterProposalEvent) => ReactNode;
+}) {
+  const { encounterId } = review;
+  const ids = [...new Set(event.proposal.pendingReview?.map((item) => item.uncertaintyId))];
+  const resolved = ids.flatMap((id) => {
+    const entry = review.known.get(id);
+    return entry?.point.status && entry.point.status !== "open" ? [entry] : [];
+  });
+  let amended = event.kind === "scribe" ? event.proposal : undefined;
+  for (const { point, text } of resolved) {
+    if (!amended) break;
+    amended = amendScribeReview(amended, point, text);
+  }
+  const refresh = resolved.length > 0 && !amended;
+  const updated = useQuery({
+    queryKey: [
+      ...queryKeys.reviewedEncounterProposal(encounterId, event.proposal.proposalId),
+      resolved.map(({ point }) => [point.id, point.resolvedAt]),
+    ],
+    enabled: refresh && review.available,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    queryFn: async (): Promise<EncounterProposalEvent | null> => {
+      if (event.kind === "score")
+        return {
+          kind: "score",
+          proposal: await clinicalApi.recalculateReviewedScore(
+            encounterId,
+            event.proposal.proposalId,
+          ),
+        };
+      if (event.kind === "scribe")
+        return { kind: "scribe", proposal: await clinicalApi.proposeScribe(encounterId) };
+      const proposals = await clinicalApi.proposeRx(encounterId);
+      const proposal = proposals.find((item) => item.protocolId === event.proposal.protocolId);
+      return proposal ? { kind: "rx", proposal } : null;
+    },
+  });
+  if (refresh) {
+    if (!review.available) return null;
+    if (updated.isError) {
+      const stale =
+        updated.error instanceof TransportError &&
+        (updated.error.status === 404 || updated.error.status === 409);
+      return (
+        <div role="alert" className="grid gap-1 text-sm">
+          {updated.error.message}
+          <Button
+            variant="secondary"
+            disabled={stale && !regenerate}
+            onClick={stale ? regenerate : () => void updated.refetch()}
+          >
+            {stale ? "Gerar nova proposta" : "Tentar atualizar proposta"}
+          </Button>
+        </div>
+      );
+    }
+    if (updated.data === undefined)
+      return (
+        <output className="text-sm">
+          {event.kind === "score" ? "Recalculando escore…" : "Atualizando proposta…"}
+        </output>
+      );
+    return updated.data ? (
+      children(updated.data)
+    ) : (
+      <p className="text-sm">A proposta deixou de se aplicar após a revisão do áudio.</p>
+    );
+  }
+  return children(amended ? { kind: "scribe", proposal: amended } : event);
+}

@@ -1,0 +1,258 @@
+import type { LeanCalculatorCatalogEntry } from "@medsuite/medcalc-core/lean/index";
+import type { InputShape } from "@medsuite/medcalc-core/calculator-fields";
+import type { JsonValue } from "@medsuite/contracts/shared";
+
+const booleanLabels: Readonly<Record<string, readonly string[]>> = {
+  confusion: ["confusão", "confusão mental"],
+  activeCancer: ["câncer ativo"],
+};
+
+const cageStatements: Readonly<Record<string, RegExp>> = {
+  cutDown:
+    /^(?:ja )?(?:pensou em|sentiu (?:que deveria|necessidade de)) (?:reduzir|diminuir) (?:o consumo de (?:alcool|bebida)|a bebida)$/u,
+  annoyed:
+    /^(?:sentiu irritacao|ficou (?:irritad[oa]|aborrecid[oa])) com (?:criticas ao consumo(?: de alcool)?|comentarios sobre (?:o|seu) modo de beber)$/u,
+  guilty: /^(?:ja )?(?:sentiu culpa|sentiu-se culpad[oa]) (?:por beber|pelo consumo de alcool)$/u,
+  eyeOpener: /^bebeu pela manha para (?:se sentir melhor|superar (?:a )?ressaca)$/u,
+};
+
+const measurements: Readonly<Record<string, RegExp>> = {
+  ageYears: /^(?:idade[:= ]+(\d+)(?: anos)?|(\d+) anos|paciente de (\d+) anos(?: com .+)?)$/u,
+  respiratoryRate:
+    /^(?:fr|frequencia respiratoria)[:= ]+(\d+(?:[.,]\d+)?)(?: irpm| rpm| incursoes\/min)?$/u,
+  heartRate: /^(?:fc|frequencia cardiaca)[:= ]+(\d+(?:[.,]\d+)?)(?: bpm)?$/u,
+  systolicBloodPressure: /^(?:pas|pressao arterial sistolica)[:= ]+(\d+(?:[.,]\d+)?)(?: mmhg)?$/u,
+  diastolicBloodPressure: /^(?:pad|pressao arterial diastolica)[:= ]+(\d+(?:[.,]\d+)?)(?: mmhg)?$/u,
+  temperatureC: /^temperatura(?: corporal)?[:= ]+(\d+(?:[.,]\d+)?)\s*°c$/u,
+  oxygenSaturation: /^(?:spo2|saturacao de oxigenio)[:= ]+(\d+(?:[.,]\d+)?)\s*%$/u,
+  weightKg: /^peso[:= ]+(\d+(?:[.,]\d+)?)\s*kg$/u,
+  heightCm: /^altura[:= ]+(\d+(?:[.,]\d+)?)\s*cm$/u,
+  serumCreatinineMgDl: /^creatinina(?: serica)?[:= ]+(\d+(?:[.,]\d+)?)\s*mg\/dl$/u,
+  rassScore: /^rass[:= ]+([-+]?\d+)$/u,
+};
+
+function normalized(text: string) {
+  return text
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/gu, " ")
+    .trim()
+    .replace(/[.!]$/u, "")
+    .trimEnd();
+}
+
+const numberIs = (number: string | undefined, value: unknown) =>
+  number !== undefined && Number(number.replace(",", ".")) === value;
+
+function identifiesBoolean(
+  calculator: string,
+  field: string,
+  positive: boolean,
+  text: string,
+  names: readonly string[],
+  observations: readonly string[],
+) {
+  if (
+    positive &&
+    calculator === "cage" &&
+    Object.hasOwn(cageStatements, field) &&
+    cageStatements[field]?.test(text)
+  )
+    return true;
+  const marked = /^(.+?)\s*[:=]\s*(sim|presente|true|nao|ausente|false)$/u.exec(text);
+  if (marked)
+    return (
+      names.includes(marked[1] ?? "") &&
+      positive === ["sim", "presente", "true"].includes(marked[2] ?? "")
+    );
+  if (!positive) {
+    const denied = /^(?:paciente )?(?:nega|negou|sem|nao ha|nao apresenta) (.+)$/u.exec(text);
+    return !!denied?.[1] && names.includes(denied[1]);
+  }
+  const affirmed = /^(?:paciente )?(?:apresenta|refere|relata) (.+)$/u.exec(text);
+  if (affirmed?.[1]) return names.includes(affirmed[1]);
+  return calculator !== "cage" && observations.includes(text);
+}
+
+const record = (value: unknown): InputShape =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : {};
+
+const unitSuffixes: Readonly<Record<string, string>> = {
+  Ms: "ms",
+  Kg: "kg",
+  Cm: "cm",
+  MmHg: "mmHg",
+  Percent: "%",
+  MgDl: "mg/dL",
+  MmolL: "mmol/L",
+  Bpm: "bpm",
+};
+
+const words = (id: string) => id.replace(/([a-z0-9])([A-Z])/gu, "$1 $2");
+
+function descriptorEvidence(spec: LeanCalculatorCatalogEntry, field: string, rule: InputShape) {
+  const display = record(rule["x-medcalc-display"]);
+  const aliases = Object.hasOwn(booleanLabels, field) ? (booleanLabels[field] ?? []) : [];
+  const observations = [rule.title, display.label, ...aliases]
+    .filter((label): label is string => typeof label === "string")
+    .map(normalized);
+  const labels = [field, words(field), ...observations].map(normalized);
+  const suffix = Object.entries(unitSuffixes).find(([id]) => field.endsWith(id));
+  if (suffix) labels.push(normalized(words(field.slice(0, -suffix[0].length))));
+  if (spec.id === "cage" && typeof rule.description === "string")
+    labels.push(normalized(rule.description.replace(/^[CAGE] — /u, "")));
+  const documented = spec.evidence?.publicDocs
+    ?.flatMap(({ inputs }) => inputs)
+    .filter(({ label }) => labels.includes(normalized(label)));
+  const units = new Set(documented?.map(({ unit }) => normalized(unit)));
+  const unit =
+    typeof display.unit === "string"
+      ? normalized(display.unit)
+      : suffix
+        ? normalized(suffix[1])
+        : units.size === 1
+          ? [...units][0]
+          : undefined;
+  const options = [
+    rule,
+    ...[rule.oneOf, rule.anyOf].flatMap((items) => (Array.isArray(items) ? items.map(record) : [])),
+  ];
+  return { labels, observations, unit, options };
+}
+
+export function scoreEvidenceRules(
+  spec: LeanCalculatorCatalogEntry,
+  schemas: readonly [string, InputShape][],
+) {
+  const rules = new Map<
+    string,
+    { rule: InputShape; terms: ReturnType<typeof descriptorEvidence> }[]
+  >();
+  const owners = new Map<string, string | null>();
+  for (const [field, rule] of schemas) {
+    const terms = descriptorEvidence(spec, field, rule);
+    for (const label of terms.labels)
+      owners.set(label, owners.has(label) && owners.get(label) !== field ? null : field);
+    const items = rules.get(field) ?? [];
+    items.push({ rule, terms });
+    rules.set(field, items);
+  }
+  for (const [field, items] of rules)
+    for (const { terms } of items) {
+      terms.labels = terms.labels
+        .filter((label) => label.length && owners.get(label) === field)
+        .toSorted((a, b) => b.length - a.length);
+      terms.observations = terms.observations.filter((label) => owners.get(label) === field);
+    }
+  return rules;
+}
+
+function identifies(
+  spec: LeanCalculatorCatalogEntry,
+  field: string,
+  value: JsonValue,
+  text: string,
+  rule: InputShape,
+  terms: ReturnType<typeof descriptorEvidence>,
+) {
+  const label = normalized(text);
+  const calculator = spec.id;
+  const { labels, observations, unit, options } = terms;
+  if (typeof value === "boolean")
+    return (
+      rule.type === "boolean" &&
+      identifiesBoolean(calculator, field, value, label, labels, observations)
+    );
+  const name = labels.find(
+    (term) => label.startsWith(term) && /^[ :=]/u.test(label.slice(term.length)),
+  );
+  if (name) {
+    const answer = label.slice(name.length).replace(/^\s*[:=]?\s*/u, "");
+    const choices = options.filter(
+      ({ title }) =>
+        typeof title === "string" &&
+        (normalized(title) === answer ||
+          normalized(title).replace(/\s*\(\d+(?: pontos?)?\)$/u, "") === answer),
+    );
+    if (choices.length && choices.every((option) => option.const === value)) return true;
+    if (
+      typeof value === "string" &&
+      Array.isArray(rule.enum) &&
+      rule.enum.includes(value) &&
+      normalized(value) === answer
+    )
+      return true;
+    if (
+      typeof value === "number" &&
+      (rule.type === "number" || rule.type === "integer") &&
+      !rule.oneOf &&
+      !rule.anyOf &&
+      !rule.enum
+    ) {
+      const measured = /^([-+]?\d+(?:[.,]\d+)?)\s*(.*)$/u.exec(answer);
+      const unitless =
+        unit === "razao" || unit === "adimensional" || /(?:count|score|points)$/iu.test(field);
+      if (
+        measured &&
+        numberIs(measured[1], value) &&
+        (unit === measured[2] || (unitless && !measured[2]))
+      )
+        return true;
+    }
+  }
+  if (calculator === "curb-65" && field === "mode" && (value === "curb-65" || value === "crb-65"))
+    return (
+      /^(?:(?:avaliar|calcular|solicitado|modo[:=]?) (?:escore )?)?(curb-65|crb-65)(?:, .+)?$/u.exec(
+        label,
+      )?.[1] === value
+    );
+  if (
+    field === "urea" &&
+    calculator === "curb-65" &&
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+  ) {
+    const match = /^(ureia|bun)[:= ]+(\d+(?:[.,]\d+)?)\s*(mmol\/l|mg\/dl)$/u.exec(label);
+    if (!match || !numberIs(match[2], value.value) || Object.keys(value).length !== 2) return false;
+    if (match[1] === "bun") return match[3] === "mg/dl" && value.unit === "bun-mg-dl";
+    return value.unit === (match[3] === "mg/dl" ? "mg-dl" : "mmol-l");
+  }
+  if (typeof value === "number" && (rule.type === "number" || rule.type === "integer")) {
+    const pressure = /^(?:pa|pressao arterial)[:= ]+(\d+)\s*(?:[/x]|por)\s*(\d+)(?: mmhg)?$/u.exec(
+      label,
+    );
+    if (pressure && field === "systolicBloodPressure") return numberIs(pressure[1], value);
+    if (pressure && field === "diastolicBloodPressure") return numberIs(pressure[2], value);
+    const match = Object.hasOwn(measurements, field) && measurements[field]?.exec(label);
+    if (match && numberIs(match[1] ?? match[2] ?? match[3], value)) return true;
+  }
+  if (field === "sex" && (value === "male" || value === "female"))
+    return label.replace(/^sexo[:= ]+/u, "") === (value === "male" ? "masculino" : "feminino");
+  return false;
+}
+
+export function supportsScoreEvidence(
+  spec: LeanCalculatorCatalogEntry,
+  field: string,
+  rules: readonly { rule: InputShape; terms: ReturnType<typeof descriptorEvidence> }[],
+  value: JsonValue,
+  excerpt: string,
+  source: string,
+) {
+  if (!source.includes(excerpt)) return false;
+  const statements = source.split(/[;\n]+|(?<=\.)\s+/u);
+  const quote = excerpt.trim().replace(/[.]$/u, "");
+  return rules.some(({ rule, terms }) => {
+    return (
+      identifies(spec, field, value, excerpt, rule, terms) &&
+      statements.some(
+        (statement) =>
+          statement.includes(quote) && identifies(spec, field, value, statement, rule, terms),
+      )
+    );
+  });
+}

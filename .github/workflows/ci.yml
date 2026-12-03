@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ELAN_VERSION: v4.4.0
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.23.3
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Check formatting
+        run: bun run fmt:check
+      - name: Lint
+        run: bun run lint
+      - name: Check package boundaries
+        run: bun run check:boundaries
+      - name: Check generated design tokens
+        run: bun run tokens:check
+      - name: Typecheck
+        run: |
+          bun run typecheck
+          bun run tools:typecheck
+      - name: Cache elan and Lean build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.elan
+            formal/medcalc-lean/.lake/build
+          key: lean-${{ runner.os }}-${{ runner.arch }}-${{ env.ELAN_VERSION }}-${{ hashFiles('formal/medcalc-lean/lean-toolchain', 'formal/medcalc-lean/lake-manifest.json') }}-${{ hashFiles('formal/medcalc-lean/**/*.lean') }}
+          restore-keys: |
+            lean-${{ runner.os }}-${{ runner.arch }}-${{ env.ELAN_VERSION }}-${{ hashFiles('formal/medcalc-lean/lean-toolchain', 'formal/medcalc-lean/lake-manifest.json') }}-
+      - name: Install elan and the pinned Lean toolchain
+        shell: bash
+        working-directory: formal/medcalc-lean
+        run: |
+          if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
+            stage=$(mktemp -d)
+            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz" |
+              tar -xz -C "$stage"
+            "$stage/elan-init" -y --no-modify-path --default-toolchain none
+          fi
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify Lean proofs and published documentation assets
+        run: bun run lean:verify -- --check-only
+
+      - name: Install Chromium
+        run: bun x playwright install --with-deps chromium
+
+      - name: Test
+        run: bun run test
+
+      - name: Verify system invariants
+        run: bun run invariants:verify
+
+      - name: Verify vault and local authentication
+        run: |
+          bun run vault:proof
+          bun run auth:proof
+
+      - name: Check workspace hygiene
+        run: bun run hygiene
+
+      - name: Build standalone server and desktop host
+        run: bun run build
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.4"
+
+      - name: Run browser journeys and smoke probes
+        run: bun run test:e2e
+
+      - name: Audit dependencies
+        run: bun run security:audit

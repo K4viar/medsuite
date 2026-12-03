@@ -1,0 +1,134 @@
+import { useState } from "react";
+import {
+  AiRole,
+  aiRoleLabels,
+  type PublicClinicianAiSettings,
+} from "@medsuite/contracts/ai/provider-config";
+import {
+  emptyProvider,
+  providerForm,
+  validateAiSettings,
+  type ProviderForm,
+} from "@medsuite/client-runtime/ai-settings-form";
+import { useQuery } from "@tanstack/react-query";
+import type { ScreenProps } from "../../navigation";
+import type { Hub } from "../../hub";
+import { Action, Field, Message, Section, SelectField } from "../../ui";
+import { Load, Save } from "../controls";
+
+function Provider({
+  role,
+  value,
+  change,
+}: {
+  role: AiRole;
+  value: ProviderForm;
+  change: (f: ProviderForm) => void;
+}) {
+  const kinds: Array<readonly [ProviderForm["kind"], string]> = [
+    ["disabled", "Desativado"],
+    ["local", "Local"],
+  ];
+  if (role === "stt") kinds.push(["nemotron", "NVIDIA Nemotron"]);
+  else if (role === "deidentifier") kinds.push(["openmed_pii", "OpenMed PII"]);
+  else {
+    kinds.push(["cloud_zdr", "Cloud ZDR"]);
+    if (role === "rx_selector" || role === "score_router") kinds.push(["d1_2b", "Liquid d1-2B"]);
+  }
+  return (
+    <Section title={aiRoleLabels[role]}>
+      <SelectField
+        label="Provedor"
+        options={kinds}
+        value={value.kind}
+        onChange={(k) => change(emptyProvider(k))}
+      />
+      {(value.kind === "local" || value.kind === "cloud_zdr") && (
+        <>
+          <Field
+            label="URL base"
+            value={value.baseUrl}
+            autoCapitalize="none"
+            onChangeText={(v) => change({ ...value, baseUrl: v })}
+          />
+          <Field
+            label="Modelo"
+            value={value.model}
+            onChangeText={(v) => change({ ...value, model: v })}
+          />
+        </>
+      )}
+      {value.kind === "local" && (
+        <>
+          <Field
+            label="Chave de API local"
+            secureTextEntry
+            value={value.apiKey}
+            onChangeText={(v) => change({ ...value, apiKey: v })}
+          />
+          {value.hasApiKey && (
+            <Action
+              secondary
+              label={value.removeKey ? "Manter chave" : "Remover chave existente"}
+              onPress={() => change({ ...value, removeKey: !value.removeKey })}
+            />
+          )}
+        </>
+      )}
+      {value.kind === "cloud_zdr" &&
+        (
+          [
+            ["providerId", "Provedor"],
+            ["apiKeyRef", "Referência da credencial"],
+            ["zdrAllowlistId", "Entrada na lista de ZDR"],
+          ] as const
+        ).map(([k, label]) => (
+          <Field
+            key={k}
+            label={label}
+            autoCapitalize="none"
+            secureTextEntry={k === "apiKeyRef"}
+            value={value[k]}
+            onChangeText={(v) => change({ ...value, [k]: v })}
+          />
+        ))}
+    </Section>
+  );
+}
+function AiForm({ hub, settings }: { hub: Hub; settings: typeof PublicClinicianAiSettings.Type }) {
+  const [edits, setEdits] = useState<Partial<Record<AiRole, ProviderForm>>>({});
+  return (
+    <>
+      <Message>
+        O salvamento atualiza todas as funções. Informe novamente as credenciais dos provedores
+        ativos.
+      </Message>
+      {AiRole.literals.map((role) => (
+        <Provider
+          key={role}
+          role={role}
+          value={edits[role] ?? providerForm(settings[role])}
+          change={(f) => setEdits({ ...edits, [role]: f })}
+        />
+      ))}
+      <Save
+        label="Salvar provedores de IA"
+        disabled={!Object.keys(edits).length}
+        run={async () =>
+          hub.settings.updateAiSettings(
+            validateAiSettings(
+              Object.fromEntries(
+                AiRole.literals.map((role) => [role, edits[role] ?? providerForm(settings[role])]),
+              ),
+            ),
+          )
+        }
+        done={() => setEdits({})}
+      />
+    </>
+  );
+}
+export function AI({ hub }: ScreenProps) {
+  const q = useQuery({ queryKey: ["ai-settings"], queryFn: hub.settings.getAiSettings });
+  return <Load query={q}>{(s) => <AiForm hub={hub} settings={s} />}</Load>;
+}

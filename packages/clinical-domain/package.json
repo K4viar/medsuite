@@ -1,0 +1,29 @@
+{
+  "name": "@medsuite/clinical-domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./medication-safety": "./src/medication-safety.ts",
+    "./clinic-calendar": "./src/clinic-calendar.ts",
+    "./payload": "./src/payload.ts",
+    "./schedule-slots": "./src/schedule-slots.ts",
+    "./validation": {
+      "types": "./src/validation/index.ts",
+      "default": "./src/validation/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@medsuite/contracts": "workspace:*",
+    "@medsuite/shared": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

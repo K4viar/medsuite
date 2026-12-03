@@ -1,0 +1,68 @@
+import type { ConnectRoute } from "@medsuite/contracts/pairing-token";
+import { UuidString } from "@medsuite/contracts/schema";
+import type { Context, Hono } from "hono";
+import { Cause, Effect, Exit, Schema } from "effect";
+import { NativePairingService } from "@medsuite/server-runtime/native-pairing";
+import type { NativeRuntime } from "@medsuite/server-runtime/native-runtime";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+export function registerNativePairingRoutes(
+  app: Hono,
+  input: {
+    runtime: NativeRuntime;
+    actor: (c: Context) => Promise<NativeActor>;
+    connectRoutes?: (c: Context) => ConnectRoute[];
+  },
+): void {
+  const run = async <A, E>(program: Effect.Effect<A, E, NativePairingService>): Promise<A> => {
+    const result = await input.runtime.runPromiseExit(program);
+    if (Exit.isSuccess(result)) return result.value;
+    throw Cause.squash(result.cause);
+  };
+  app.get("/api/pairing-tokens", async (c) => {
+    const actor = await input.actor(c);
+    return c.json({
+      pairingTokens: await run(
+        Effect.gen(function* () {
+          return yield* (yield* NativePairingService).list(actor);
+        }),
+      ),
+    });
+  });
+  app.post("/api/pairing-tokens", async (c) => {
+    const actor = await input.actor(c),
+      body: unknown = await c.req.json();
+    const created = await run(
+      Effect.gen(function* () {
+        return yield* (yield* NativePairingService).create(actor, body);
+      }),
+    );
+    const routes = input.connectRoutes?.(c);
+    return c.json(routes?.length ? { ...created, connectRoutes: routes } : created, 201);
+  });
+  app.delete("/api/pairing-tokens/:id", async (c) => {
+    const actor = await input.actor(c),
+      id = Schema.decodeUnknownSync(UuidString)(c.req.param("id"));
+    return c.json({
+      ok: true,
+      pairingToken: await run(
+        Effect.gen(function* () {
+          return yield* (yield* NativePairingService).revoke(actor, id);
+        }),
+      ),
+    });
+  });
+  app.post("/api/pairing-tokens/consume", async (c) => {
+    const body: unknown = await c.req.json();
+    const token = await run(
+      Effect.gen(function* () {
+        return yield* (yield* NativePairingService).consume(body);
+      }),
+    );
+    return c.json({
+      ok: true,
+      tokenId: token.id,
+      message:
+        "Token validado para este acesso inicial. Entre com sua conta para acessar o prontuário.",
+    });
+  });
+}

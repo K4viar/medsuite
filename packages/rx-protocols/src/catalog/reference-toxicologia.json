@@ -1,0 +1,930 @@
+[
+  {
+    "protocolId": "ref-abstinencia-alcoolica",
+    "name": "Abstinência alcoólica",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "abstinência alcoólica",
+      "síndrome de abstinência alcoólica",
+      "delirium tremens",
+      "CIWA-Ar",
+      "tiamina"
+    ],
+    "indications": "Profilaxia de Wernicke com tiamina e protocolo de benzodiazepínicos na síndrome de abstinência alcoólica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 175,
+        "label": "Fonte p175",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 176,
+        "label": "Fonte p176",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0110"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0059",
+        "dcb": "Fenobarbital"
+      },
+      {
+        "sourceId": "FRM-0045",
+        "dcb": "Diazepam"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0084",
+        "dcb": "Lorazepam"
+      },
+      {
+        "sourceId": "FRM-0110",
+        "dcb": "Propofol"
+      },
+      {
+        "sourceId": "FRM-0124",
+        "dcb": "Tiamina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0110:1",
+        "title": "Medidas iniciais descritas",
+        "text": "Dieta oral, quando houver condições clínicas de segurança.\n\nSoro fisiológico 0,9%\n\n- Uma bolsa de 500 mL EV imediatamente, segundo a fonte.\n\nGlicose hipertônica 50%\n\n- O guia descreve quatro ampolas EV em bolus imediato.\n\nOU: soro glicosado 5%\n\n- Um frasco EV, administrado imediatamente, sem detalhamento do volume no trecho.\n\nTiamina 100 mg\n\n- Uma ampola EV a cada 8 horas.\n\nReposição não é universal\n\nA indicação de glicose concentrada deve se basear em glicemia e contexto clínico; o guia não apresenta concentração/volume das ampolas nem critérios de reavaliação. A hidratação também deve considerar perdas, função cardíaca e renal.",
+        "sourcePages": [
+          {
+            "page": 175,
+            "label": "Fonte p175",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0110:2",
+        "title": "Agitação psicomotora: opções citadas",
+        "text": "Diazepam, ampola de 5 mg/mL (2 mL)\n\n- Diluir uma ampola em 8 mL de água destilada.\n- A fonte indica 5 mL da solução resultante (5 mg) EV imediatamente.\n\nOU: midazolam\n\n- O documento menciona apresentações de 1 e 5 mg/mL.\n- Indica administrar 2 mg IM imediatamente.\n\nOU: lorazepam 2 mg VO\n\n- Um comprimido imediatamente.\n- O guia menciona preferência pelo lorazepam em pessoas com doença hepática.",
+        "sourcePages": [
+          {
+            "page": 175,
+            "label": "Fonte p175",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0110:3",
+        "title": "Casos refratários: medicamentos hospitalares citados",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 175,
+            "label": "Fonte p175",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-intoxicacao-alcoolica",
+    "name": "Intoxicação alcoólica",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "intoxicação alcoólica",
+      "embriaguez aguda",
+      "etilismo agudo",
+      "coma alcoólico",
+      "tiamina"
+    ],
+    "indications": "Suporte clínico inicial, prevenção de hipoglicemia/Wernicke e manejo de agitação na intoxicação alcoólica aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 174,
+        "label": "Fonte p174",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 175,
+        "label": "Fonte p175",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0109"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0045",
+        "dcb": "Diazepam"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0068",
+        "dcb": "Haloperidol"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0084",
+        "dcb": "Lorazepam"
+      },
+      {
+        "sourceId": "FRM-0124",
+        "dcb": "Tiamina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0109:1",
+        "title": "Prescrição inicial descrita",
+        "text": "Dieta oral, quando houver condições seguras de alimentação.\n\nSoro fisiológico 0,9%\n\n- 500 mL EV imediatamente, conforme a fonte.\n\nGlicose 50%\n\n- O guia indica quatro ampolas EV em bolus.\n\nOU: soro glicosado 5%\n\n- Um frasco EV imediatamente, sem volume especificado nesta seção.\n\nTiamina 100 mg\n\n- Uma ampola EV a cada 8 horas.\n\nConferir indicação e estado clínico\n\nO PDF não estabelece critérios suficientes de glicemia, hidratação, capacidade de deglutição, risco de broncoaspiração ou vigilância do nível de consciência. Não administrar glicose concentrada apenas por intoxicação alcoólica sem avaliação.",
+        "sourcePages": [
+          {
+            "page": 174,
+            "label": "Fonte p174",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 175,
+            "label": "Fonte p175",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0109:2",
+        "title": "Agitação psicomotora: opções mencionadas",
+        "text": "Diazepam — 5 mg/mL, ampola de 2 mL\n\n- Diluir uma ampola em 8 mL de água destilada.\n- O guia cita 5 mL (5 mg) EV imediatamente.\n\nOU: midazolam\n\n- Apresentações de 1 ou 5 mg/mL.\n- Dose citada de 2 mg IM imediatamente.\n\nOU: lorazepam 2 mg VO\n\n- Um comprimido imediatamente; o documento menciona uso em hepatopatas.",
+        "sourcePages": [
+          {
+            "page": 174,
+            "label": "Fonte p174",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 175,
+            "label": "Fonte p175",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0109:3",
+        "title": "Refratariedade descrita",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 174,
+            "label": "Fonte p174",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 175,
+            "label": "Fonte p175",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-intoxicacao-exogena-e-descontaminacao",
+    "name": "Intoxicação exógena e descontaminação",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "intoxicação exógena",
+      "descontaminação gastrointestinal",
+      "carvão ativado",
+      "ingestão tóxica"
+    ],
+    "indications": "Critérios de tempo, preparo e contraindicações do uso de carvão ativado na intoxicação exógena.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 169,
+        "label": "Fonte p169",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 170,
+        "label": "Fonte p170",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0102"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0020",
+        "dcb": "Carvão ativado"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0102:1",
+        "title": "Carvão ativado descrito no guia",
+        "text": "Carvão ativado, pó para suspensão oral",
+        "sourcePages": [
+          {
+            "page": 169,
+            "label": "Fonte p169",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 170,
+            "label": "Fonte p170",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0102:2",
+        "title": "Critério de tempo citado",
+        "text": "A fonte menciona ingestão há menos de uma hora.",
+        "sourcePages": [
+          {
+            "page": 169,
+            "label": "Fonte p169",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 170,
+            "label": "Fonte p170",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0102:3",
+        "title": "Quantidade e preparo descritos",
+        "text": "- Dose citada: 1 g/kg.\n- Diluição no documento: 100 a 200 mL de água ou SF 0,9%.\n- O guia também menciona agentes catárticos como sorbitol/manitol, cuja indicação precisa de avaliação específica.",
+        "sourcePages": [
+          {
+            "page": 169,
+            "label": "Fonte p169",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 170,
+            "label": "Fonte p170",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0102:4",
+        "title": "Via de administração",
+        "text": "- Via oral, se o paciente estiver consciente e a deglutição for segura.\n- Por sonda, somente se a via aérea estiver adequadamente protegida, conforme o material.\n\nO texto observa que a palatabilidade é ruim e cita considerar antieméticos.\n\nA janela de tempo não basta\n\nCarvão ativado é ineficaz para diversas substâncias e pode estar contraindicado; o PDF não fornece critérios completos para múltiplas doses ou ingestões específicas.",
+        "sourcePages": [
+          {
+            "page": 169,
+            "label": "Fonte p169",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 170,
+            "label": "Fonte p170",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-intoxicacao-por-benzodiazepinicos",
+    "name": "Intoxicação por benzodiazepínicos",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "intoxicação por benzodiazepínicos",
+      "overdose de benzodiazepínico",
+      "flumazenil",
+      "superdosagem de diazepam"
+    ],
+    "indications": "Critérios de uso e posologia de flumazenil em adultos e pediatria na intoxicação por benzodiazepínicos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 173,
+        "label": "Fonte p173",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 174,
+        "label": "Fonte p174",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0108"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0108:1",
+        "title": "Flumazenil citado no guia",
+        "text": "Apresentação: ampola de 0,5 mg/5 mL.",
+        "sourcePages": [
+          {
+            "page": 173,
+            "label": "Fonte p173",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 174,
+            "label": "Fonte p174",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0108:2",
+        "title": "Adultos",
+        "text": "- Dose teste citada: 0,3 mg EV.\n- Dose acumulada máxima descrita: 3 mg.",
+        "sourcePages": [
+          {
+            "page": 173,
+            "label": "Fonte p173",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 174,
+            "label": "Fonte p174",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0108:3",
+        "title": "Pediatria",
+        "text": "- Dose teste citada: 0,01 mg/kg EV.\n- Dose acumulada máxima descrita: 1 mg.",
+        "sourcePages": [
+          {
+            "page": 173,
+            "label": "Fonte p173",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 174,
+            "label": "Fonte p174",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0108:4",
+        "title": "Infusão contínua",
+        "text": "- O PDF menciona 0,2 a 1 mg/h, conforme resposta.\n\nSuporte ventilatório pode ser mais importante\n\nA nota não substitui avaliação clínica e monitorização em ambiente adequado. O tempo de ação do antagonista pode ser inferior ao da substância ingerida.",
+        "sourcePages": [
+          {
+            "page": 173,
+            "label": "Fonte p173",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 174,
+            "label": "Fonte p174",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-intoxicacao-por-cocaina",
+    "name": "Intoxicação por cocaína",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "intoxicação por cocaína",
+      "síndrome simpaticomimética",
+      "overdose de cocaína",
+      "dor torácica por cocaína"
+    ],
+    "indications": "Controle da hiperatividade simpática e agitação com benzodiazepínicos na intoxicação por cocaína.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 172,
+        "label": "Fonte p172",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 173,
+        "label": "Fonte p173",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0106"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0045",
+        "dcb": "Diazepam"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0106:1",
+        "title": "Benzodiazepínicos EV descritos",
+        "text": "Midazolam — apresentação de 1 mg/mL\n\n- O PDF recomenda confirmar a concentração porque há apresentações de 1 e 5 mg/mL.\n- Dose citada de 3 mg EV, com intervalo mínimo de 5 minutos entre aplicações.\n\nOU: diazepam — apresentação de 5 mg/mL, ampola de 2 mL\n\n- Uma ampola diluída em 8 mL de água destilada.\n- O guia menciona administração de 5 mL da solução resultante, repetível a cada 5 a 10 minutos.\n\nA fonte recomenda via IV porque considera a absorção intramuscular dos benzodiazepínicos variável.\n\nMonitorização de sedação e ventilação\n\nRepetições e doses cumulativas exigem avaliação do nível de consciência, respiração e estabilidade hemodinâmica.",
+        "sourcePages": [
+          {
+            "page": 172,
+            "label": "Fonte p172",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 173,
+            "label": "Fonte p173",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-intoxicacao-por-opioides",
+    "name": "Intoxicação por opioides",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "intoxicação por opioides",
+      "overdose de opioide",
+      "depressão respiratória por opioide",
+      "naloxona",
+      "miose puntiforme"
+    ],
+    "indications": "Reversão da depressão respiratória com naloxona na intoxicação aguda por opioides.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 173,
+        "label": "Fonte p173",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0107"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0093",
+        "dcb": "Naloxona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0107:1",
+        "title": "Naloxona citada",
+        "text": "Naloxona 0,4 mg/mL, ampola de 1 mL\n\n- Dose inicial descrita: 0,4 mg EV em bolus.\n- O guia menciona repetir a cada 2 a 3 minutos com doses progressivas, até 15 mg.\n\nDose e repetição\n\nA fonte não descreve estratégias completas para pessoas dependentes de opioides, infusão contínua, outras vias ou exposição a opioides de longa duração. Confirmar protocolo toxicológico.",
+        "sourcePages": [
+          {
+            "page": 173,
+            "label": "Fonte p173",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-intoxicacao-por-paracetamol",
+    "name": "Intoxicação por paracetamol",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "intoxicação por paracetamol",
+      "overdose de paracetamol",
+      "acetaminofeno",
+      "N-acetilcisteína",
+      "hepatotoxicidade"
+    ],
+    "indications": "Protocolos oral e endovenoso de N-acetilcisteína na intoxicação aguda por paracetamol.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 171,
+        "label": "Fonte p171",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 172,
+        "label": "Fonte p172",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0104"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0104:1",
+        "title": "N-acetilcisteína por via oral",
+        "text": "Ataque descrito: 140 mg/kg VO\n\n- O guia propõe diluir em 200 mL de SG 5% ou suco.\n\nManutenção: 70 mg/kg VO a cada 4 horas\n\n- Até 17 doses, segundo a fonte.\n\nO documento informa o mesmo cálculo para pediatria.",
+        "sourcePages": [
+          {
+            "page": 171,
+            "label": "Fonte p171",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 172,
+            "label": "Fonte p172",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0104:2",
+        "title": "N-acetilcisteína intravenosa",
+        "text": "O PDF descreve um esquema sequencial:\n\n1. 150 mg/kg IV em 60 minutos.\n2. 50 mg/kg IV nas quatro horas seguintes.\n3. 100 mg/kg IV ao longo de 16 horas.\n\nA fonte usa o mesmo cálculo em pediatria.",
+        "sourcePages": [
+          {
+            "page": 171,
+            "label": "Fonte p171",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 172,
+            "label": "Fonte p172",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0104:3",
+        "title": "Observações do guia",
+        "text": "- Preferir via IV em vômitos, rebaixamento de consciência ou sinais de hepatotoxicidade, conforme contexto.\n- O material ressalta maior eficácia quando iniciada precocemente, especialmente nas primeiras oito horas.\n\nNão interromper ou indicar NAC só pelo esquema\n\nConfirmar momento de ingestão, concentração sérica, função hepática, risco de overdose escalonada e critérios de continuidade do antídoto com toxicologia clínica.",
+        "sourcePages": [
+          {
+            "page": 171,
+            "label": "Fonte p171",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 172,
+            "label": "Fonte p172",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-lavagem-gastrica",
+    "name": "Lavagem gástrica",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "lavagem gástrica",
+      "descontaminação gástrica",
+      "sonda orogástrica tóxica",
+      "intoxicação recente"
+    ],
+    "indications": "Indicações excepcionais, técnica e contraindicações absolutas da lavagem gástrica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 170,
+        "label": "Fonte p170",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 171,
+        "label": "Fonte p171",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0103"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0020",
+        "dcb": "Carvão ativado"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0103:1",
+        "title": "Situações citadas na fonte",
+        "text": "O PDF menciona:\n\n- Ingestão há menos de uma hora.\n- Quantidade maciça de substância potencialmente tóxica ou desconhecida.\n- Ausência de antídoto ou alternativa eficaz, segundo o material.\n\nEsses itens não são, isoladamente, indicação suficiente.",
+        "sourcePages": [
+          {
+            "page": 170,
+            "label": "Fonte p170",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 171,
+            "label": "Fonte p171",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0103:2",
+        "title": "Técnica descrita no PDF",
+        "text": "A fonte descreve, em linhas gerais:\n\n1. Explicar o procedimento quando possível.\n2. Colocar o paciente em decúbito lateral esquerdo com posicionamento apropriado.\n3. Inserir sonda e confirmar sua posição.\n4. Usar alíquotas de 100 a 250 mL de SF 0,9%, aspirando o conteúdo, conforme o guia.\n\nVerificação de posição da sonda\n\nO texto original menciona ausculta e aspiração. Isso não constitui, por si só, confirmação suficiente da posição de uma sonda em todas as circunstâncias. Não transformar esta descrição em manual técnico de execução.",
+        "sourcePages": [
+          {
+            "page": 170,
+            "label": "Fonte p170",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 171,
+            "label": "Fonte p171",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0103:3",
+        "title": "Contraindicações listadas",
+        "text": "O guia relaciona a lavagem gástrica e/ou carvão ativado a contraindicações como:\n\n- Rebaixamento de consciência sem via aérea protegida.\n- Ingestão de substâncias cáusticas.\n- Hidrocarbonetos com alto risco de aspiração.\n- Risco de sangramento ou perfuração gastrointestinal.\n- Obstrução intestinal ou cirurgia abdominal recente.\n\nTambém lista substâncias pouco ou não adsorvidas pelo carvão, incluindo ferro, lítio, fluoretos, álcoois, metanol e cianeto, ressaltando diferenças de eficácia em relação à lavagem gástrica.",
+        "sourcePages": [
+          {
+            "page": 170,
+            "label": "Fonte p170",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 171,
+            "label": "Fonte p171",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-organofosforados-e-carbamatos",
+    "name": "Organofosforados e carbamatos",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Toxicologia"],
+    "keywords": [
+      "organofosforados",
+      "carbamatos",
+      "síndrome colinérgica",
+      "intoxicação por agrotóxico",
+      "chumbinho",
+      "atropinização"
+    ],
+    "indications": "Reconhecimento da síndrome colinérgica e protocolo de atropinização venosa em intoxicações por anticolinesterásicos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 172,
+        "label": "Fonte p172",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0105"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0013",
+        "dcb": "Atropina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0105:1",
+        "title": "Sinais de intoxicação colinérgica citados",
+        "text": "O guia enumera:\n\n- Miose.\n- Sialorreia e broncorreia.\n- Sudorese.\n- Vômitos e diarreia.\n- Bradicardia.\n- Fasciculações.",
+        "sourcePages": [
+          {
+            "page": 172,
+            "label": "Fonte p172",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0105:2",
+        "title": "Atropina intravenosa",
+        "text": "Atropina — ampola de 0,5 mg/mL\n\n- Dose inicial citada de uma a duas ampolas EV em bolus, conforme sinais muscarínicos.\n- O PDF orienta titular até o controle de secreções, especialmente broncorreia e sialorreia.\n- Afirma não haver dose máxima fixa nesse cenário.\n\nAtropina não é tratamento completo\n\nA monitorização clínica, prevenção de contaminação, ventilação e necessidade de outras medidas toxicológicas não estão completas no trecho original.",
+        "sourcePages": [
+          {
+            "page": 172,
+            "label": "Fonte p172",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

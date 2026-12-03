@@ -1,0 +1,2616 @@
+[
+  {
+    "protocolId": "ref-dengue",
+    "name": "Dengue",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Infectologia"],
+    "keywords": [
+      "dengue",
+      "dengue grupo A",
+      "dengue grupo B",
+      "dengue grupo C",
+      "dengue grupo D",
+      "arbovirose",
+      "sinais de alarme dengue"
+    ],
+    "indications": "Hidratação oral ou expansão volêmica, sintomáticos seguros e monitorização por grupos clínicos da dengue.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 142,
+        "label": "Fonte p142",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 143,
+        "label": "Fonte p143",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 144,
+        "label": "Fonte p144",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 145,
+        "label": "Fonte p145",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 146,
+        "label": "Fonte p146",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0072"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0004",
+        "dcb": "Albumina humana"
+      },
+      {
+        "sourceId": "FRM-0032",
+        "dcb": "Ciclobenzaprina"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0100",
+        "dcb": "Omeprazol"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0072:1",
+        "title": "Princípios gerais apresentados",
+        "text": "- Não há tratamento antiviral específico citado.\n- O manejo depende da classificação de risco, hidratação e monitorização.\n- A fonte destaca atenção à defervescência, aproximadamente entre o terceiro e o sexto dia.",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0072:2",
+        "title": "Sintomáticos mencionados",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0072:3",
+        "title": "Hidratação oral descrita",
+        "text": "Adultos: 60 mL/kg/dia, distribuídos em dois terços de líquidos livres e um terço de solução salina.\n\nPediatria:\n\n| Peso | Volume diário citado |\n| --- | --- |\n| Abaixo de 10 kg | 130 mL/kg/dia |\n| 10 a 20 kg | 100 mL/kg/dia |\n| Acima de 20 kg | 80 mL/kg/dia |\n\nA fonte recomenda repouso, orientação sobre sinais de alarme e evitar salicilatos, AINEs e corticosteroides sem indicação específica.",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0072:4",
+        "title": "Fase de expansão descrita",
+        "text": "- SF 0,9%: 10 mL/kg/h nas primeiras duas horas.\n- Reavaliar após a primeira hora, incluindo sinais vitais, pressão arterial e diurese (meta mencionada de 1 mL/kg/h).",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0072:5",
+        "title": "Se houver resposta clínica",
+        "text": "O guia descreve duas fases de manutenção:\n\n1. 25 mL/kg de SF 0,9% em 6 horas.\n2. 25 mL/kg de SF 0,9% em 8 horas, caso a melhora se mantenha.",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0072:6",
+        "title": "Se não houver resposta",
+        "text": "- Repetir a fase de expansão, até três vezes conforme a fonte.\n- Reavaliar clinicamente a cada hora.\n- Na persistência de instabilidade, conduzir como grupo D.",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0072:7",
+        "title": "Medicações sintomáticas citadas no grupo C",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0072:8",
+        "title": "Expansão descrita",
+        "text": "- SF 0,9% ou Ringer lactato: 20 mL/kg em até 20 minutos.\n- Reavaliar após cada fase; se houver resposta, o guia orienta conduzir como grupo C.",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0072:9",
+        "title": "Medidas adicionais citadas",
+        "text": "Albumina humana a 20%\n\n- O documento menciona 0,5 a 1 g/kg em casos refratários acompanhados de queda do hematócrito.\n- Como exemplo de diluição a 5%, sugere 25 mL de albumina 20% e 75 mL de SF 0,9% para cada 100 mL.\n\nHemocomponentes\n\n- Concentrado de hemácias em caso de hemorragia: 10 a 15 mL/kg/dia, segundo a fonte.\n- Plasma fresco: 10 mL/kg.\n- Crioprecipitado: uma unidade para cada 5 a 10 kg.\n\nVitamina K — 10 mg/mL\n\n- O guia cita 2 a 10 mg EV ou IM, máximo de 20 mg por dose, com ajuste conforme coagulograma.\n- Limite diário que consta no PDF: 50 mg.",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0072:10",
+        "title": "Monitorização",
+        "text": "O documento menciona monitorização contínua, glicemia capilar a cada 4 horas, diurese, balanço hídrico e avaliação de choque e necessidade de drogas vasoativas.\n\nAlerta também para adequar a hidratação individualmente em idosos, cardiopatas e pessoas com insuficiência renal.\n\nNão utilizar como protocolo de fluidoterapia\n\nVolumes, intervalos, hemocomponentes e indicações adicionais precisam ser confirmados com a classificação vigente de dengue e a situação hemodinâmica do paciente. Especial atenção à possibilidade de sobrecarga hídrica.",
+        "sourcePages": [
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 143,
+            "label": "Fonte p143",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 144,
+            "label": "Fonte p144",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 145,
+            "label": "Fonte p145",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 146,
+            "label": "Fonte p146",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-herpes-simples-tratamento-sistemico",
+    "name": "Herpes simples - tratamento sistêmico",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Infectologia"],
+    "keywords": [
+      "herpes simples sistêmico",
+      "herpes disseminado",
+      "aciclovir venoso",
+      "herpes em imunossuprimido"
+    ],
+    "indications": "Esquemas orais, venosos, ajuste renal e terapia supressiva para infecções por herpes simples.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 147,
+        "label": "Fonte p147",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 148,
+        "label": "Fonte p148",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 149,
+        "label": "Fonte p149",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0073"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0001",
+        "dcb": "Aciclovir"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0073:1",
+        "title": "Primoinfecção",
+        "text": "Aciclovir 400 mg VO\n\n- Um comprimido a cada 8 horas, por 7 a 10 dias.\n\nOU: valaciclovir 1 g VO\n\n- Um comprimido a cada 12 horas, por 7 a 10 dias.",
+        "sourcePages": [
+          {
+            "page": 147,
+            "label": "Fonte p147",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 148,
+            "label": "Fonte p148",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0073:2",
+        "title": "Episódios subsequentes em imunocompetentes",
+        "text": "- Aciclovir 800 mg VO: a cada 8 horas por 2 dias.\n- OU: aciclovir 400 mg VO: a cada 8 horas por 5 dias.\n- OU: fanciclovir 1 g VO: a cada 12 horas por 1 dia.",
+        "sourcePages": [
+          {
+            "page": 147,
+            "label": "Fonte p147",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 148,
+            "label": "Fonte p148",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0073:3",
+        "title": "Pessoas com HIV ou imunossuprimidas",
+        "text": "Aciclovir 400 mg VO\n\n- Um comprimido a cada 8 horas por 5 a 10 dias, segundo a fonte.",
+        "sourcePages": [
+          {
+            "page": 147,
+            "label": "Fonte p147",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 148,
+            "label": "Fonte p148",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0073:4",
+        "title": "Infecção grave: aciclovir EV",
+        "text": "Aciclovir, frasco de 250 mg\n\n- Infecção grave citada: 5 mg/kg EV a cada 8 horas, por 5 a 7 dias.\n- Meningoencefalite: 10 a 12,5 mg/kg EV a cada 8 horas, por 14 a 21 dias.\n- Herpes neonatal: 20 mg/kg EV a cada 8 horas, conforme o PDF.",
+        "sourcePages": [
+          {
+            "page": 147,
+            "label": "Fonte p147",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 148,
+            "label": "Fonte p148",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0073:5",
+        "title": "Ajustes renais descritos",
+        "text": "| ClCr (mL/min) | Regime citado |\n| --- | --- |\n| Acima de 50 | Sem ajuste |\n| 10 a 50 | 5 a 12,5 mg/kg EV a cada 12 ou 24 horas |\n| Abaixo de 10 | 2,5 a 6,25 mg/kg EV a cada 24 horas |\n\nAjuste incompleto\n\nA faixa ampla não estabelece ajuste para cada indicação ou grau de insuficiência renal. Confirmar dose específica antes de administrar.",
+        "sourcePages": [
+          {
+            "page": 147,
+            "label": "Fonte p147",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 148,
+            "label": "Fonte p148",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0073:6",
+        "title": "Terapia supressiva em recorrências frequentes",
+        "text": "O guia menciona indicação quando há mais de seis episódios anuais.\n\nImunocompetentes: aciclovir 400 mg VO a cada 12 horas.\n\nImunossuprimidos: aciclovir 400 mg VO a cada 12 horas, segundo a fonte.",
+        "sourcePages": [
+          {
+            "page": 147,
+            "label": "Fonte p147",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 148,
+            "label": "Fonte p148",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-infeccao-do-trato-urinario",
+    "name": "Infecção do trato urinário",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Infectologia", "Urologia"],
+    "keywords": [
+      "infecção do trato urinário",
+      "ITU",
+      "cistite",
+      "pielonefrite",
+      "disúria",
+      "infecção urinária"
+    ],
+    "indications": "Manejo antimicrobiano da cistite e pielonefrite em contextos ambulatorial, pediátrico e hospitalar.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 102,
+        "label": "Fonte p102",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 103,
+        "label": "Fonte p103",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 104,
+        "label": "Fonte p104",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 105,
+        "label": "Fonte p105",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0060"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0021",
+        "dcb": "Cefalexina"
+      },
+      {
+        "sourceId": "FRM-0023",
+        "dcb": "Cefepima"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0063",
+        "dcb": "Fosfomicina"
+      },
+      {
+        "sourceId": "FRM-0080",
+        "dcb": "Levofloxacino"
+      },
+      {
+        "sourceId": "FRM-0095",
+        "dcb": "Nitrofurantoína"
+      },
+      {
+        "sourceId": "FRM-0085",
+        "dcb": "Meropenem"
+      },
+      {
+        "sourceId": "FRM-0107",
+        "dcb": "Piperacilina e tazobactam"
+      },
+      {
+        "sourceId": "FRM-0118",
+        "dcb": "Sulfametoxazol e trimetoprima"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0060:1",
+        "title": "Cistite (ITU baixa)",
+        "text": "O guia recomenda urocultura se houver infecção complicada ou falha de tratamento e alerta contra quinolonas como tratamento inicial rotineiro da cistite não complicada.",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0060:2",
+        "title": "Antimicrobianos orais apresentados como opções",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0060:3",
+        "title": "Disúria",
+        "text": "Fenazopiridina [Pyridium®] 200 mg\n\n- Um comprimido VO a cada 8 horas.\n- O documento orienta avisar sobre alteração da coloração da urina.",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0060:4",
+        "title": "Cistite na pediatria",
+        "text": "Cefalexina: dose citada de 50 mg/kg/dia, dividida a cada 6 ou 8 horas, por 7 a 10 dias.",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0060:5",
+        "title": "Pielonefrite (ITU alta)",
+        "text": "A fonte recomenda investigar obstrução ou outras complicações na ausência de melhora após 48 a 72 horas. Considera internação em gestantes, comprometimento do estado geral, infecção complicada ou impossibilidade de tratamento oral.",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0060:6",
+        "title": "Opções orais listadas, sem sepse",
+        "text": "Levofloxacino 750 mg\n\n- Um comprimido VO ao dia, por 7 dias.\n\nCiprofloxacino 500 mg\n\n- Um comprimido VO a cada 12 horas, por 10 dias.\n\nAmoxicilina + clavulanato 875/125 mg\n\n- Um comprimido VO a cada 12 horas, por 10 a 14 dias.\n- Dose pediátrica citada: 40 mg/kg/dia divididos a cada 8 horas, sem definição do componente utilizado no cálculo.",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0060:7",
+        "title": "Opções para pacientes internados, sem sepse",
+        "text": "Levofloxacino 500 mg/100 mL\n\n- Uma bolsa EV a cada 24 horas, por 10 a 14 dias.\n\nCiprofloxacino 400 mg/200 mL\n\n- Uma bolsa EV a cada 12 horas, por 10 a 14 dias.\n- Logo após esse item o guia registra uma dose pediátrica de 20 a 30 mg/kg/dia a cada 12 horas, sem maior contextualização.\n\nCeftriaxona 1 g\n\n- Uma ampola EV a cada 24 horas, por 10 a 14 dias.",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0060:8",
+        "title": "Pielonefrite complicada com sepse",
+        "text": "O guia lista como alternativas:\n\n- Piperacilina + tazobactam 4,5 g EV, a cada 8 horas por 10 a 14 dias. Dose pediátrica citada: 300 mg/kg/dia, dividida a cada 6 ou 8 horas.\n- Cefepima 1 g EV, a cada 12 horas por 10 a 14 dias.\n- Meropenem 1 g EV, a cada 8 horas por 10 a 14 dias.\n\nNão escolher empiricamente sem contexto\n\nOs esquemas para pielonefrite não diferenciam adequadamente todas as situações de resistência, obstrução, sepse e disfunção renal. Confirmar necessidade de culturas, controle do foco e diretrizes institucionais.",
+        "sourcePages": [
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 103,
+            "label": "Fonte p103",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 104,
+            "label": "Fonte p104",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-leptospirose",
+    "name": "Leptospirose",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Infectologia"],
+    "keywords": [
+      "leptospirose",
+      "síndrome de Weil",
+      "exposição a enchente",
+      "mialgia em panturrilhas",
+      "icterícia febril"
+    ],
+    "indications": "Antibioticoterapia oral em casos leves, terapia parenteral nas formas graves e profilaxia pós-exposição.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 152,
+        "label": "Fonte p152",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 153,
+        "label": "Fonte p153",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 154,
+        "label": "Fonte p154",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0075"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      },
+      {
+        "sourceId": "FRM-0105",
+        "dcb": "Penicilina cristalina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0075:1",
+        "title": "Antibióticos orais citados",
+        "text": "Doxiciclina 100 mg\n\n- Um comprimido VO a cada 12 horas por 7 dias, conforme o guia.\n\nOU: amoxicilina 500 mg\n\n- O PDF contém o intervalo incorreto “a cada 8 dias”.\n- Dose pediátrica descrita: 25 a 50 mg/kg/dia, divididos a cada 8 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 153,
+            "label": "Fonte p153",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0075:2",
+        "title": "Orientações",
+        "text": "- Hidratação oral, ajustada à tolerância e condição clínica.\n- Repouso.\n- Retorno imediato diante de icterícia, dispneia, tosse ou piora.",
+        "sourcePages": [
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 153,
+            "label": "Fonte p153",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0075:3",
+        "title": "Formas graves",
+        "text": "Penicilina G — 1.500.000 UI\n\n- Uma ampola IV a cada 6 horas.\n- Pediatria: 250.000 a 400.000 UI/kg/dia, divididas em quatro a seis doses por 7 dias.\n\nOU: ceftriaxona 1 g\n\n- Duas ampolas (2 g EV) a cada 24 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 153,
+            "label": "Fonte p153",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0075:4",
+        "title": "Profilaxia pós-exposição: medidas citadas",
+        "text": "O guia descreve exposição de risco como submersão em enchentes, contato prolongado com água contaminada, ingestão dessa água ou ausência de proteção.",
+        "sourcePages": [
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 153,
+            "label": "Fonte p153",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0075:5",
+        "title": "Doxiciclina",
+        "text": "- 200 mg VO, dose única.\n- A fonte também menciona repetição semanal durante exposição contínua.\n- Pediatria: 4 mg/kg VO em dose única, máximo de 200 mg.",
+        "sourcePages": [
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 153,
+            "label": "Fonte p153",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0075:6",
+        "title": "Alternativa citada: azitromicina",
+        "text": "- 500 mg VO em dose única.\n- Pediatria: 10 mg/kg VO em dose única, máximo de 500 mg.\n\nProfilaxia não automática\n\nA indicação da quimioprofilaxia após enchentes e a necessidade de repetição semanal dependem de recomendações de saúde pública atualizadas.",
+        "sourcePages": [
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 153,
+            "label": "Fonte p153",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-meningite-e-encefalite",
+    "name": "Meningite e encefalite",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Infectologia", "Neurologia"],
+    "keywords": [
+      "meningite",
+      "encefalite",
+      "meningite bacteriana",
+      "encefalite herpética",
+      "rigidez de nuca",
+      "quimioprofilaxia meningite"
+    ],
+    "indications": "Cobertura antimicrobiana empírica por faixa etária/risco, corticoide adjuvante e profilaxia de contatos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 36,
+        "label": "Fonte p036",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 37,
+        "label": "Fonte p037",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 38,
+        "label": "Fonte p038",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 39,
+        "label": "Fonte p039",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0016"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0001",
+        "dcb": "Aciclovir"
+      },
+      {
+        "sourceId": "FRM-0010",
+        "dcb": "Ampicilina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0044",
+        "dcb": "Dexametasona"
+      },
+      {
+        "sourceId": "FRM-0105",
+        "dcb": "Penicilina cristalina"
+      },
+      {
+        "sourceId": "FRM-0112",
+        "dcb": "Rifampicina"
+      },
+      {
+        "sourceId": "FRM-0128",
+        "dcb": "Vancomicina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0016:1",
+        "title": "Adulto imunocompetente",
+        "text": "- Ceftriaxona: o guia escreve \"ceftriaxone\" e informa 2 g a cada 12 horas por 10 a 14 dias.\n- Dexametasona: 10 mg EV a cada 6 horas durante 4 dias.\n- Dose pediátrica de ceftriaxona citada: 100 mg/kg/dia, máximo 4 g/dia.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:2",
+        "title": "Extremos de idade, com risco de *Listeria*",
+        "text": "- Ceftriaxona: 2 g a cada 12 horas por 10 a 14 dias.\n- Ampicilina: 2 g a cada 4 horas por 14 a 21 dias.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:3",
+        "title": "Após trauma craniano com comunicação, neurocirurgia ou derivação",
+        "text": "O PDF cita risco de estafilococos e lista:\n\n- Ceftriaxona: 2 g a cada 12 horas por 10 a 14 dias.\n- Ampicilina: 2 g EV a cada 4 horas por 14 a 21 dias.\n- Vancomicina: 1 a 2 g a cada 12 horas por 10 a 14 dias (dose também indicada como 15 a 20 mg/kg).\n\nCobertura microbiológica\n\nOs esquemas de meningite associada a procedimentos devem ser confrontados com protocolos próprios para esses cenários; não assumir a adequação desta combinação apenas por constar no PDF.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:4",
+        "title": "Encefalite herpética",
+        "text": "Aciclovir\n\n- Dose descrita: 10 mg/kg EV a cada 8 horas.\n- Duração citada: 14 a 21 dias.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:5",
+        "title": "Neurotuberculose",
+        "text": "- Fase inicial: RIPE, 4 comprimidos ao dia por 2 meses.\n- Manutenção: RI, 2 comprimidos ao dia por 7 a 11 meses.\n\nEsquemas fixos por número de comprimidos\n\nO guia não explicita, neste trecho, as faixas de peso ou apresentações que tornam válidos os números de comprimidos. Não utilizá-los sem conferir apresentações e peso.\n\nDexametasona descrita: 10 a 40 mg/dia EV ou VO, divididos em 3 ou 4 tomadas; dose também citada como 0,4 mg/kg/dia.\n\nRedução gradual descrita:\n\n- Semana 1: 0,4 mg/kg/dia.\n- Semana 2: 0,3 mg/kg/dia.\n- Semana 3: 0,2 mg/kg/dia.\n- Semana 4: 0,1 mg/kg/dia.\n- Após a quarta semana, redução conforme resposta; o guia menciona desmame em até 8 semanas.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:6",
+        "title": "Neurossífilis",
+        "text": "Penicilina cristalina\n\n- O guia apresenta 4 milhões UI EV a cada 4 horas por 14 dias.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:7",
+        "title": "Profilaxia de contatos",
+        "text": "O PDF orienta, preferencialmente nas primeiras 48 horas, avaliar contatos próximos e vacinação conforme situação.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:8",
+        "title": "Haemophilus influenzae*",
+        "text": "Cita profilaxia de contatos domiciliares ou de creche segundo a idade das crianças e ocorrência de casos.",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0016:9",
+        "title": "Neisseria meningitidis*",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 37,
+            "label": "Fonte p037",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 38,
+            "label": "Fonte p038",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 39,
+            "label": "Fonte p039",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-pneumonia",
+    "name": "Pneumonia",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Infectologia", "Pneumologia"],
+    "keywords": [
+      "pneumonia",
+      "pneumonia adquirida na comunidade",
+      "PAC",
+      "infecção respiratória baixa",
+      "pneumonia pediátrica"
+    ],
+    "indications": "Esquemas antimicrobianos orais e hospitalares para pneumonia comunitária em adultos e crianças.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 46,
+        "label": "Fonte p046",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 47,
+        "label": "Fonte p047",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 48,
+        "label": "Fonte p048",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0019"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0034",
+        "dcb": "Claritromicina"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0105",
+        "dcb": "Penicilina cristalina"
+      },
+      {
+        "sourceId": "FRM-0128",
+        "dcb": "Vancomicina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0019:1",
+        "title": "Opções orais listadas no guia",
+        "text": "Amoxicilina + clavulanato 875/125 mg\n\n- 1 comprimido VO a cada 12 horas, por 7 dias.\n- Dose pediátrica descrita: 50 mg/kg/dia, dividida a cada 12 horas (máximo citado de 4 g/dia).\n\nAmoxicilina + clavulanato 500/125 mg\n\n- 1 comprimido VO a cada 8 horas, por 7 dias.\n- Dose pediátrica descrita: 50 mg/kg/dia, dividida a cada 8 horas (máximo citado de 4 g/dia).\n\nAzitromicina 500 mg\n\n- 1 comprimido VO a cada 24 horas, por 5 dias.\n- Dose pediátrica descrita: 10 mg/kg/dia a cada 24 horas.\n\nClaritromicina 500 mg\n\n- 1 comprimido VO a cada 12 horas, por 7 dias.\n- Dose pediátrica descrita: 15 mg/kg/dia divididos a cada 12 horas (máximo de 1 g/dia).",
+        "sourcePages": [
+          {
+            "page": 46,
+            "label": "Fonte p046",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 47,
+            "label": "Fonte p047",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 48,
+            "label": "Fonte p048",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0019:2",
+        "title": "Com fatores de risco, doença mais grave ou antibiótico recente",
+        "text": "O guia lista:\n\nAmoxicilina + clavulanato 875/125 mg\n\n- 1 comprimido VO a cada 12 horas, por 7 dias.\n\nAssociado a azitromicina 500 mg\n\n- 1 comprimido VO a cada 24 horas, por 7 dias.\n\nOU: claritromicina 500 mg\n\n- 1 comprimido VO a cada 12 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 46,
+            "label": "Fonte p046",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 47,
+            "label": "Fonte p047",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 48,
+            "label": "Fonte p048",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0019:3",
+        "title": "Sintomáticos citados",
+        "text": "Dipirona 1 g VO\n\n- 1 comprimido a cada 6 horas, se houver dor ou febre.\n- Dose pediátrica citada: 10 a 15 mg/kg/dose.\n- O guia também compara gotas e comprimidos na apresentação de 500 mg/mL.",
+        "sourcePages": [
+          {
+            "page": 46,
+            "label": "Fonte p046",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 47,
+            "label": "Fonte p047",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 48,
+            "label": "Fonte p048",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0019:4",
+        "title": "Pneumonia complicada na pediatria",
+        "text": "A página 48 lista doses intravenosas, sem indicar neste trecho os critérios completos para selecionar cada antibiótico:\n\n- Amoxicilina + clavulanato: 75 mg/kg/dia, calculados pelo componente amoxicilina, a cada 8 horas.\n- Ceftriaxona: 50 a 100 mg/kg/dia, a cada 12 horas.\n- Penicilina cristalina: 200.000 a 250.000 UI/kg/dia, a cada 4 a 6 horas.\n- Vancomicina: 40 a 60 mg/kg/dia, a cada 6 a 8 horas.\n- Azitromicina: 10 mg/kg/dia nos dias 1 e 2; 5 mg/kg/dia nos dias seguintes.\n\nEscolha de antibiótico\n\nConfirmar diagnóstico, gravidade, indicação microbiológica, exposição prévia, alergias, função renal, faixa etária e resistência local antes de escolher o regime.",
+        "sourcePages": [
+          {
+            "page": 46,
+            "label": "Fonte p046",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 47,
+            "label": "Fonte p047",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 48,
+            "label": "Fonte p048",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-sepse-e-choque-septico",
+    "name": "Sepse e choque séptico",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Infectologia"],
+    "keywords": [
+      "sepse",
+      "choque séptico",
+      "pacote da primeira hora",
+      "lactato elevado",
+      "noradrenalina sepse"
+    ],
+    "indications": "Expansão volêmica inicial, metas hemodinâmicas e vasopressores na sepse e choque séptico.",
+    "auditStatus": "partial",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [
+      "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+      "https://www.incor.usp.br/onadocs/SFARM/SFARM-AFV-001-V00.pdf",
+      "https://hypofarma.com.br/wp-content/uploads/2025/05/Hemit.-de-Norepinefrina_-Bula_Profissional.pdf",
+      "https://www.gov.br/ebserh-/pt-br/hospitais-universitarios/regiao-sudeste/hc-uftm/documentos/manuais/MA.UFCLI.002MedicamentosPotencialmentePerigososoudeAltaVigilanciaemNeonatologiaePediatriaversao2.pdf",
+      "https://cdn.biolabfarma.com.br/imagens/7896112410430-Bula.Pdf"
+    ],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 154,
+        "label": "Fonte p154",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 155,
+        "label": "Fonte p155",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0076"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0070",
+        "dcb": "Hidrocortisona"
+      },
+      {
+        "sourceId": "FRM-0098",
+        "dcb": "Noradrenalina"
+      },
+      {
+        "sourceId": "FRM-0129",
+        "dcb": "Vasopressina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0076:1",
+        "title": "Conduta clínica — revisão pendente",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 155,
+            "label": "Fonte p155",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0076:2",
+        "title": "Abordagem inicial descrita no guia",
+        "text": "- Em casos suspeitos de sepse, iniciar antibioticoterapia empírica imediatamente.\n- Preferir a coleta de culturas antes da primeira dose de antimicrobiano, desde que não atrase o início do tratamento.\n- Individualizar a expansão volêmica conforme a resposta clínica e reavaliar a perfusão.",
+        "sourcePages": [
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 155,
+            "label": "Fonte p155",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0076:3",
+        "title": "Expansão volêmica",
+        "text": "Ringer lactato ou soro fisiológico 0,9%, em frascos de 500 mL.\n\n- O guia descreve 30 mL/kg IV, administrados em alíquotas de 500 mL.\n- Reavaliar continuamente os sinais de perfusão tecidual.",
+        "sourcePages": [
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 155,
+            "label": "Fonte p155",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0076:4",
+        "title": "Metas mencionadas na fonte",
+        "text": "- Pressão arterial média (PAM): ≥ 65 mmHg.\n- Diurese: > 0,5 mL/kg/h.\n- Redução do tempo de enchimento capilar prolongado.\n- Pressão venosa central (PVC): 8 a 12 mmHg, ou 12 a 15 mmHg em ventilação mecânica.\n- Saturação venosa central de oxigênio (SvcO₂): ≥ 70%.\n\nCritérios históricos\n\nPVC e SvcO₂ estão listadas conforme o material original e exigem confronto com diretrizes atuais. Não presumir que todas constituam metas obrigatórias contemporâneas.",
+        "sourcePages": [
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 155,
+            "label": "Fonte p155",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0076:5",
+        "title": "Vasopressor citado",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 155,
+            "label": "Fonte p155",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0076:6",
+        "title": "Choque séptico refratário",
+        "text": "A fonte atribui à Surviving Sepsis Campaign 2021 a indicação de considerar corticosteroide quando a dose de vasopressores for superior a 0,25 mcg/kg/min por pelo menos 4 horas.\n\nHidrocortisona — frasco de 100 mg\n\n- 50 mg IV a cada 6 horas; ou\n- 200 mg IV em infusão contínua.\n\nVasopressina — 20 UI/mL\n\n- Preparação descrita 1: 3 ampolas (60 UI) + 57 mL de SF 0,9% ou SG 5%; o guia declara concentração de 1 UI/mL.\n- Preparação descrita 2: 1 ampola (20 UI) + 99 mL de SF 0,9% ou SG 5%; o guia declara concentração de 0,2 UI/mL.\n- Para ambas, a fonte menciona infusão em BIC de 0,01 a 0,04 UI/min, titulada conforme a PAM-alvo.\n\nConferência obrigatória\n\nAs diluições e doses acima são conteúdo documental. No terceiro ciclo, SEP-09 · Faixa de dose da vasopressina encontrou respaldo específico para a faixa de dose, enquanto SEP-15 · Diluição de vasopressina: aritmética e respaldo clínico separados registrou a diferença entre a segunda diluição do guia e as opções da bula consultada. SEP-08 continuar aritmeticamente correto não valida essa diluição clinicamente. Conferir produto, concentração final e contexto antes de qualquer uso.",
+        "sourcePages": [
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 155,
+            "label": "Fonte p155",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0076:7",
+        "title": "Reavaliação",
+        "text": "- Reavaliar continuamente o diagnóstico, incluindo causas alternativas na ausência de confirmação infecciosa.\n- Avaliar diariamente descalonamento e suspensão de antimicrobianos.",
+        "sourcePages": [
+          {
+            "page": 154,
+            "label": "Fonte p154",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 155,
+            "label": "Fonte p155",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": [
+      {
+        "id": "SEP-01",
+        "name": "SEP-01 · Antibiótico imediato em toda suspeita",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 154: antibioticoterapia empírica imediata em qualquer caso suspeito.",
+        "evidenceLocation": "F-02, Antibiotic initiation, três recomendações consecutivas.",
+        "scope": "Não autoriza atraso em choque. Escolha e dose do antimicrobiano exigem foco, população e resistências locais.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "SSC 2026 distingue choque/sepse provável ou definida de sepse apenas possível sem choque; esta admite investigação rápida e janela até 3 horas se persistir suspeita."
+      },
+      {
+        "id": "SEP-08",
+        "name": "SEP-08 · Vasopressina: preparo diluído",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: 1 ampola, 20 UI, mais 99 mL; concentração anunciada 0,2 UI/mL.",
+        "evidenceLocation": "Guia p. 155; testes_http://calculos.py, C11.",
+        "scope": "Concentração correta não torna o regime clínico aprovado.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Se ampola de 1 mL: 20/(1+99)=0,2 UI/mL."
+      },
+      {
+        "id": "SEP-11",
+        "name": "SEP-11 · Período da hidrocortisona contínua",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: alternativa 200 mg em infusão contínua sem indicar período.",
+        "evidenceLocation": "Guia p. 155. O período não pode ser deduzido apenas do esquema de 50 mg a cada 6 horas ao lado.",
+        "scope": "Nenhuma dose ou duração substituta foi inferida.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Exigir unidade temporal explícita e fonte do regime antes de converter para velocidade ou completar texto."
+      },
+      {
+        "id": "SEP-06",
+        "name": "SEP-06 · Apresentação da noradrenalina",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: noradrenalina 2 mg/mL, ampola 4 mL, sem equivalência sal/base ou regime completo.",
+        "evidenceLocation": "F-16 Hypofarma, bula profissional MS 1.0387.0060, Composição p. física 2 (8 mg sal / 4 mL = 4 mg base / 4 mL); F-14 InCor/HCFMUSP, SFARM-AFV-001-V00, 16/12/2020, p.1; F-24 HC-UFTM/Ebserh MA.UFCLI.002, v2, 09/09/2024, tabela p.21 (revisão vencida). Guia original p.155.",
+        "scope": "A equivalência está documentada para a apresentação identificada, mas o guia não informa fabricante. F-24 é manual local com revisão prevista vencida; F-14 é alerta local de 2020. Não valida preparo, estabilidade, diluente ou titulação de outro produto. Bulário Anvisa direto e revisão por farmácia do serviço pendentes.",
+        "sourceIds": [
+          "4169cf091fae819fb524cd076a5ddfd1",
+          "4169cf091fae81e386f0e98a32b7c628",
+          "4179cf091fae814aa0f8c132841d29ed"
+        ],
+        "sourceReferences": [
+          {
+            "code": "F-14",
+            "title": "InCor HCFMUSP — alerta de farmacovigilância sobre norepinefrina sal/base",
+            "url": "https://www.incor.usp.br/onadocs/SFARM/SFARM-AFV-001-V00.pdf",
+            "version": "SFARM-AFV-001-V00; Alerta de Farmacovigilância nº 1, 16/12/2020",
+            "limitations": "ALERTA INSTITUCIONAL (não regulatório), HCFMUSP/InCor 2020 sobre produto Hypofarma específico. O campo Tipo foi deixado vazio porque as opções disponíveis não incluem alertas institucionais. Não é norma nacional nem confirma produto disponível em outro serviço."
+          },
+          {
+            "code": "F-16",
+            "title": "Hemitartarato de norepinefrina — bula profissional Hypofarma",
+            "url": "https://hypofarma.com.br/wp-content/uploads/2025/05/Hemit.-de-Norepinefrina_-Bula_Profissional.pdf",
+            "version": "MS 1.0387.0060; histórico registra alteração de 26/11/2024, expediente 1612406/24-6; data de aprovação vigente não confirmada diretamente",
+            "limitations": "Bula profissional Hypofarma MS 1.0387.0060. Composição p. 2: 8 mg de hemitartarato/4 mL equivalem a 4 mg de norepinefrina-base/4 mL. §8, p. 7: concentração declarada 4 microgramas/mL, mas volume por minuto e massa impressa não conferem; ver SEP-16. Fonte sinalizada como REAVALIAR; não usar §8 como posologia. Consultar diretamente fabricante/Anvisa e apresentação em uso. PDF visualmente revisto em 12/11/2026; vigência direta no Bulário não confirmada."
+          },
+          {
+            "code": "F-24",
+            "title": "HC-UFTM/Ebserh — Medicamentos de alta vigilância em neonatologia e pediatria",
+            "url": "https://www.gov.br/ebserh-/pt-br/hospitais-universitarios/regiao-sudeste/hc-uftm/documentos/manuais/MA.UFCLI.002MedicamentosPotencialmentePerigososoudeAltaVigilanciaemNeonatologiaePediatriaversao2.pdf",
+            "version": "Manual MA.UFCLI.002, versão 2, emissão 09/09/2024, revisão prevista 09/09/2026 (prazo já transcorrido)",
+            "limitations": "Manual institucional HC-UFTM/Ebserh, não documento regulatório. Identificação na p.1; tabela de diluição p.21 confirma equivalência sal/base na apresentação indicada. Revisão prevista 09/09/2026 já vencida. Visualização integral da p.21 indisponível por erro de cache; leitura textual do PDF oficial e verificação por F-14/F-16. O campo Tipo ficou em branco pois o esquema não oferece 'Manual institucional'."
+          }
+        ],
+        "decision": "RECONCILIAÇÃO DOCUMENTAL DE COMPOSIÇÃO: as três fontes apontam, para a apresentação de 4 mL com 2 mg/mL do sal, equivalência de 1 mg/mL de norepinefrina-base. Confirmar no rótulo do produto institucional e registrar explicitamente se a massa da prescrição é sal ou base. O trecho posológico inconsistente de F-16 (SEP-16) permanece proibido para estabelecer velocidade ou dose."
+      },
+      {
+        "id": "SEP-04",
+        "name": "SEP-04 · Meta inicial de PAM",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 154: PAM ≥65 mmHg sem distinguir grupos.",
+        "evidenceLocation": "F-02, Mean arterial pressure, recomendações e Remarks.",
+        "scope": "Ajustar pela perfusão e contexto; não traduzir a faixa em autorização universal de hipotensão.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "65 mmHg é alvo inicial geral, não piso ilimitado; SSC 2026 sugere faixa 60–65 para pessoas com 65 anos ou mais."
+      },
+      {
+        "id": "SEP-07",
+        "name": "SEP-07 · Vasopressina: preparo concentrado",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: 3 ampolas, 60 UI, mais 57 mL; concentração anunciada 1 UI/mL.",
+        "evidenceLocation": "Guia p. 155; testes_http://calculos.py, C10.",
+        "scope": "A apresentação de 1 mL, diluentes, estabilidade e adequação clínica ainda exigem bula específica.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Se cada ampola tiver 1 mL: 60/(3+57)=1 UI/mL."
+      },
+      {
+        "id": "SEP-10",
+        "name": "SEP-10 · Critério para iniciar corticoide",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: critério atribuído à SSC 2021, vasopressor >0,25 mcg/kg/min por pelo menos 4 horas.",
+        "evidenceLocation": "F-02, IV Corticosteroids; detalhe numérico de início não presente na página consultada.",
+        "scope": "Não concluir que o limiar de 2021 foi necessariamente proibido; atualidade específica ainda pendente.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "SSC 2026 sugere corticoide EV no choque. Não apresentar o limiar antigo como regra atual confirmada sem conferir o artigo completo."
+      },
+      {
+        "id": "SEP-02",
+        "name": "SEP-02 · Hemoculturas antes do antimicrobiano",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 154: colher culturas antes da primeira dose, sem atrasar tratamento.",
+        "evidenceLocation": "F-02, Blood culture e Antibiotic initiation.",
+        "scope": "Não valida técnica, número de amostras ou volumes de coleta.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "Coleta precoce, idealmente antes do antimicrobiano, é sustentada; preservar as prioridades do tratamento urgente."
+      },
+      {
+        "id": "SEP-12",
+        "name": "SEP-12 · Fluido até normalização do lactato",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 154: expansão para realizar clearance do lactato, sem limite operacional.",
+        "evidenceLocation": "F-02, Serial lactate, Remarks.",
+        "scope": "A interpretação de lactato depende do quadro e não equivale isoladamente a hipovolemia.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "Não perseguir normalização do lactato com fluidos indefinidos; individualizar após bolus e reavaliar perfusão."
+      },
+      {
+        "id": "SEP-09",
+        "name": "SEP-09 · Faixa de dose da vasopressina",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: 0,01–0,04 UI/min, tituladas conforme PAM.",
+        "evidenceLocation": "F-19, §8 — Choque séptico, página física 2. F-02, seção Vasopressors, indicação adjuvante; não usada isoladamente para comprovar a dose.",
+        "scope": "Produto de referência: Encrise. Não equivale a aprovação do protocolo, de dose pediátrica ou de conversão em mL/h. Critérios de início, titulação, interrupção e compatibilidade precisam permanecer explícitos e contextualizados.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50", "4169cf091fae81adb6c7ceba81c90f71"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          },
+          {
+            "code": "F-19",
+            "title": "Encrise — bula profissional Biolab",
+            "url": "https://cdn.biolabfarma.com.br/imagens/7896112410430-Bula.Pdf",
+            "version": "ME856691 / PHC 4689; registro 1.0974.0190; aprovação Anvisa declarada em 16/06/2025",
+            "limitations": "Arquivo vinculado na página oficial Encrise da Biolab. Texto da seção 8 consultado; imagem retornou cache miss. O próprio documento contém referências antigas de ressuscitação e discrepância entre a lista de excipientes e a descrição farmacológica: não extrapolar para esses tópicos. Vigência direta no Bulário ainda não confirmada."
+          }
+        ],
+        "decision": "A faixa de 0,01–0,04 U/min em infusão contínua encontra respaldo na bula consultada para choque séptico. Isso resolve a pendência numérica delimitada, não a titulação completa ou todos os preparos do guia."
+      },
+      {
+        "id": "SEP-03",
+        "name": "SEP-03 · Contexto e janela do volume inicial",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 154: 30 mL/kg em alíquotas, sem janela temporal explícita.",
+        "evidenceLocation": "F-02, Fluid resuscitation, recomendação de volume e Remarks.",
+        "scope": "Não aplicar mecanicamente a toda sepse nem perpetuar fluidos sem avaliação de resposta e sobrecarga.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "A sugestão é pelo menos 30 mL/kg nas primeiras 3 horas, com individualização e reavaliação frequente; certeza baixa."
+      },
+      {
+        "id": "SEP-05",
+        "name": "SEP-05 · PVC como meta fixa de ressuscitação",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 154: PVC 8–12 ou 12–15 mmHg em ventilação mecânica.",
+        "evidenceLocation": "F-02, Resuscitation — dynamic measures over static measures alone.",
+        "scope": "Não afirma que toda medida de PVC seja inútil; ScvO₂ do guia demanda avaliação própria.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "Não manter PVC fixa como alvo universal; avaliar responsividade por medidas dinâmicas e contexto."
+      },
+      {
+        "id": "SEP-14",
+        "name": "SEP-14 · Iniciar vasopressor sem aguardar obrigatoriamente acesso central",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 154–155: apresenta noradrenalina, sem delinear acesso periférico emergencial nem critérios de acesso central.",
+        "evidenceLocation": "F-02, Surviving Sepsis Campaign 2026, Vasopressor administration, recomendação condicional e Remarks, publicada 23/03/2026.",
+        "scope": "Evidência de certeza muito baixa; diretriz ressalta dados insuficientes para duração, dose, calibre e sítio do acesso periférico. Não extrapolar um regime de infusão do guia.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "A SSC 2026 sugere iniciar vasopressores perifericamente em vez de atrasar até acesso central quando indicado. Incluir avaliação do acesso e monitorização, sem proibir início oportuno."
+      },
+      {
+        "id": "SEP-13",
+        "name": "SEP-13 · Noradrenalina como vasopressor de primeira linha",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: noradrenalina apresentada no tratamento do choque séptico, sem justificativa de preferência em relação a outros vasopressores.",
+        "evidenceLocation": "F-02, Surviving Sepsis Campaign 2026, recomendações Vasopressors, First-line agent — norepinephrine, publicadas 23/03/2026.",
+        "scope": "A recomendação não confirma a formulação 2 mg/mL, se a massa é sal ou base, dose, preparo, velocidade, acesso, compatibilidade ou apresentação do serviço.",
+        "sourceIds": ["4169cf091fae810a8dddf789bc206b50"],
+        "sourceReferences": [
+          {
+            "code": "F-02",
+            "title": "SSC — Sepse e choque séptico 2026",
+            "url": "https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+            "version": "2026; DOI 10.1097/CCM.0000000000007075",
+            "limitations": "Consultado o texto oficial das recomendações na página da SCCM, não toda a fundamentação do artigo. A página não fornece todos os detalhes posológicos de corticoides e vasopressores. Substitui a edição 2021 como referência principal do piloto."
+          }
+        ],
+        "decision": "SSC 2026 recomenda noradrenalina como primeira linha em choque séptico; a posição do medicamento no guia é compatível nesse contexto."
+      },
+      {
+        "id": "SEP-15",
+        "name": "SEP-15 · Diluição de vasopressina: aritmética e respaldo clínico separados",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 155: segunda opção de preparo declara 0,2 UI/mL; a concentração foi conferida matematicamente em SEP-08.",
+        "evidenceLocation": "F-19, seção 8 — Via intravenosa, Preparo da solução, página física 2; comparar SEP-08.",
+        "scope": "Ausência dessa concentração na bula não prova incompatibilidade nem proibição universal. Exige fonte própria, identificação do produto e decisão farmacêutica; nenhuma velocidade foi recalculada para uso.",
+        "sourceIds": ["4169cf091fae81adb6c7ceba81c90f71"],
+        "sourceReferences": [
+          {
+            "code": "F-19",
+            "title": "Encrise — bula profissional Biolab",
+            "url": "https://cdn.biolabfarma.com.br/imagens/7896112410430-Bula.Pdf",
+            "version": "ME856691 / PHC 4689; registro 1.0974.0190; aprovação Anvisa declarada em 16/06/2025",
+            "limitations": "Arquivo vinculado na página oficial Encrise da Biolab. Texto da seção 8 consultado; imagem retornou cache miss. O próprio documento contém referências antigas de ressuscitação e discrepância entre a lista de excipientes e a descrição farmacológica: não extrapolar para esses tópicos. Vigência direta no Bulário ainda não confirmada."
+          }
+        ],
+        "decision": "A bula consultada descreve 1 U/mL ou 0,1 U/mL conforme restrição hídrica, não a alternativa de 0,2 U/mL do guia. Manter SEP-08 como cálculo correto, sem convertê-lo em validação do preparo."
+      },
+      {
+        "id": "SEP-16",
+        "name": "SEP-16 · Inconsistência interna na fonte: mL/min, mg e microgramas",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P0",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Guia p. 155 não informa este regime. Achado descoberto na avaliação da fonte externa para SEP-06.",
+        "evidenceLocation": "F-16 — Hypofarma, bula profissional Hemitartarato de norepinefrina, MS 1.0387.0060, seção 8 'Obs.', página física 7, verificação textual e visual em 12/11/2026; composição p. física 2. Não atribuir o erro ao PDF do guia.",
+        "scope": "Não é um erro demonstrado na posologia original do guia, que não informa essa dose. Não corrigir unilateralmente mg por microgramas: os números ainda discordam. Esclarecimento do fabricante/Anvisa e escolha de produto institucional necessários. P0 de fonte segue aberto até revisão qualificada.",
+        "sourceIds": ["4169cf091fae81e386f0e98a32b7c628"],
+        "sourceReferences": [
+          {
+            "code": "F-16",
+            "title": "Hemitartarato de norepinefrina — bula profissional Hypofarma",
+            "url": "https://hypofarma.com.br/wp-content/uploads/2025/05/Hemit.-de-Norepinefrina_-Bula_Profissional.pdf",
+            "version": "MS 1.0387.0060; histórico registra alteração de 26/11/2024, expediente 1612406/24-6; data de aprovação vigente não confirmada diretamente",
+            "limitations": "Bula profissional Hypofarma MS 1.0387.0060. Composição p. 2: 8 mg de hemitartarato/4 mL equivalem a 4 mg de norepinefrina-base/4 mL. §8, p. 7: concentração declarada 4 microgramas/mL, mas volume por minuto e massa impressa não conferem; ver SEP-16. Fonte sinalizada como REAVALIAR; não usar §8 como posologia. Consultar diretamente fabricante/Anvisa e apresentação em uso. PDF visualmente revisto em 12/11/2026; vigência direta no Bulário não confirmada."
+          }
+        ],
+        "decision": "Decisão EDITORIAL 13/11/2026 (NÃO APROVAÇÃO): quarentena do trecho posológico contraditório da bula profissional Hypofarma F-16, §8 p.7. Não é erro de dose demonstrado no PDF original. Composição sal/base documentada separadamente por F-14/F-16/F-24. Requer resposta formal fabricante e revisão farmacêutica para produto real."
+      }
+    ]
+  },
+  {
+    "protocolId": "ref-tetano",
+    "name": "Tétano",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Infectologia"],
+    "keywords": [
+      "tétano",
+      "profilaxia antitetânica",
+      "soro antitetânico",
+      "imunoglobulina antitetânica",
+      "ferimento sujo"
+    ],
+    "indications": "Profilaxia vacinal/imunobiológica conforme histórico e ferimento, além de manejo do tétano estabelecido.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 150,
+        "label": "Fonte p150",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 151,
+        "label": "Fonte p151",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 152,
+        "label": "Fonte p152",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0074"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0105",
+        "dcb": "Penicilina cristalina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0074:1",
+        "title": "Imunobiológicos citados",
+        "text": "Soro antitetânico (SAT)\n\n- Dose profilática descrita: 5.000 UI IM ou IV.\n- Dose terapêutica descrita: 20.000 UI IM em dois sítios ou IV com diluição.\n\nImunoglobulina humana antitetânica (IGHAT)\n\n- Profilaxia: 250 UI IM.\n- Tratamento: 500 UI IM.\n\nVacina dT\n\n- O documento descreve dose de 0,5 mL IM.",
+        "sourcePages": [
+          {
+            "page": 150,
+            "label": "Fonte p150",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 151,
+            "label": "Fonte p151",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0074:2",
+        "title": "Conduta segundo histórico vacinal e risco do ferimento",
+        "text": "Tabela reescrita da p. 150, sem validação clínica.\n\n| Ferimento | Três doses, última há menos de 5 anos | Última dose entre 5 e 10 anos | Última dose há mais de 10 anos | Esquema inadequado ou desconhecido |\n| --- | --- | --- | --- | --- |\n| Baixo risco | Cuidados locais | Cuidados locais | Uma dose de reforço de dT | Iniciar esquema de três doses de dT |\n| Alto risco | Cuidados locais | Reforço de dT; avaliar SAT/IGHAT | Reforço de dT; avaliar SAT/IGHAT | Iniciar esquema de três doses de dT e administrar SAT/IGHAT |\n\nA fonte alerta para pacientes imunodeprimidos, idosos e gravemente desnutridos, sugerindo atenção adicional à imunoglobulina.\n\nA tabela não substitui o calendário nacional\n\nConfirmar definição de ferimento de alto risco, histórico vacinal, idade, produto disponível e critérios de imunoglobulina segundo normas vigentes.",
+        "sourcePages": [
+          {
+            "page": 150,
+            "label": "Fonte p150",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 151,
+            "label": "Fonte p151",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0074:3",
+        "title": "Tratamento de tétano estabelecido",
+        "text": "O guia organiza o cuidado em:\n\n- Sedação e suporte intensivo.\n- Neutralização de toxina.\n- Desbridamento do foco infeccioso.\n- Antibioticoterapia.\n- Medidas gerais de suporte.",
+        "sourcePages": [
+          {
+            "page": 150,
+            "label": "Fonte p150",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 151,
+            "label": "Fonte p151",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0074:4",
+        "title": "Antibióticos citados",
+        "text": "Penicilina G cristalina\n\n- O PDF descreve 2 milhões UI IV a cada 4 horas, por 7 a 10 dias.\n- Pediatria: 50.000 a 100.000 UI/kg/dia.\n\nOU: metronidazol 500 mg EV\n\n- A cada 6 horas, ou 1 g EV a cada 12 horas, por 7 a 10 dias.\n\nAlternativa descrita: doxiciclina 100 mg EV\n\n- Uma ampola a cada 12 horas, por 7 a 10 dias.",
+        "sourcePages": [
+          {
+            "page": 150,
+            "label": "Fonte p150",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 151,
+            "label": "Fonte p151",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 152,
+            "label": "Fonte p152",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-tuberculose",
+    "name": "Tuberculose",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Infectologia", "Pneumologia"],
+    "keywords": [
+      "tuberculose",
+      "TB",
+      "tuberculose pulmonar",
+      "esquema RIPE",
+      "tosse crônica bacilífera"
+    ],
+    "indications": "Esquema básico de fases intensiva e de manutenção para tratamento de tuberculose.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 48,
+        "label": "Fonte p048",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 49,
+        "label": "Fonte p049",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0020"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0076",
+        "dcb": "Isoniazida"
+      },
+      {
+        "sourceId": "FRM-0112",
+        "dcb": "Rifampicina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0020:1",
+        "title": "Fase intensiva: primeiros dois meses",
+        "text": "Rifampicina + isoniazida + pirazinamida + etambutol (RHZE)\n\nApresentação fixa descrita: 150/75/400/275 mg por comprimido.\n\n| Faixa de peso | Comprimidos por dia no guia |\n| --- | --- |\n| 20 a 35 kg | 2 |\n| 36 a 50 kg | 3 |\n| 51 a 70 kg | 4 |\n| Acima de 70 kg | 5 |",
+        "sourcePages": [
+          {
+            "page": 48,
+            "label": "Fonte p048",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 49,
+            "label": "Fonte p049",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0020:2",
+        "title": "Fase de manutenção: quatro meses",
+        "text": "Rifampicina + isoniazida (RH)\n\nApresentações citadas: 300/150 mg ou 150/75 mg.\n\n| Faixa de peso | Esquema diário descrito |\n| --- | --- |\n| 20 a 35 kg | 1 comprimido 300/150 mg ou 2 comprimidos 150/75 mg |\n| 36 a 50 kg | 3 comprimidos 150/75 mg |\n| 51 a 70 kg | 4 comprimidos 150/75 mg |\n| Acima de 70 kg | 5 comprimidos 150/75 mg |",
+        "sourcePages": [
+          {
+            "page": 48,
+            "label": "Fonte p048",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 49,
+            "label": "Fonte p049",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0020:3",
+        "title": "Conferências necessárias",
+        "text": "- Confirmar a apresentação real e a faixa de peso.\n- Verificar resistência, forma extrapulmonar, gestação, hepatopatia, interações medicamentosas e seguimento.\n- Definir necessidade de notificação e encaminhamento para programa de tuberculose.",
+        "sourcePages": [
+          {
+            "page": 48,
+            "label": "Fonte p048",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 49,
+            "label": "Fonte p049",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

@@ -1,0 +1,38 @@
+'Audit.ordinal_floor' does not depend on any axioms
+'Audit.ordinal_strict' does not depend on any axioms
+'Audit.ordinal_injective' does not depend on any axioms
+'Audit.distinct_choices_collision' does not depend on any axioms
+'Audit.optional_absent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.optional_present' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.dispatch_unknown' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.dispatch_parsed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.dispatch_parse_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.apgar_permutation' depends on axioms: [propext]
+'Audit.apgar_equal_total_band' does not depend on any axioms
+'Audit.chads_risk_strict' does not depend on any axioms
+'Audit.chads_risk_identifies_score' does not depend on any axioms
+
+'Policy.no_event_after_terminal' does not depend on any axioms
+'Policy.terminal_absorbing' does not depend on any axioms
+'Policy.ordinary_success_requires_running' does not depend on any axioms
+'Policy.progress_requires_running' depends on axioms: [propext]
+'Policy.restore_continuation_only' depends on axioms: [propext]
+'Policy.admin_all' does not depend on any axioms
+'Policy.clinician_subset_admin' does not depend on any axioms
+'Policy.viewer_subset_clinician' does not depend on any axioms
+'Policy.viewer_exact' does not depend on any axioms
+'Policy.admin_only' does not depend on any axioms
+
+'ProtocolModels.append_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ProtocolModels.count_acknowledged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ProtocolModels.contiguous_acknowledgments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ProtocolModels.draft_same_lifetime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ProtocolModels.draft_after_recreation' depends on axioms: [propext]
+'ProtocolModels.overlap_symmetric' does not depend on any axioms
+'ProtocolModels.touching_slots_do_not_overlap' depends on axioms: [propext]
+'ProtocolModels.revision_clock_increases' depends on axioms: [propext, Quot.sound]
+
+'ApprovalModel.increments_exactly_when_eligible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ApprovalModel.preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ApprovalModel.all_traces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ApprovalModel.at_most_once' depends on axioms: [propext, Classical.choice, Quot.sound]

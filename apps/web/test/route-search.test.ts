@@ -1,0 +1,25 @@
+import { describe, expect, it } from "bun:test";
+import { parseAgendaSearch, parsePatientDetailSearch } from "../src/lib/route-search";
+
+describe("route search parsers", () => {
+  it("falls back safely when patient detail tab is invalid or missing", () => {
+    expect(parsePatientDetailSearch({ tab: "consulta" })).toEqual({ tab: "consulta" });
+    expect(parsePatientDetailSearch({ tab: "invalida" })).toEqual({ tab: undefined });
+    expect(parsePatientDetailSearch(null)).toEqual({});
+    expect(parsePatientDetailSearch({ tab: 123 })).toEqual({ tab: undefined });
+  });
+
+  it("parses valid agenda search parameters and drops invalid fields", () => {
+    expect(parseAgendaSearch({ scope: "day", date: "2026-12-01", status: "scheduled" })).toEqual({
+      scope: "day",
+      date: "2026-12-01",
+      status: "scheduled",
+    });
+    expect(parseAgendaSearch({ scope: "invalid", date: "not-a-date", status: "unknown" })).toEqual({
+      scope: undefined,
+      date: undefined,
+      status: undefined,
+    });
+    expect(parseAgendaSearch("bad")).toEqual({});
+  });
+});

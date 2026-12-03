@@ -1,0 +1,4864 @@
+{
+  "catalog": 151,
+  "checked_schemas": 302,
+  "requests": 3786,
+  "successful_calculators": 139,
+  "boolean_only_closed_input_assignments": [
+    "cage",
+    "tc-precoce-aspects",
+    "chads2-escore",
+    "has-bled",
+    "candida-escore",
+    "lee",
+    "criterios-gelf-linfoma-folicular",
+    "timi-no-iam-sem-supra"
+  ],
+  "counts": {
+    "input_schema_False_native_ok_False": 621,
+    "input_schema_True_native_ok_True": 2837,
+    "input_schema_True_native_ok_False": 328
+  },
+  "ok_responses_outside_result_schema": [],
+  "schema_valid_native_rejections": [
+    {
+      "calculator": "pressao-arterial-media-pam",
+      "input": {
+        "systolicBpMmHg": 1,
+        "diastolicBpMmHg": 1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe pressão sistólica maior que diastólica, em mmHg."
+    },
+    {
+      "calculator": "pressao-arterial-media-pam",
+      "input": {
+        "systolicBpMmHg": 50,
+        "diastolicBpMmHg": 50
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe pressão sistólica maior que diastólica, em mmHg."
+    },
+    {
+      "calculator": "pressao-arterial-media-pam",
+      "input": {
+        "systolicBpMmHg": 100,
+        "diastolicBpMmHg": 100
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe pressão sistólica maior que diastólica, em mmHg."
+    },
+    {
+      "calculator": "pressao-arterial-media-pam",
+      "input": {
+        "systolicBpMmHg": 5,
+        "diastolicBpMmHg": 5
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe pressão sistólica maior que diastólica, em mmHg."
+    },
+    {
+      "calculator": "san-francisco-sincope",
+      "input": {
+        "alteredMentalStatus": true,
+        "alcoholOrDrugRelatedLossOfConsciousness": true,
+        "definiteSeizure": true,
+        "headTraumaRelatedLossOfConsciousness": true,
+        "chfHistory": true,
+        "hematocritPercent": 5,
+        "abnormalEcg": true,
+        "shortnessOfBreath": true,
+        "systolicBp": 40
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "SFSR não aplicável: alteração do estado mental; perda de consciência relacionada a álcool ou drogas; crise convulsiva definida; perda de consciência relacionada a trauma craniano. Não interprete a ausência de critérios CHESS como baixo risco."
+    },
+    {
+      "calculator": "san-francisco-sincope",
+      "input": {
+        "alteredMentalStatus": true,
+        "alcoholOrDrugRelatedLossOfConsciousness": true,
+        "definiteSeizure": true,
+        "headTraumaRelatedLossOfConsciousness": true,
+        "chfHistory": true,
+        "hematocritPercent": 70,
+        "abnormalEcg": true,
+        "shortnessOfBreath": true,
+        "systolicBp": 100
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "SFSR não aplicável: alteração do estado mental; perda de consciência relacionada a álcool ou drogas; crise convulsiva definida; perda de consciência relacionada a trauma craniano. Não interprete a ausência de critérios CHESS como baixo risco."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": false,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: paciente menor de 18 anos."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": false,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: neutropenia presente."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias; colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": false,
+        "isCandidaColonizationAssessed": true,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: permanência em UTI inferior a 7 dias."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": false,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": false,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": false,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "candida-escore",
+      "input": {
+        "isAdult": true,
+        "isNonNeutropenic": true,
+        "hasAtLeastSevenDaysInIcu": true,
+        "isCandidaColonizationAssessed": false,
+        "hasSevereSepsis": true,
+        "hasSurgery": true,
+        "hasMultifocalCandidaColonization": true,
+        "hasTotalParenteralNutrition": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Candida score não aplicável: colonização por Candida não avaliada."
+    },
+    {
+      "calculator": "estratificacao-de-morte-subita-na-cardiomiopatia-hipertrofica-hcm-risk",
+      "input": {
+        "ageYears": 16,
+        "maxWallThicknessMm": 10,
+        "leftAtrialDiameterMm": 28,
+        "maxLvotGradientMmHg": 1,
+        "hasFamilyHistoryScd": true,
+        "hasNsvt": true,
+        "hasUnexplainedSyncope": true,
+        "hasPriorCardiacArrestVfOrSustainedVt": true,
+        "hasLvefBelow50Percent": true,
+        "hasLvApicalAneurysm": true,
+        "hasExtensiveLge": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "HCM Risk-SCD não se aplica à prevenção secundária após parada cardíaca, FV ou TV sustentada; encaminhe para avaliação especializada de CDI."
+    },
+    {
+      "calculator": "estratificacao-de-morte-subita-na-cardiomiopatia-hipertrofica-hcm-risk",
+      "input": {
+        "ageYears": 80,
+        "maxWallThicknessMm": 35,
+        "leftAtrialDiameterMm": 67,
+        "maxLvotGradientMmHg": 100,
+        "hasFamilyHistoryScd": true,
+        "hasNsvt": true,
+        "hasUnexplainedSyncope": true,
+        "hasPriorCardiacArrestVfOrSustainedVt": true,
+        "hasLvefBelow50Percent": true,
+        "hasLvApicalAneurysm": true,
+        "hasExtensiveLge": true
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "HCM Risk-SCD não se aplica à prevenção secundária após parada cardíaca, FV ou TV sustentada; encaminhe para avaliação especializada de CDI."
+    },
+    {
+      "calculator": "risco-de-arritmia-ventricular",
+      "input": {
+        "ageYears": 18,
+        "isInCardiacCareUnit": false,
+        "qtcIsAdmissionBazett": false,
+        "hasFullyPacedVentricularRhythm": false,
+        "sex": "male",
+        "isTakingLoopDiuretic": false,
+        "potassiumMeqL": 1,
+        "qtcMs": 250,
+        "hasAcuteMyocardialInfarction": false,
+        "hasSepsis": false,
+        "hasHeartFailure": false,
+        "qtcProlongingDrugCount": "none"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "O Tisdale original foi derivado e validado em unidades de cuidados cardíacos; não extrapole automaticamente para outro cenário."
+    },
+    {
+      "calculator": "risco-de-arritmia-ventricular",
+      "input": {
+        "ageYears": 18,
+        "isInCardiacCareUnit": true,
+        "qtcIsAdmissionBazett": true,
+        "hasFullyPacedVentricularRhythm": true,
+        "sex": "female",
+        "isTakingLoopDiuretic": true,
+        "potassiumMeqL": 1,
+        "qtcMs": 250,
+        "hasAcuteMyocardialInfarction": true,
+        "hasSepsis": true,
+        "hasHeartFailure": true,
+        "qtcProlongingDrugCount": "one"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Ritmo ventricular totalmente estimulado exige avaliação específica do QT/JT e não é aceito neste fluxo."
+    },
+    {
+      "calculator": "risco-de-arritmia-ventricular",
+      "input": {
+        "ageYears": 50,
+        "isInCardiacCareUnit": false,
+        "qtcIsAdmissionBazett": false,
+        "hasFullyPacedVentricularRhythm": false,
+        "sex": "female",
+        "isTakingLoopDiuretic": false,
+        "potassiumMeqL": 8,
+        "qtcMs": 250,
+        "hasAcuteMyocardialInfarction": false,
+        "hasSepsis": false,
+        "hasHeartFailure": false,
+        "qtcProlongingDrugCount": "two-or-more"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "O Tisdale original foi derivado e validado em unidades de cuidados cardíacos; não extrapole automaticamente para outro cenário."
+    },
+    {
+      "calculator": "risco-de-arritmia-ventricular",
+      "input": {
+        "ageYears": 100,
+        "isInCardiacCareUnit": true,
+        "qtcIsAdmissionBazett": true,
+        "hasFullyPacedVentricularRhythm": true,
+        "sex": "female",
+        "isTakingLoopDiuretic": true,
+        "potassiumMeqL": 8,
+        "qtcMs": 250,
+        "hasAcuteMyocardialInfarction": true,
+        "hasSepsis": true,
+        "hasHeartFailure": true,
+        "qtcProlongingDrugCount": "two-or-more"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Ritmo ventricular totalmente estimulado exige avaliação específica do QT/JT e não é aceito neste fluxo."
+    },
+    {
+      "calculator": "risco-de-arritmia-ventricular",
+      "input": {
+        "ageYears": 18,
+        "isInCardiacCareUnit": false,
+        "qtcIsAdmissionBazett": false,
+        "hasFullyPacedVentricularRhythm": false,
+        "sex": "female",
+        "isTakingLoopDiuretic": false,
+        "potassiumMeqL": 5,
+        "qtcMs": 250,
+        "hasAcuteMyocardialInfarction": false,
+        "hasSepsis": false,
+        "hasHeartFailure": false,
+        "qtcProlongingDrugCount": "two-or-more"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "O Tisdale original foi derivado e validado em unidades de cuidados cardíacos; não extrapole automaticamente para outro cenário."
+    },
+    {
+      "calculator": "atividade-da-doenca-de-crohn-cdai",
+      "input": {
+        "isAdult": false,
+        "liquidStoolsSevenDays": 0,
+        "abdominalPainSevenDaySum": 0,
+        "wellbeingSevenDaySum": 0,
+        "complicationsCount": 0,
+        "hasAntidiarrhealUse": false,
+        "abdominalMass": "none",
+        "sex": "male",
+        "hematocritPercent": 1,
+        "currentWeightKg": 1,
+        "standardWeightKg": 1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "CDAI não aplicável a menores de 18 anos nesta implementação adulta."
+    },
+    {
+      "calculator": "atividade-da-doenca-de-crohn-cdai",
+      "input": {
+        "isAdult": false,
+        "liquidStoolsSevenDays": 50,
+        "abdominalPainSevenDaySum": 21,
+        "wellbeingSevenDaySum": 28,
+        "complicationsCount": 6,
+        "hasAntidiarrhealUse": false,
+        "abdominalMass": "definite",
+        "sex": "female",
+        "hematocritPercent": 50,
+        "currentWeightKg": 50,
+        "standardWeightKg": 50
+      },
+      "code": "INVALID_INPUT",
+      "reason": "CDAI não aplicável a menores de 18 anos nesta implementação adulta."
+    },
+    {
+      "calculator": "atividade-da-doenca-de-crohn-cdai",
+      "input": {
+        "isAdult": false,
+        "liquidStoolsSevenDays": 5,
+        "abdominalPainSevenDaySum": 5,
+        "wellbeingSevenDaySum": 5,
+        "complicationsCount": 5,
+        "hasAntidiarrhealUse": false,
+        "abdominalMass": "definite",
+        "sex": "female",
+        "hematocritPercent": 5,
+        "currentWeightKg": 5,
+        "standardWeightKg": 5
+      },
+      "code": "INVALID_INPUT",
+      "reason": "CDAI não aplicável a menores de 18 anos nesta implementação adulta."
+    },
+    {
+      "calculator": "relacao-pao2-fio2-ards",
+      "input": {
+        "isAdult": false,
+        "pao2MmHg": 1,
+        "fio2": 0.21,
+        "isIntubatedWithPeepAtLeast5": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta classificação não se aplica à população pediátrica."
+    },
+    {
+      "calculator": "relacao-pao2-fio2-ards",
+      "input": {
+        "isAdult": false,
+        "pao2MmHg": 50,
+        "fio2": 50,
+        "isIntubatedWithPeepAtLeast5": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta classificação não se aplica à população pediátrica."
+    },
+    {
+      "calculator": "relacao-pao2-fio2-ards",
+      "input": {
+        "isAdult": false,
+        "pao2MmHg": 5,
+        "fio2": 21,
+        "isIntubatedWithPeepAtLeast5": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta classificação não se aplica à população pediátrica."
+    },
+    {
+      "calculator": "rox-index",
+      "input": {
+        "context": "other",
+        "spo2Percent": 50,
+        "fio2Percent": 21,
+        "respiratoryRate": 1,
+        "timeHours": "6"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta versão do ROX se limita ao contexto adulto de pneumonia em CNAF. Não há classificação para outros contextos."
+    },
+    {
+      "calculator": "rox-index",
+      "input": {
+        "context": "other",
+        "spo2Percent": 50,
+        "fio2Percent": 50,
+        "respiratoryRate": 50,
+        "timeHours": "12"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta versão do ROX se limita ao contexto adulto de pneumonia em CNAF. Não há classificação para outros contextos."
+    },
+    {
+      "calculator": "rox-index",
+      "input": {
+        "context": "other",
+        "spo2Percent": 100,
+        "fio2Percent": 100,
+        "respiratoryRate": 100,
+        "timeHours": "12"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta versão do ROX se limita ao contexto adulto de pneumonia em CNAF. Não há classificação para outros contextos."
+    },
+    {
+      "calculator": "rox-index",
+      "input": {
+        "context": "other",
+        "spo2Percent": 50,
+        "fio2Percent": 21,
+        "respiratoryRate": 5,
+        "timeHours": "12"
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta versão do ROX se limita ao contexto adulto de pneumonia em CNAF. Não há classificação para outros contextos."
+    },
+    {
+      "calculator": "spo2-fio2-e-equivalencia-com-a-relacao-pao2-fio2",
+      "input": {
+        "isAdult": false,
+        "spo2Percent": 50,
+        "fio2": 0.21,
+        "isIntubatedWithPeepAtLeast5": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta classificação não se aplica à população pediátrica."
+    },
+    {
+      "calculator": "spo2-fio2-e-equivalencia-com-a-relacao-pao2-fio2",
+      "input": {
+        "isAdult": false,
+        "spo2Percent": 50,
+        "fio2": 50,
+        "isIntubatedWithPeepAtLeast5": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta classificação não se aplica à população pediátrica."
+    },
+    {
+      "calculator": "spo2-fio2-e-equivalencia-com-a-relacao-pao2-fio2",
+      "input": {
+        "isAdult": false,
+        "spo2Percent": 50,
+        "fio2": 21,
+        "isIntubatedWithPeepAtLeast5": false
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Esta classificação não se aplica à população pediátrica."
+    },
+    {
+      "calculator": "interpretador-de-gasometria-arterial",
+      "input": {
+        "isAdult": false,
+        "isPregnant": false,
+        "ph": 6.8,
+        "paco2MmHg": 10,
+        "bicarbonateMeqL": 2
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Este interpretador usa faixas e regras de compensação de adultos."
+    },
+    {
+      "calculator": "interpretador-de-gasometria-arterial",
+      "input": {
+        "isAdult": true,
+        "isPregnant": true,
+        "ph": 6.8,
+        "paco2MmHg": 10,
+        "bicarbonateMeqL": 2,
+        "sodiumMeqL": 100,
+        "chlorideMeqL": 60,
+        "albuminGdl": 1
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "A gestação altera os valores ácido-base esperados; este interpretador não implementa essa fisiologia."
+    },
+    {
+      "calculator": "interpretador-de-gasometria-arterial",
+      "input": {
+        "isAdult": false,
+        "isPregnant": false,
+        "ph": 7.8,
+        "paco2MmHg": 50,
+        "bicarbonateMeqL": 50
+      },
+      "code": "INVALID_INPUT",
+      "reason": "pH, PaCO2 e HCO3 não são internamente consistentes. Confirme que os três valores vêm da mesma amostra arterial."
+    },
+    {
+      "calculator": "interpretador-de-gasometria-arterial",
+      "input": {
+        "isAdult": true,
+        "isPregnant": true,
+        "ph": 7.8,
+        "paco2MmHg": 100,
+        "bicarbonateMeqL": 60
+      },
+      "code": "INVALID_INPUT",
+      "reason": "pH, PaCO2 e HCO3 não são internamente consistentes. Confirme que os três valores vêm da mesma amostra arterial."
+    },
+    {
+      "calculator": "interpretador-de-gasometria-arterial",
+      "input": {
+        "isAdult": false,
+        "isPregnant": false,
+        "ph": 6.8,
+        "paco2MmHg": 10,
+        "bicarbonateMeqL": 5
+      },
+      "code": "INVALID_INPUT",
+      "reason": "pH, PaCO2 e HCO3 não são internamente consistentes. Confirme que os três valores vêm da mesma amostra arterial."
+    },
+    {
+      "calculator": "reposicao-de-bicarbonato",
+      "input": {
+        "isAdult": false,
+        "clinicalContext": "acute-bicarbonate-loss",
+        "weightKg": 20,
+        "bloodPh": 6.5,
+        "paco2MmHg": 5,
+        "currentBicarbonateMeqL": 1
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Método restrito a adultos. Protocolos pediátricos usam coeficientes e alvos diferentes."
+    },
+    {
+      "calculator": "reposicao-de-bicarbonato",
+      "input": {
+        "isAdult": true,
+        "clinicalContext": "other-severe-acute-acidemia",
+        "weightKg": 20,
+        "bloodPh": 6.5,
+        "paco2MmHg": 5,
+        "currentBicarbonateMeqL": 1
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "pH, PaCO₂ e HCO₃⁻ são incompatíveis entre si. Confirme que os três valores pertencem à mesma gasometria."
+    },
+    {
+      "calculator": "reposicao-de-bicarbonato",
+      "input": {
+        "isAdult": false,
+        "clinicalContext": "aki-or-shock",
+        "weightKg": 50,
+        "bloodPh": 7.8,
+        "paco2MmHg": 50,
+        "currentBicarbonateMeqL": 40
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Método restrito a adultos. Protocolos pediátricos usam coeficientes e alvos diferentes."
+    },
+    {
+      "calculator": "reposicao-de-bicarbonato",
+      "input": {
+        "isAdult": true,
+        "clinicalContext": "diabetic-ketoacidosis",
+        "weightKg": 100,
+        "bloodPh": 7.8,
+        "paco2MmHg": 100,
+        "currentBicarbonateMeqL": 40
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Na cetoacidose diabética, use protocolo específico. A SBD considera bicarbonato apenas em acidemia extrema e não usa esta fórmula de déficit."
+    },
+    {
+      "calculator": "reposicao-de-bicarbonato",
+      "input": {
+        "isAdult": false,
+        "clinicalContext": "isolated-hyperkalemia",
+        "weightKg": 20,
+        "bloodPh": 6.5,
+        "paco2MmHg": 5,
+        "currentBicarbonateMeqL": 5
+      },
+      "code": "NOT_APPLICABLE",
+      "reason": "Método restrito a adultos. Protocolos pediátricos usam coeficientes e alvos diferentes."
+    },
+    {
+      "calculator": "cpis-pneumonia-hospitalar",
+      "input": {
+        "isAdult": false,
+        "isMechanicallyVentilated": false,
+        "hasSuspectedVapAfter48Hours": false,
+        "temperature": "normal",
+        "leukocytes": "normal",
+        "trachealSecretions": "rare",
+        "radiograph": "no-infiltrate",
+        "culture": "none-or-mild",
+        "oxygenation": "pf-over-240-or-ards"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta implementação do CPIS é restrita a pacientes adultos."
+    },
+    {
+      "calculator": "cpis-pneumonia-hospitalar",
+      "input": {
+        "isAdult": false,
+        "isMechanicallyVentilated": false,
+        "hasSuspectedVapAfter48Hours": false,
+        "temperature": "extreme",
+        "leukocytes": "abnormal-with-bands",
+        "trachealSecretions": "abundant-purulent",
+        "radiograph": "localized",
+        "culture": "gram-consistent",
+        "oxygenation": "pf-240-or-less-no-ards"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta implementação do CPIS é restrita a pacientes adultos."
+    },
+    {
+      "calculator": "fetal-biometry",
+      "input": {
+        "gaWeeks": 10,
+        "gaDays": 0,
+        "measurements": {}
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe ao menos uma medida biométrica."
+    },
+    {
+      "calculator": "fetal-biometry",
+      "input": {
+        "gaWeeks": 10,
+        "gaDays": 1,
+        "measurements": {
+          "bpd": "sample",
+          "hc_hadlock": "sample",
+          "ac_hadlock": "sample",
+          "femur_hadlock": "sample",
+          "efw_hadlock": "sample"
+        }
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Valor inválido para Circunferência Abdominal (Hadlock)."
+    },
+    {
+      "calculator": "fetal-biometry",
+      "input": {
+        "gaWeeks": 42,
+        "gaDays": 6,
+        "measurements": {}
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe ao menos uma medida biométrica."
+    },
+    {
+      "calculator": "fetal-biometry",
+      "input": {
+        "gaWeeks": 10,
+        "gaDays": 5,
+        "measurements": {}
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe ao menos uma medida biométrica."
+    },
+    {
+      "calculator": "neonatal-bilirubin",
+      "input": {
+        "ga": 45,
+        "ageHours": 50,
+        "bilirubinTotal": 50,
+        "measureType": "btc",
+        "isUnderPhototherapy": false,
+        "protocol": "sbp",
+        "risk": {
+          "confirmedAbsent": false,
+          "factors": {
+            "isoimmune": false,
+            "lethargy": false,
+            "albumin": false
+          }
+        }
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Confirme os fatores agravantes ou sua ausência."
+    },
+    {
+      "calculator": "neonatal-bilirubin",
+      "input": {
+        "ga": 45,
+        "ageHours": 72,
+        "bilirubinTotal": 60,
+        "measureType": "bst",
+        "isUnderPhototherapy": true,
+        "birthWeightGrams": 100,
+        "cohortConfirmed": true,
+        "protocol": "bhutani",
+        "risk": "risk"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Entrada inválida para avaliação de bilirrubina neonatal. A coorte incluía ≥36 semanas e peso ≥2.000 g ou ≥35 semanas e peso ≥2.500 g. Informe o peso ao nascer em gramas."
+    },
+    {
+      "calculator": "neonatal-bilirubin",
+      "input": {
+        "operation": "chart",
+        "ga": 35,
+        "protocol": "aap",
+        "risk": {
+          "confirmedAbsent": false,
+          "factors": {
+            "isoimmune": false,
+            "sepsis": false,
+            "albumin": false,
+            "instability": false
+          }
+        }
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Confirme os fatores de risco de neurotoxicidade ou sua ausência."
+    },
+    {
+      "calculator": "sofa",
+      "input": {
+        "mode": "qsofa",
+        "alteredMentalStatus": true,
+        "respiratoryRateGte22": true,
+        "systolicBloodPressureLte100": true,
+        "glasgow": 3,
+        "respiratoryRate": 4,
+        "systolicBloodPressure": 30
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Entrada inválida para SOFA/qSOFA."
+    },
+    {
+      "calculator": "clearance-de-creatinina-ckd-epi",
+      "input": {
+        "ageYears": 18,
+        "serumCreatinineMgDl": 1,
+        "sex": "male",
+        "isPregnant": true,
+        "hasUnstableCreatinine": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não use CKD-EPI na gestação: avalie a função renal por creatinina sérica e seguimento obstétrico-nefrólogico."
+    },
+    {
+      "calculator": "clearance-de-creatinina-ckd-epi",
+      "input": {
+        "ageYears": 100,
+        "serumCreatinineMgDl": 20,
+        "sex": "male",
+        "isPregnant": true,
+        "hasUnstableCreatinine": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não use CKD-EPI na gestação: avalie a função renal por creatinina sérica e seguimento obstétrico-nefrólogico."
+    },
+    {
+      "calculator": "gravidade-da-cetoacidose-diabetica",
+      "input": {
+        "isAdult": false,
+        "hasKnownDiabetes": false,
+        "betaHydroxybutyrateMmolL": 0,
+        "venousPh": 6.5,
+        "bicarbonateMmolL": 0,
+        "mentalStatus": "alert"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta tabela de gravidade segue o consenso adulto de 2024 e não deve ser aplicada à cetoacidose diabética pediátrica."
+    },
+    {
+      "calculator": "gravidade-da-cetoacidose-diabetica",
+      "input": {
+        "isAdult": true,
+        "hasKnownDiabetes": true,
+        "betaHydroxybutyrateMmolL": 1,
+        "venousPh": 6.5,
+        "bicarbonateMmolL": 1,
+        "mentalStatus": "drowsy",
+        "glucoseMgDl": 1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não classificar gravidade: critério(s) diagnóstico(s) ausente(s): K (beta-hidroxibutirato >=3 mmol/L)."
+    },
+    {
+      "calculator": "gravidade-da-cetoacidose-diabetica",
+      "input": {
+        "isAdult": false,
+        "hasKnownDiabetes": false,
+        "betaHydroxybutyrateMmolL": 20,
+        "venousPh": 7.8,
+        "bicarbonateMmolL": 40,
+        "mentalStatus": "stupor-coma"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta tabela de gravidade segue o consenso adulto de 2024 e não deve ser aplicada à cetoacidose diabética pediátrica."
+    },
+    {
+      "calculator": "gravidade-da-cetoacidose-diabetica",
+      "input": {
+        "isAdult": true,
+        "hasKnownDiabetes": true,
+        "betaHydroxybutyrateMmolL": 20,
+        "venousPh": 7.8,
+        "bicarbonateMmolL": 40,
+        "mentalStatus": "stupor-coma"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não classificar gravidade: critério(s) diagnóstico(s) ausente(s): A (pH venoso <7,30 e/ou bicarbonato <18 mmol/L)."
+    },
+    {
+      "calculator": "gravidade-da-cetoacidose-diabetica",
+      "input": {
+        "isAdult": false,
+        "hasKnownDiabetes": false,
+        "betaHydroxybutyrateMmolL": 5,
+        "venousPh": 6.5,
+        "bicarbonateMmolL": 5,
+        "mentalStatus": "stupor-coma"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta tabela de gravidade segue o consenso adulto de 2024 e não deve ser aplicada à cetoacidose diabética pediátrica."
+    },
+    {
+      "calculator": "clearance-de-creatinina-mdrd",
+      "input": {
+        "ageYears": 18,
+        "serumCreatinineMgDl": 0.1,
+        "sex": "female",
+        "isPregnant": false,
+        "hasUnstableCreatinine": false,
+        "isHistoricalReportComparison": false
+      },
+      "code": "INVALID_INPUT",
+      "reason": "A MDRD permanece disponível somente para comparação de relatório histórico; use CKD-EPI para avaliação atual."
+    },
+    {
+      "calculator": "clearance-de-creatinina-mdrd",
+      "input": {
+        "ageYears": 18,
+        "serumCreatinineMgDl": 1,
+        "sex": "male",
+        "isPregnant": true,
+        "hasUnstableCreatinine": true,
+        "isHistoricalReportComparison": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não use MDRD na gestação: avalie a função renal por creatinina sérica e seguimento obstétrico-nefrólogico."
+    },
+    {
+      "calculator": "clearance-de-creatinina-mdrd",
+      "input": {
+        "ageYears": 50,
+        "serumCreatinineMgDl": 20,
+        "sex": "male",
+        "isPregnant": false,
+        "hasUnstableCreatinine": false,
+        "isHistoricalReportComparison": false
+      },
+      "code": "INVALID_INPUT",
+      "reason": "A MDRD permanece disponível somente para comparação de relatório histórico; use CKD-EPI para avaliação atual."
+    },
+    {
+      "calculator": "clearance-de-creatinina-mdrd",
+      "input": {
+        "ageYears": 100,
+        "serumCreatinineMgDl": 20,
+        "sex": "male",
+        "isPregnant": true,
+        "hasUnstableCreatinine": true,
+        "isHistoricalReportComparison": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não use MDRD na gestação: avalie a função renal por creatinina sérica e seguimento obstétrico-nefrólogico."
+    },
+    {
+      "calculator": "clearance-de-creatinina-mdrd",
+      "input": {
+        "ageYears": 18,
+        "serumCreatinineMgDl": 5,
+        "sex": "male",
+        "isPregnant": false,
+        "hasUnstableCreatinine": false,
+        "isHistoricalReportComparison": false
+      },
+      "code": "INVALID_INPUT",
+      "reason": "A MDRD permanece disponível somente para comparação de relatório histórico; use CKD-EPI para avaliação atual."
+    },
+    {
+      "calculator": "nacional-para-alerta-precoce-2-news-2",
+      "input": {
+        "ageYears": 0,
+        "isPregnant": false,
+        "hasSpinalCordInjury": false,
+        "respiratoryRate": 0,
+        "oxygenSaturationPercent": 0,
+        "spo2Scale": "scale-1",
+        "supplementalOxygen": false,
+        "temperatureC": 0,
+        "systolicBp": 0,
+        "heartRate": 0,
+        "consciousness": "alert"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "NEWS2 não se aplica a menores de 16 anos; use um sistema pediátrico apropriado."
+    },
+    {
+      "calculator": "nacional-para-alerta-precoce-2-news-2",
+      "input": {
+        "ageYears": 1,
+        "isPregnant": true,
+        "hasSpinalCordInjury": true,
+        "respiratoryRate": 1,
+        "oxygenSaturationPercent": 1,
+        "spo2Scale": "scale-2",
+        "supplementalOxygen": true,
+        "temperatureC": 1,
+        "systolicBp": 1,
+        "heartRate": 1,
+        "consciousness": "new-confusion",
+        "hasBloodGasConfirmedHypercapnicRespiratoryFailure": true,
+        "hasDocumentedScale2Decision": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "NEWS2 não se aplica a menores de 16 anos; use um sistema pediátrico apropriado."
+    },
+    {
+      "calculator": "pressao-arterial-na-pediatria-1-a-13-anos",
+      "input": {
+        "systolicMmHg": 40,
+        "diastolicMmHg": 20,
+        "ageYears": 1,
+        "systolicP90MmHg": 40,
+        "systolicP95MmHg": 40,
+        "diastolicP90MmHg": 20,
+        "diastolicP95MmHg": 20
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Os limiares P95 devem ser maiores que P90 para PAS e PAD."
+    },
+    {
+      "calculator": "renal-drug-dosing",
+      "input": {
+        "ageYears": 18,
+        "sex": "female",
+        "heightCm": 120,
+        "weightKg": 25,
+        "serumCreatinineMgDl": 1,
+        "isPregnant": true,
+        "hasUnstableCreatinine": true,
+        "isReceivingKidneyReplacementTherapy": true,
+        "indexedEgfr": 1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não use eTFG ou Cockcroft–Gault para dose renal na gestação; siga farmacologia obstétrica e protocolo específico."
+    },
+    {
+      "calculator": "renal-drug-dosing",
+      "input": {
+        "ageYears": 100,
+        "sex": "female",
+        "heightCm": 120,
+        "weightKg": 100,
+        "serumCreatinineMgDl": 30,
+        "isPregnant": true,
+        "hasUnstableCreatinine": true,
+        "isReceivingKidneyReplacementTherapy": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Não use eTFG ou Cockcroft–Gault para dose renal na gestação; siga farmacologia obstétrica e protocolo específico."
+    },
+    {
+      "calculator": "ajuste-posologico-da-vancomicina",
+      "input": {
+        "ageYears": 18,
+        "currentDailyDoseMg": 1,
+        "currentAuc24": 100,
+        "targetAuc24": 400,
+        "infectionScope": "serious-mrsa",
+        "acceptsMicOneMgLAssumption": false,
+        "hasReliableCurrentAuc": false,
+        "hasStablePharmacokinetics": false,
+        "isPregnant": false,
+        "isReceivingKidneyReplacementTherapy": false
+      },
+      "code": "INVALID_INPUT",
+      "reason": "O alvo 400-600 deste modo pressupõe MIC de 1 mg/L; use o protocolo de microbiologia/infectologia quando isso não se aplica."
+    },
+    {
+      "calculator": "ajuste-posologico-da-vancomicina",
+      "input": {
+        "ageYears": 18,
+        "currentDailyDoseMg": 1,
+        "currentAuc24": 100,
+        "targetAuc24": 400,
+        "infectionScope": "other-mrsa-local-protocol",
+        "acceptsMicOneMgLAssumption": true,
+        "hasReliableCurrentAuc": true,
+        "hasStablePharmacokinetics": true,
+        "isPregnant": true,
+        "isReceivingKidneyReplacementTherapy": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Gestação está fora do escopo desta projeção; use protocolo obstétrico e farmácia clínica."
+    },
+    {
+      "calculator": "ajuste-posologico-da-vancomicina",
+      "input": {
+        "ageYears": 50,
+        "currentDailyDoseMg": 50,
+        "currentAuc24": 100,
+        "targetAuc24": 400,
+        "infectionScope": "other-mrsa-local-protocol",
+        "acceptsMicOneMgLAssumption": false,
+        "hasReliableCurrentAuc": false,
+        "hasStablePharmacokinetics": false,
+        "isPregnant": false,
+        "isReceivingKidneyReplacementTherapy": false
+      },
+      "code": "INVALID_INPUT",
+      "reason": "O alvo 400-600 deste modo pressupõe MIC de 1 mg/L; use o protocolo de microbiologia/infectologia quando isso não se aplica."
+    },
+    {
+      "calculator": "ajuste-posologico-da-vancomicina",
+      "input": {
+        "ageYears": 100,
+        "currentDailyDoseMg": 100,
+        "currentAuc24": 100,
+        "targetAuc24": 400,
+        "infectionScope": "other-mrsa-local-protocol",
+        "acceptsMicOneMgLAssumption": true,
+        "hasReliableCurrentAuc": true,
+        "hasStablePharmacokinetics": true,
+        "isPregnant": true,
+        "isReceivingKidneyReplacementTherapy": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Gestação está fora do escopo desta projeção; use protocolo obstétrico e farmácia clínica."
+    },
+    {
+      "calculator": "ajuste-posologico-da-vancomicina",
+      "input": {
+        "ageYears": 18,
+        "currentDailyDoseMg": 5,
+        "currentAuc24": 100,
+        "targetAuc24": 400,
+        "infectionScope": "other-mrsa-local-protocol",
+        "acceptsMicOneMgLAssumption": false,
+        "hasReliableCurrentAuc": false,
+        "hasStablePharmacokinetics": false,
+        "isPregnant": false,
+        "isReceivingKidneyReplacementTherapy": false
+      },
+      "code": "INVALID_INPUT",
+      "reason": "O alvo 400-600 deste modo pressupõe MIC de 1 mg/L; use o protocolo de microbiologia/infectologia quando isso não se aplica."
+    },
+    {
+      "calculator": "bmi-universal",
+      "input": {
+        "operation": "chart",
+        "sex": "F",
+        "population": "preterm",
+        "ageMonths": 5,
+        "chartType": "length",
+        "displayMode": "zscore"
+      },
+      "code": "INVALID_INPUT",
+      "reason": "As curvas de prematuridade aguardam reconciliação dos dados de Fenton 2013 autorizados para distribuição. Para peso, comprimento e perímetro cefálico, consulte a ferramenta oficial INTERGROWTH-21st com a idade pós-menstrual em semanas e dias."
+    },
+    {
+      "calculator": "relacao-proteina-creatinina-urinaria-amostra-isolada",
+      "input": {
+        "isAdult": false,
+        "isPregnant": false,
+        "urineProteinMgDl": 0,
+        "urineCreatinineMgDl": 0.1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta interpretação usa faixas de adultos. Crianças exigem limites ajustados à idade e ao contexto renal."
+    },
+    {
+      "calculator": "relacao-proteina-creatinina-urinaria-amostra-isolada",
+      "input": {
+        "isAdult": true,
+        "isPregnant": true,
+        "urineProteinMgDl": 1,
+        "urineCreatinineMgDl": 1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Na gestação, use o protocolo obstétrico: a FEBRASGO considera relação P/C >=0,3 no contexto diagnóstico de pré-eclâmpsia. Esta classificação renal geral não se aplica."
+    },
+    {
+      "calculator": "relacao-proteina-creatinina-urinaria-amostra-isolada",
+      "input": {
+        "isAdult": false,
+        "isPregnant": false,
+        "urineProteinMgDl": 50,
+        "urineCreatinineMgDl": 50
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta interpretação usa faixas de adultos. Crianças exigem limites ajustados à idade e ao contexto renal."
+    },
+    {
+      "calculator": "relacao-proteina-creatinina-urinaria-amostra-isolada",
+      "input": {
+        "isAdult": true,
+        "isPregnant": true,
+        "urineProteinMgDl": 100,
+        "urineCreatinineMgDl": 100
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Na gestação, use o protocolo obstétrico: a FEBRASGO considera relação P/C >=0,3 no contexto diagnóstico de pré-eclâmpsia. Esta classificação renal geral não se aplica."
+    },
+    {
+      "calculator": "relacao-proteina-creatinina-urinaria-amostra-isolada",
+      "input": {
+        "isAdult": false,
+        "isPregnant": false,
+        "urineProteinMgDl": 5,
+        "urineCreatinineMgDl": 5
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Esta interpretação usa faixas de adultos. Crianças exigem limites ajustados à idade e ao contexto renal."
+    },
+    {
+      "calculator": "fib-4",
+      "input": {
+        "clinicalContext": "masld-other",
+        "ageYears": 18,
+        "hasAcuteIllness": true,
+        "astUL": 1,
+        "altUL": 1,
+        "platelets10e9L": 1
+      },
+      "code": "INAPPLICABLE",
+      "reason": "FIB-4 não aplicável durante doença aguda; aguarde estabilidade clínica ou use avaliação alternativa."
+    },
+    {
+      "calculator": "fib-4",
+      "input": {
+        "clinicalContext": "chronic-hepatitis-c",
+        "ageYears": 100,
+        "hasAcuteIllness": true,
+        "astUL": 100,
+        "altUL": 100,
+        "platelets10e9L": 100
+      },
+      "code": "INAPPLICABLE",
+      "reason": "FIB-4 não aplicável durante doença aguda; aguarde estabilidade clínica ou use avaliação alternativa."
+    },
+    {
+      "calculator": "fibrose-da-doenca-hepatica-gordurosa-nao-alcoolica",
+      "input": {
+        "hasCompatibleMasldContext": false,
+        "ageYears": 18,
+        "bmiKgM2": 10,
+        "glycemicStatus": "normal",
+        "astUL": 1,
+        "altUL": 1,
+        "platelets10e9L": 1,
+        "albuminGdl": 0.1
+      },
+      "code": "INAPPLICABLE",
+      "reason": "NFS não aplicável sem diagnóstico ou contexto clínico compatível com MASLD/DHEM (ou NAFLD histórica)."
+    },
+    {
+      "calculator": "fibrose-da-doenca-hepatica-gordurosa-nao-alcoolica",
+      "input": {
+        "hasCompatibleMasldContext": false,
+        "ageYears": 50,
+        "bmiKgM2": 50,
+        "glycemicStatus": "type2-diabetes",
+        "astUL": 50,
+        "altUL": 50,
+        "platelets10e9L": 50,
+        "albuminGdl": 8
+      },
+      "code": "INAPPLICABLE",
+      "reason": "NFS não aplicável sem diagnóstico ou contexto clínico compatível com MASLD/DHEM (ou NAFLD histórica)."
+    },
+    {
+      "calculator": "fibrose-da-doenca-hepatica-gordurosa-nao-alcoolica",
+      "input": {
+        "hasCompatibleMasldContext": false,
+        "ageYears": 18,
+        "bmiKgM2": 10,
+        "glycemicStatus": "type2-diabetes",
+        "astUL": 5,
+        "altUL": 5,
+        "platelets10e9L": 5,
+        "albuminGdl": 5
+      },
+      "code": "INAPPLICABLE",
+      "reason": "NFS não aplicável sem diagnóstico ou contexto clínico compatível com MASLD/DHEM (ou NAFLD histórica)."
+    },
+    {
+      "calculator": "parkland-queimadura",
+      "input": {
+        "protocol": "brazil-ms-4",
+        "ageYears": 18,
+        "hasRenalOrHeartFailure": false,
+        "weightKg": 1,
+        "tbsaPercent": 1,
+        "hoursSinceBurn": 0,
+        "fluidAlreadyGivenMl": 0
+      },
+      "code": "INVALID_INPUT",
+      "reason": "O fluxo brasileiro de 4 mL/kg/%SCQ foi limitado a grandes queimaduras com mais de 20% SCQ."
+    },
+    {
+      "calculator": "parkland-queimadura",
+      "input": {
+        "protocol": "aba-2024-2",
+        "ageYears": 18,
+        "hasRenalOrHeartFailure": true,
+        "weightKg": 1,
+        "tbsaPercent": 1,
+        "hoursSinceBurn": 1,
+        "fluidAlreadyGivenMl": 1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "A recomendação ABA 2024 de 2 mL/kg/%SCQ aplica-se a adultos com queimadura >=20% SCQ."
+    },
+    {
+      "calculator": "parkland-queimadura",
+      "input": {
+        "protocol": "aba-2024-2",
+        "ageYears": 18,
+        "hasRenalOrHeartFailure": false,
+        "weightKg": 5,
+        "tbsaPercent": 5,
+        "hoursSinceBurn": 5,
+        "fluidAlreadyGivenMl": 5
+      },
+      "code": "INVALID_INPUT",
+      "reason": "A recomendação ABA 2024 de 2 mL/kg/%SCQ aplica-se a adultos com queimadura >=20% SCQ."
+    },
+    {
+      "calculator": "kdigo-aki",
+      "input": {
+        "baselineCreatinine": {
+          "mgDl": 1,
+          "collectedAtUnixMinute": 1
+        },
+        "currentCreatinine": {
+          "mgDl": 1,
+          "collectedAtUnixMinute": 1
+        },
+        "recentCreatinine": {
+          "mgDl": 1,
+          "collectedAtUnixMinute": 1
+        },
+        "riseKnownWithinSevenDays": true,
+        "priorQualifyingCreatinineRise": true,
+        "urineWindows": [
+          {
+            "hours": 1,
+            "volumeMl": 1,
+            "weightKg": 1
+          }
+        ],
+        "startedKrtForAki": true,
+        "ageYears": 1,
+        "pediatricEgfrMlMin173m2": 1,
+        "pediatricEgfrDeclined": true
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Revise as medições e informe data/hora de creatinina basal ou recente anterior à atual."
+    },
+    {
+      "calculator": "kdigo-ckd",
+      "input": {
+        "indexedEgfr": 1,
+        "acrMgG": 1,
+        "ageYears": 1,
+        "persistentAtLeastThreeMonths": true,
+        "otherKidneyDamage": true,
+        "cause": "sample",
+        "ckdEpi": {
+          "ageYears": 18,
+          "serumCreatinineMgDl": 1,
+          "sex": "male",
+          "isPregnant": true,
+          "hasUnstableCreatinine": true
+        }
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Revise TFGe, RAC, idade e, se usada, a entrada da equação CKD-EPI."
+    },
+    {
+      "calculator": "sampson-nih-ldl",
+      "input": {
+        "totalCholesterolMgDl": 1,
+        "hdlMgDl": 1,
+        "triglyceridesMgDl": 1
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe CT, HDL-C e triglicerídeos positivos em mg/dL, com CT maior que HDL-C."
+    },
+    {
+      "calculator": "sampson-nih-ldl",
+      "input": {
+        "totalCholesterolMgDl": 50,
+        "hdlMgDl": 50,
+        "triglyceridesMgDl": 50
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe CT, HDL-C e triglicerídeos positivos em mg/dL, com CT maior que HDL-C."
+    },
+    {
+      "calculator": "sampson-nih-ldl",
+      "input": {
+        "totalCholesterolMgDl": 100,
+        "hdlMgDl": 100,
+        "triglyceridesMgDl": 100
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe CT, HDL-C e triglicerídeos positivos em mg/dL, com CT maior que HDL-C."
+    },
+    {
+      "calculator": "sampson-nih-ldl",
+      "input": {
+        "totalCholesterolMgDl": 5,
+        "hdlMgDl": 5,
+        "triglyceridesMgDl": 5
+      },
+      "code": "INVALID_INPUT",
+      "reason": "Informe CT, HDL-C e triglicerídeos positivos em mg/dL, com CT maior que HDL-C."
+    }
+  ],
+  "native_accepts_outside_input_schema": []
+}

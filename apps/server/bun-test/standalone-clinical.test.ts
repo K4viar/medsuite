@@ -1,0 +1,448 @@
+import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { WebSocket } from "ws";
+import { issueWebSocketProtocol } from "./native-http-helpers";
+const root = resolve(import.meta.dir, "../../..");
+function buildStandalone(...args: string[]) {
+  return Bun.spawn([process.execPath, join(root, "tooling/build-standalone.ts"), ...args], {
+    cwd: root,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+}
+
+async function removeStandaloneDirectory(directory: string, retries = 0): Promise<void> {
+  try {
+    rmSync(directory, { recursive: true, force: true });
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "EBUSY") || retries === 10) {
+      throw error;
+    }
+    await Bun.sleep(100 * (retries + 1));
+    await removeStandaloneDirectory(directory, retries + 1);
+  }
+}
+
+test.if(process.platform === "win32")(
+  "standalone cleanup waits for a busy directory to be released",
+  async () => {
+    const directory = mkdtempSync(join(tmpdir(), "pep-standalone-busy-"));
+    const holder = Bun.spawn(
+      [process.execPath, "-e", 'process.stdout.write("R"); await Bun.stdin.text()'],
+      {
+        cwd: directory,
+        stdin: "pipe",
+        stdout: "pipe",
+      },
+    );
+    const reader = holder.stdout.getReader();
+    try {
+      expect(new TextDecoder().decode((await reader.read()).value)).toBe("R");
+      expect(() => rmSync(directory, { recursive: true, force: true })).toThrow(
+        expect.objectContaining({ code: "EBUSY" }),
+      );
+      const removal = removeStandaloneDirectory(directory);
+      await Promise.all([removal, holder.stdin.end()]);
+      expect(existsSync(directory)).toBe(false);
+    } finally {
+      reader.releaseLock();
+      if (holder.exitCode === null) holder.kill();
+      await holder.exited;
+      await removeStandaloneDirectory(directory);
+    }
+  },
+  15_000,
+);
+
+test("release build rejects an absent or foreign native engine before emitting an executable", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "pep-standalone-invalid-engine-"));
+  try {
+    const outfile = join(directory, "server.exe");
+    const onWindows = process.platform === "win32";
+    const foreignTarget = onWindows ? "bun-linux-x64" : "bun-windows-x64";
+    const localEngine = join(
+      root,
+      "formal/medcalc-lean/.lake/build/bin",
+      onWindows ? "medcalc_native.exe" : "medcalc_native",
+    );
+    const cases = [
+      {
+        args: ["--lean-bin", join(directory, "missing-engine")],
+        message: "Native Lean engine missing",
+      },
+      {
+        args: ["--target", foreignTarget, "--lean-bin", localEngine],
+        message: `does not match ${foreignTarget}`,
+      },
+    ];
+    const results = await Promise.all(
+      cases.map(async ({ args, message }) => {
+        const build = buildStandalone("--skip-web", "--outfile", outfile, ...args);
+        const [code, stderr] = await Promise.all([build.exited, new Response(build.stderr).text()]);
+        return { code, stderr, message };
+      }),
+    );
+    for (const { code, stderr, message } of results) {
+      expect(code).toBe(1);
+      expect(stderr).toContain(message);
+    }
+    expect(existsSync(outfile)).toBe(false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+async function launch(executable: string, directory: string, vault: string) {
+  const child = Bun.spawn([executable, "--vault", vault, "--port", "0", "--no-open"], {
+    cwd: directory,
+    stdout: "pipe",
+    stderr: "pipe",
+    env: {
+      PATH: "",
+      HOME: directory,
+      USERPROFILE: directory,
+      LOCALAPPDATA: directory,
+      ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+    },
+  });
+  const ready = Promise.withResolvers<string>();
+  let output = "";
+  const stdout = (async () => {
+    const reader = child.stdout.getReader(),
+      decoder = new TextDecoder();
+    let pending = "";
+    try {
+      for (;;) {
+        // eslint-disable-next-line no-await-in-loop -- Bound memory and preserve stream chunk order.
+        const next = await reader.read();
+        if (next.done) break;
+        const text = decoder.decode(next.value, { stream: true });
+        output += text;
+        pending += text;
+        for (;;) {
+          const end = pending.indexOf("\n");
+          if (end < 0) break;
+          const line = pending.slice(0, end);
+          pending = pending.slice(end + 1);
+          try {
+            const event: unknown = JSON.parse(line);
+            if (
+              event &&
+              typeof event === "object" &&
+              "type" in event &&
+              event.type === "native-server.ready" &&
+              "origin" in event &&
+              typeof event.origin === "string"
+            )
+              ready.resolve(event.origin);
+          } catch {
+            continue;
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock();
+      ready.reject(new Error("Standalone process closed before readiness"));
+    }
+  })();
+  const stderr = new Response(child.stderr).text();
+  const timer = setTimeout(
+    () => ready.reject(new Error("Standalone boot deadline exceeded")),
+    15000,
+  );
+  let origin: string;
+  try {
+    origin = await ready.promise;
+  } catch (error) {
+    if (child.exitCode === null) child.kill("SIGTERM");
+    await child.exited;
+    await stdout;
+    await stderr;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+  return {
+    child,
+    origin,
+    async stop() {
+      child.kill("SIGTERM");
+      await child.exited;
+      await stdout;
+      return { output, error: await stderr };
+    },
+  };
+}
+test("compiled clinical application runs with embedded web assets, no runtime PATH, packages or plaintext environment secrets", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "pep-standalone-clinical-")),
+    clean = join(directory, "clean");
+  mkdirSync(clean);
+  const executable = join(directory, process.platform === "win32" ? "pep-local.exe" : "pep-local");
+  let running: Awaited<ReturnType<typeof launch>> | undefined, socket: WebSocket | undefined;
+  const recovery = "SYNTHETIC_STANDALONE_RECOVERY_3dd8",
+    patientName = "SYNTHETIC_STANDALONE_PATIENT_çã";
+  const vault = join(directory, "clinic.pepvault");
+  try {
+    const build = buildStandalone("--outfile", executable);
+    const [code, buildOutput, buildError] = await Promise.all([
+      build.exited,
+      new Response(build.stdout).text(),
+      new Response(build.stderr).text(),
+    ]);
+    expect(code, buildOutput + buildError).toBe(0);
+    writeFileSync(
+      join(clean, ".env"),
+      "PEP_LOCAL_HOST=0.0.0.0\nPEP_LOCAL_WEB_ORIGIN=https://hostile.invalid\nPEP_LOCAL_HOSTILE_SECRET=hostile-environment-secret\n",
+    );
+    writeFileSync(join(clean, "bunfig.toml"), 'preload = ["./missing-runtime-module.js"]\n');
+    running = await launch(executable, clean, vault);
+    const origin = running.origin;
+    const request = (path: string, method = "GET", body?: unknown, cookie = "") =>
+      fetch(origin + path, {
+        method,
+        headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json" },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    expect((await request("/healthz")).status).toBe(200);
+    const pdfAssets = [
+      ["pdfjs/pdf.worker.min.mjs", "text/javascript"],
+      ["pdfjs/cmaps/78-EUC-H.bcmap", "application/octet-stream"],
+      ["pdfjs/standard_fonts/FoxitDingbats.pfb", "application/octet-stream"],
+      ["pdfjs/standard_fonts/LiberationSans-Regular.ttf", "font/ttf"],
+      ["pdfjs/standard_fonts/LICENSE_FOXIT", "text/plain"],
+      ["pdfjs/standard_fonts/LICENSE_LIBERATION", "text/plain"],
+    ] as const;
+    await Promise.all(
+      pdfAssets.map(async ([path, contentType]) => {
+        const response = await request("/" + path);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("Content-Type")).toStartWith(contentType);
+        expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+        const actual = createHash("sha256")
+          .update(new Uint8Array(await response.arrayBuffer()))
+          .digest("hex");
+        const expected = createHash("sha256")
+          .update(readFileSync(join(root, "apps/web/dist", path)))
+          .digest("hex");
+        expect(actual).toBe(expected);
+      }),
+    );
+    const medcalc = await request("/api/medcalc/health");
+    expect(medcalc.status).toBe(200);
+    expect(await medcalc.json()).toMatchObject({ status: "ok", engineRuntime: "lean-native" });
+    const calculatorId = "pressao-arterial-media-pam";
+    const input = { systolicBpMmHg: 120, diastolicBpMmHg: 60 };
+    const calculated = {
+      ok: true,
+      calculatorId,
+      engineRuntime: "lean-native",
+      value: { mapMmHg: 80 },
+    };
+    const evaluation = await request(
+      `/api/medcalc/calculators/${calculatorId}/evaluate`,
+      "POST",
+      input,
+    );
+    expect(evaluation.status).toBe(200);
+    expect(await evaluation.json()).toMatchObject(calculated);
+    const toolCall = await fetch(origin + "/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "medcalc_pressao_arterial_media_pam", arguments: input },
+      }),
+    });
+    expect(toolCall.status).toBe(200);
+    expect(await toolCall.json()).toMatchObject({
+      jsonrpc: "2.0",
+      id: 1,
+      result: { isError: false, structuredContent: calculated },
+    });
+    const preflight = await fetch(origin + "/mcp", {
+      method: "OPTIONS",
+      headers: { Origin: origin, "Access-Control-Request-Headers": "mcp-protocol-version" },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+    expect(preflight.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
+      "mcp-protocol-version",
+    );
+    await Promise.all(
+      ["/api/medcalc/evaluate/batch", "/mcp"].map(async (path) => {
+        const oversize = await request(path, "POST", { value: "a".repeat(64 * 1024) });
+        expect(oversize.status).toBe(413);
+        expect(oversize.headers.get("Access-Control-Allow-Origin")).toBe(
+          path === "/mcp" ? origin : "*",
+        );
+        expect(await oversize.json()).toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+      }),
+    );
+    expect((await fetch(origin + "/api/vault/create", { method: "POST" })).status).toBe(403);
+    const web = await request("/");
+    expect(web.status).toBe(200);
+    expect(web.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    const html = await web.text(),
+      asset = html.match(/src="([^"]+\.js)"/u)?.[1];
+    expect(asset).toBeTruthy();
+    if (!asset) throw new Error("Embedded application module missing");
+    expect((await request(asset)).status).toBe(200);
+    expect((await request("/.env")).status).toBe(404);
+    expect((await request("/api/vault/create", "POST", { passphrase: recovery })).status).toBe(201);
+    const administrator = {
+      name: "Administradora sintética",
+      email: "standalone@example.invalid",
+      password: "SYNTHETIC_STANDALONE_PASSWORD_4bd8",
+    };
+    expect((await request("/api/setup/admin", "POST", administrator)).status).toBe(201);
+    const login = await request("/api/auth/sign-in/password", "POST", {
+      email: administrator.email,
+      password: administrator.password,
+    });
+    expect(login.status).toBe(200);
+    const cookie = login.headers
+      .getSetCookie()
+      .map((value) => value.split(";")[0])
+      .join("; ");
+    const created = await request(
+      "/api/patients",
+      "POST",
+      {
+        requestId: crypto.randomUUID(),
+        demographics: {
+          fullName: patientName,
+          documentId: "93541134780",
+          dateOfBirth: "1990-01-01",
+          sexGender: "not_disclosed",
+        },
+      },
+      cookie,
+    );
+    expect(created.status).toBe(201);
+    const patient = (await created.json()).patient;
+    const started = await request(
+      "/api/consultations/start",
+      "POST",
+      { patientId: patient.id },
+      cookie,
+    );
+    expect(started.status).toBe(201);
+    const consultation = (await started.json()).consultation;
+    expect(
+      (
+        await request(
+          "/api/consultations/" + consultation.id,
+          "PATCH",
+          {
+            expectedUpdatedAt: consultation.updatedAt,
+            reasonForEncounter: "SYNTHETIC_ARTIFACT_REASON",
+            assessment: "SYNTHETIC_ARTIFACT_ASSESSMENT",
+            plan: "SYNTHETIC_ARTIFACT_PLAN",
+          },
+          cookie,
+        )
+      ).status,
+    ).toBe(200);
+    const id = crypto.randomUUID(),
+      completion = Promise.withResolvers<unknown>();
+    socket = new WebSocket(
+      origin.replace("http:", "ws:") + "/ws",
+      [await issueWebSocketProtocol(origin, cookie)],
+      {
+        headers: { Origin: origin, Cookie: cookie },
+      },
+    );
+    const connected = Promise.withResolvers<void>();
+    socket.on("open", () =>
+      socket!.send(JSON.stringify({ type: "connection.hello", protocolVersion: 2 })),
+    );
+    socket.on("message", (data) => {
+      if (!Buffer.isBuffer(data)) throw new Error("Expected a WebSocket buffer");
+      const message = JSON.parse(data.toString());
+      if (message.type === "connection.ready") connected.resolve();
+      if (
+        message.type === "server.event" &&
+        message.event.type === "job.completed" &&
+        message.event.jobId === id
+      )
+        completion.resolve(message.event.result);
+    });
+    socket.once("error", connected.reject);
+    await deadline(connected.promise, 10000);
+    expect((await request("/api/vault/snapshots", "POST", { requestId: id }, cookie)).status).toBe(
+      202,
+    );
+    await deadline(completion.promise, 15000);
+    const snapshot = await request(
+      "/api/vault/snapshots/" + id + "/file",
+      "GET",
+      undefined,
+      cookie,
+    );
+    expect(snapshot.status).toBe(200);
+    const bytes = Buffer.from(await snapshot.arrayBuffer());
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(
+      snapshot.headers.get("x-content-sha256") ?? "missing-sha256",
+    );
+    expect(bytes.includes(Buffer.from(patientName))).toBe(false);
+    socket.close();
+    socket = undefined;
+    const logs = await running.stop();
+    running = undefined;
+    expect(logs.output + logs.error).not.toContain(patientName);
+    expect(logs.output + logs.error).not.toContain(recovery);
+    for (const entry of readdirSync(directory, { withFileTypes: true }))
+      if (entry.isFile() && entry.name.startsWith("clinic.pepvault")) {
+        const persisted = readFileSync(join(directory, entry.name));
+        for (const sentinel of [patientName, recovery, "SYNTHETIC_ARTIFACT_ASSESSMENT"]) {
+          expect(persisted.includes(Buffer.from(sentinel))).toBe(false);
+          expect(persisted.includes(Buffer.from(sentinel, "utf16le"))).toBe(false);
+        }
+      }
+    running = await launch(executable, clean, vault);
+    const reopened = running.origin;
+    const unlocked = await fetch(reopened + "/api/vault/unlock", {
+      method: "POST",
+      headers: { Origin: reopened, "Content-Type": "application/json" },
+      body: JSON.stringify({ passphrase: recovery }),
+    });
+    expect(unlocked.status).toBe(200);
+    expect(
+      (await fetch(reopened + "/api/patients/" + patient.id, { headers: { Cookie: cookie } }))
+        .status,
+    ).toBe(200);
+  } finally {
+    socket?.terminate();
+    if (running) await running.stop();
+    await removeStandaloneDirectory(directory);
+  }
+}, 60000);
+async function deadline<A>(work: Promise<A>, milliseconds: number): Promise<A> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Synthetic artifact deadline exceeded")),
+          milliseconds,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

@@ -1,0 +1,206 @@
+import type { PatientLongitudinalContext } from "@medsuite/contracts/realtime/encounter-api";
+import { labAnalyteLabel, labValueLabel } from "@medsuite/client-runtime/lab-review";
+import type { ReactNode } from "react";
+import { useState } from "react";
+import type {
+  listCertificates,
+  listConsultations,
+  listExamRequests,
+  listPatientDocuments,
+  listPrescriptions,
+} from "../../lib/api";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  Panel,
+  SectionHeader,
+  Select,
+} from "../../components/ui/primitives";
+import { certificateLabel, formatDate, formatDateTime } from "./helpers";
+
+export function TimelinePanel({
+  consultations,
+  prescriptions,
+  examRequests,
+  patientDocuments,
+  certificates,
+  labs,
+  acceptedScores,
+}: {
+  consultations: Awaited<ReturnType<typeof listConsultations>>["consultations"];
+  prescriptions: Awaited<ReturnType<typeof listPrescriptions>>["prescriptions"];
+  examRequests: Awaited<ReturnType<typeof listExamRequests>>["examRequests"];
+  patientDocuments: Awaited<ReturnType<typeof listPatientDocuments>>["patientDocuments"];
+  labs: PatientLongitudinalContext["labs"];
+  acceptedScores: PatientLongitudinalContext["acceptedScores"];
+  certificates: Awaited<ReturnType<typeof listCertificates>>["medicalCertificates"];
+}) {
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(20);
+  const items: Array<{
+    id: string;
+    date: string;
+    title: string;
+    type: string;
+    searchText: string;
+    body: ReactNode;
+  }> = [
+    ...consultations.map((item) => ({
+      id: item.id,
+      date: item.consultationDate,
+      title: item.title,
+      type: "Consulta",
+      searchText: `${item.title} ${item.reasonForEncounter} ${item.assessment} ${item.plan}`,
+      body: (
+        <div
+          className="clinical-content text-sm text-clinical-text"
+          dangerouslySetInnerHTML={{ __html: item.renderedHtml }}
+        />
+      ),
+    })),
+    ...prescriptions.map((item) => ({
+      id: item.id,
+      date: item.createdAt,
+      title: item.medications.map((med) => med.medicationName).join(", "),
+      type: "Receita",
+      searchText: `${item.medications.map((med) => med.medicationName).join(" ")} ${item.notes}`,
+      body: <p>{item.notes}</p>,
+    })),
+    ...examRequests.map((item) => ({
+      id: item.id,
+      date: item.createdAt,
+      title: item.requestedExams.join(", "),
+      type: "Exames",
+      searchText: `${item.requestedExams.join(" ")} ${item.clinicalIndication} ${item.notes}`,
+      body: <p>{item.clinicalIndication}</p>,
+    })),
+    ...patientDocuments.map((item) => ({
+      id: item.id,
+      date: item.createdAt,
+      title: item.title,
+      type: "Documento",
+      searchText: `${item.title} ${item.fileName} ${item.resultText} ${item.notes}`,
+      body: <p>{item.resultText || item.fileName}</p>,
+    })),
+    ...labs.map((item) => ({
+      id: item.id,
+      date: item.measuredAt,
+      title: labAnalyteLabel(item.analyte),
+      type: "Exame laboratorial",
+      searchText: `${labAnalyteLabel(item.analyte)} ${labValueLabel(item.value, item.unit)}`,
+      body: <p>{labValueLabel(item.value, item.unit)}</p>,
+    })),
+    ...acceptedScores.map((item) => ({
+      id: item.scoreId,
+      date: item.acceptedAt,
+      title: item.calculatorName,
+      type: "Escore clínico",
+      searchText: `${item.calculatorName} ${item.scoreDisplay} ${item.category}`,
+      body: (
+        <p>
+          {item.scoreDisplay} · {item.category}
+        </p>
+      ),
+    })),
+    ...certificates.map((item) => ({
+      id: item.id,
+      date: item.createdAt,
+      title: certificateLabel(item.certificateType),
+      type: "Atestado",
+      searchText: `${certificateLabel(item.certificateType)} ${item.body}`,
+      body: <p>{item.body}</p>,
+    })),
+  ];
+  items.sort((a, b) => timelineTimestamp(b.date) - timelineTimestamp(a.date));
+  const normalizedSearch = normalizeSearch(search);
+  const filteredItems = items.filter(
+    (item) =>
+      (typeFilter === "all" || item.type === typeFilter) &&
+      (!normalizedSearch || normalizeSearch(item.searchText).includes(normalizedSearch)),
+  );
+  const visibleItems = filteredItems.slice(0, visibleLimit);
+
+  return (
+    <Panel>
+      <SectionHeader title="Linha do tempo" description="Tudo do paciente em ordem cronológica." />
+      <div className="mb-4 grid gap-3 sm:grid-cols-[12rem_1fr]">
+        <Field label="Tipo de registro">
+          <Select
+            value={typeFilter}
+            onChange={(event) => {
+              setTypeFilter(event.target.value);
+              setVisibleLimit(20);
+            }}
+          >
+            <option value="all">Todos</option>
+            <option value="Consulta">Consultas</option>
+            <option value="Receita">Receitas</option>
+            <option value="Exames">Exames</option>
+            <option value="Exame laboratorial">Exames laboratoriais</option>
+            <option value="Escore clínico">Escores clínicos</option>
+            <option value="Documento">Documentos</option>
+            <option value="Atestado">Atestados</option>
+          </Select>
+        </Field>
+        <Field label="Buscar na linha do tempo">
+          <Input
+            value={search}
+            placeholder="Título, medicamento, exame ou conteúdo"
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setVisibleLimit(20);
+            }}
+          />
+        </Field>
+      </div>
+      {visibleItems.length > 0 ? (
+        <div className="grid gap-3">
+          <p className="text-xs text-clinical-muted">
+            Mostrando {visibleItems.length} de {filteredItems.length} registro(s)
+          </p>
+          {visibleItems.map((item) => (
+            <article
+              key={`${item.type}-${item.id}`}
+              className="rounded-md border border-clinical-border bg-clinical-surface p-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge>{item.type}</Badge>
+                <h3 className="font-medium text-clinical-text">{item.title}</h3>
+                <time className="text-sm text-clinical-muted" dateTime={item.date}>
+                  {item.date.length === 10 ? formatDate(item.date) : formatDateTime(item.date)}
+                </time>
+              </div>
+              <div className="mt-2 text-sm text-clinical-text">{item.body}</div>
+            </article>
+          ))}
+          {visibleItems.length < filteredItems.length ? (
+            <Button variant="secondary" onClick={() => setVisibleLimit(visibleLimit + 20)}>
+              Mostrar mais registros
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <EmptyState>
+          {items.length > 0
+            ? "Nenhum registro corresponde aos filtros."
+            : "Nenhum registro clínico ainda."}
+        </EmptyState>
+      )}
+    </Panel>
+  );
+}
+
+function timelineTimestamp(date: string): number {
+  return Date.parse(date.length === 10 ? `${date}T00:00:00` : date);
+}
+
+function normalizeSearch(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
+}

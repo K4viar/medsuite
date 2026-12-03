@@ -1,0 +1,390 @@
+import { clinicDate } from "@medsuite/clinical-domain/clinic-calendar";
+import { Schema } from "effect";
+import {
+  startConsultationInputSchema,
+  updateConsultationInputSchema,
+  completeConsultationInputSchema,
+  reopenConsultationInputSchema,
+  saveEncounterDraftInputSchema,
+  saveClinicalFormDraftInputSchema,
+} from "@medsuite/contracts/consultation";
+import type { ClinicalFormDraftType, Consultation } from "@medsuite/contracts/consultation";
+import { AppError } from "@medsuite/shared/errors";
+import { newId } from "@medsuite/shared/ids";
+import { renderRichTextToHtml, withRenderedHtml } from "@medsuite/clinical-domain/payload";
+import { NativeLibrary } from "./library";
+import type { ClinicalContext } from "./context";
+export class NativeEncounters {
+  constructor(private readonly context: ClinicalContext) {}
+  list(patientId: string, status?: string) {
+    return this.context
+      .list("consultation", patientId)
+      .filter(({ entity }) => !status || entity.status === status)
+      .map(({ entity }) => withRenderedHtml(entity))
+      .toSorted(
+        (a, b) =>
+          b.consultationDate.localeCompare(a.consultationDate) ||
+          b.updatedAt.localeCompare(a.updatedAt),
+      );
+  }
+  get(id: string) {
+    return withRenderedHtml(this.context.require("consultation", id).entity);
+  }
+  start(input: unknown): Consultation {
+    this.context.writePermission();
+    const data = Schema.decodeUnknownSync(startConsultationInputSchema)(input);
+    const patient = this.context.patient(data.patientId);
+    const appointment = data.appointmentId
+      ? this.context.require("appointment", data.appointmentId).entity
+      : null;
+    if (
+      appointment &&
+      (!appointment.patientId ||
+        appointment.patientId !== data.patientId ||
+        ["completed", "cancelled", "no_show"].includes(appointment.status))
+    )
+      throw new AppError("Agendamento indisponível ou vinculado a outro paciente.", 409);
+    const all = this.list(data.patientId);
+    const existing = data.appointmentId
+      ? all.find((value) => value.appointmentId === data.appointmentId)
+      : all.find((value) => value.status === "in_progress");
+    if (existing) return existing;
+    if (all.some((value) => value.status === "in_progress"))
+      throw new AppError("Conclua o atendimento ativo antes de iniciar outro.", 409);
+    const library = new NativeLibrary(this.context);
+    const template =
+      data.templateId === undefined
+        ? library.listTemplates().find((item) => item.isDefault)
+        : data.templateId
+          ? library.getTemplate(data.templateId)
+          : undefined;
+    const richTextContentJson = template?.contentJson ?? {
+      type: "doc",
+      content: [{ type: "paragraph" }],
+    };
+    const now = this.context.now();
+    const consultationDate = clinicDate(now);
+    this.checkBirthDate(consultationDate, patient.dateOfBirth);
+    const id = newId();
+    const result = this.context.save(
+      "consultation",
+      id,
+      {
+        id,
+        patientId: data.patientId,
+        appointmentId: data.appointmentId,
+        status: "in_progress",
+        title: data.title?.trim() || appointment?.reason.trim() || "Atendimento",
+        consultationDate,
+        reasonForEncounter: appointment?.reason.trim() || "",
+        assessment: "",
+        plan: "",
+        richTextContentJson,
+        renderedHtml: renderRichTextToHtml(richTextContentJson),
+        modality: data.modality ?? appointment?.modality ?? "in_person",
+        backgroundContext: data.backgroundContext ?? "",
+        templateId: template?.id ?? null,
+        createdByUserId: this.context.actor.id,
+        startedAt: now,
+        completedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+      data,
+      { reason: "Atendimento iniciado" },
+    );
+    if (template) library.recordTemplateUse(template.id);
+    if (appointment)
+      this.context.save(
+        "appointment",
+        appointment.id,
+        {
+          ...appointment,
+          status: "in_progress",
+          updatedAt: this.context.now(appointment.updatedAt),
+        },
+        { consultationId: id },
+        { reason: "Atendimento iniciado", type: "AppointmentStarted.v1" },
+      );
+    return result;
+  }
+  private checkBirthDate(consultationDate: string, dateOfBirth: string) {
+    if (consultationDate < dateOfBirth)
+      throw new AppError("A data do atendimento não pode anteceder o nascimento.", 400);
+  }
+  update(id: string, input: unknown) {
+    const data = Schema.decodeUnknownSync(updateConsultationInputSchema)(input);
+    const current = this.get(id);
+    this.context.expected(current.updatedAt, data.expectedUpdatedAt);
+    if (
+      current.status === "completed" &&
+      Object.keys(data).some((key) => key !== "title" && key !== "expectedUpdatedAt")
+    )
+      throw new AppError(
+        "Reabra o atendimento com justificativa antes de alterar a evolução.",
+        409,
+      );
+    const consultationDate = data.consultationDate ?? current.consultationDate;
+    this.checkBirthDate(consultationDate, this.context.patient(current.patientId).dateOfBirth);
+    const { yjsSnapshotBlobId, clinicalReview, ...fields } = current;
+    const dateChanged = consultationDate !== current.consultationDate;
+    const currentReview = dateChanged ? undefined : clinicalReview;
+    if (
+      (data.clinicalReviewDate !== undefined && data.clinicalReviewDate !== consultationDate) ||
+      (dateChanged &&
+        Object.values(data.clinicalReview ?? {}).some((value) => value !== "unknown") &&
+        data.clinicalReviewDate !== consultationDate)
+    ) {
+      throw new AppError("Confirme a revisão clínica para a nova data do atendimento.", 409);
+    }
+    const richTextContentJson = data.richTextContentJson ?? current.richTextContentJson;
+    const result = this.context.save(
+      "consultation",
+      id,
+      {
+        ...fields,
+        ...(!data.richTextContentJson && yjsSnapshotBlobId && { yjsSnapshotBlobId }),
+        title: data.title ?? current.title,
+        consultationDate,
+        ...((currentReview || data.clinicalReview) && {
+          clinicalReview: { ...currentReview, ...data.clinicalReview },
+        }),
+        reasonForEncounter: data.reasonForEncounter ?? current.reasonForEncounter,
+        assessment: data.assessment ?? current.assessment,
+        plan: data.plan ?? current.plan,
+        richTextContentJson,
+        renderedHtml: renderRichTextToHtml(richTextContentJson),
+        modality: data.modality ?? current.modality,
+        backgroundContext: data.backgroundContext ?? current.backgroundContext,
+        templateId: data.templateId === undefined ? current.templateId : data.templateId,
+        updatedAt: this.context.now(current.updatedAt),
+      },
+      data,
+      { reason: "Atualização de atendimento", type: "ConsultationUpdated.v1" },
+    );
+    if (data.expectedDraftRevision !== undefined) this.removeDraft(id, data.expectedDraftRevision);
+    return result;
+  }
+  complete(id: string, input: unknown) {
+    const { expectedUpdatedAt } = Schema.decodeUnknownSync(completeConsultationInputSchema)(input);
+    const current = this.get(id);
+    this.context.writePermission();
+    if (current.status === "completed") return current;
+    this.context.expected(current.updatedAt, expectedUpdatedAt);
+    const missing = [
+      [current.reasonForEncounter, "motivo"],
+      [current.assessment, "avaliação"],
+      [current.plan, "conduta"],
+    ]
+      .filter(([value]) => !value!.trim())
+      .map(([, label]) => label);
+    if (missing.length)
+      throw new AppError("Preencha antes de concluir: " + missing.join(", "), 400);
+    const now = this.context.now(current.updatedAt);
+    const result = this.context.save(
+      "consultation",
+      id,
+      { ...current, status: "completed", completedAt: now, updatedAt: now },
+      { id },
+      { reason: "Atendimento concluído", type: "ConsultationCompleted.v1" },
+    );
+    if (current.appointmentId) {
+      const appointment = this.context.require("appointment", current.appointmentId).entity;
+      this.context.save(
+        "appointment",
+        appointment.id,
+        { ...appointment, status: "completed", updatedAt: this.context.now(appointment.updatedAt) },
+        { consultationId: id },
+        { reason: "Atendimento concluído", type: "AppointmentCompleted.v1" },
+      );
+    }
+    for (const draft of this.context
+      .list("encounterDraft", current.patientId)
+      .filter((record) => record.entity.consultationId === id))
+      this.context.save(
+        "encounterDraft",
+        draft.entityId,
+        draft.entity,
+        { id, author: draft.entity.authorUserId },
+        {
+          reason: "Rascunho descartado ao concluir atendimento",
+          type: "EncounterDraftDiscarded.v1",
+          tombstone: true,
+        },
+      );
+    for (const draft of this.context
+      .list("clinicalFormDraft", current.patientId)
+      .filter((record) => record.entity.consultationId === id))
+      this.context.save(
+        "clinicalFormDraft",
+        draft.entityId,
+        draft.entity,
+        { id, author: draft.entity.authorUserId, formType: draft.entity.formType },
+        {
+          reason: "Formulário descartado ao concluir atendimento",
+          type: "ClinicalFormDraftDiscarded.v1",
+          tombstone: true,
+        },
+      );
+    return result;
+  }
+  reopen(id: string, input: unknown) {
+    const data = Schema.decodeUnknownSync(reopenConsultationInputSchema)(input);
+    const current = this.get(id);
+    this.context.writePermission();
+    if (current.status === "in_progress") return current;
+    if (this.list(current.patientId, "in_progress").some((value) => value.id !== id))
+      throw new AppError("Conclua o atendimento ativo antes de reabrir este.", 409);
+    const result = this.context.save(
+      "consultation",
+      id,
+      {
+        ...current,
+        status: "in_progress",
+        completedAt: null,
+        updatedAt: this.context.now(current.updatedAt),
+      },
+      data,
+      { reason: "Atendimento reaberto: " + data.reason, type: "ConsultationReopened.v1" },
+    );
+    if (current.appointmentId) {
+      const appointment = this.context.require("appointment", current.appointmentId).entity;
+      this.context.save(
+        "appointment",
+        appointment.id,
+        {
+          ...appointment,
+          status: "in_progress",
+          updatedAt: this.context.now(appointment.updatedAt),
+        },
+        { consultationId: id, ...data },
+        { reason: data.reason, type: "AppointmentStarted.v1" },
+      );
+    }
+    return result;
+  }
+  draftRecord(id: string) {
+    const encounter = this.get(id);
+    return (
+      this.context
+        .list("encounterDraft", encounter.patientId)
+        .find(
+          (record) =>
+            record.entity.consultationId === id &&
+            record.entity.authorUserId === this.context.actor.id,
+        ) ?? null
+    );
+  }
+  getDraft(id: string) {
+    const record = this.draftRecord(id);
+    return record ? { ...record.entity, revision: record.revision.factId } : null;
+  }
+  saveDraft(id: string, input: unknown) {
+    const data = Schema.decodeUnknownSync(saveEncounterDraftInputSchema)(input);
+    const encounter = this.get(id);
+    if (encounter.status !== "in_progress")
+      throw new AppError("Somente atendimentos em andamento aceitam rascunhos.", 409);
+    const current = this.draftRecord(id);
+    this.context.expected(current?.revision.factId ?? null, data.expectedRevision);
+    const { expectedRevision: _, ...fields } = data;
+    const draftId = current?.entityId ?? newId();
+    const saved = this.context.save(
+      "encounterDraft",
+      draftId,
+      {
+        consultationId: id,
+        patientId: encounter.patientId,
+        authorUserId: this.context.actor.id,
+        ...fields,
+        revision: (current?.entity.revision ?? 0) + 1,
+        updatedAt: this.context.now(current?.entity.updatedAt),
+      },
+      data,
+      { reason: "Rascunho do atendimento salvo", type: "EncounterDraftSaved.v1" },
+    );
+    return { ...saved, revision: this.context.require("encounterDraft", draftId).revision.factId };
+  }
+  removeDraft(id: string, expectedRevision: string | null): void {
+    this.context.writePermission();
+    const current = this.draftRecord(id);
+    if (!current) return;
+    this.context.expected(current.revision.factId, expectedRevision);
+    this.context.save(
+      "encounterDraft",
+      current.entityId,
+      current.entity,
+      { id },
+      {
+        reason: "Rascunho do atendimento descartado",
+        type: "EncounterDraftDiscarded.v1",
+        tombstone: true,
+      },
+    );
+  }
+  private formDraft(id: string, formType: ClinicalFormDraftType) {
+    const encounter = this.get(id);
+    return (
+      this.context
+        .list("clinicalFormDraft", encounter.patientId)
+        .find(
+          (record) =>
+            record.entity.consultationId === id &&
+            record.entity.authorUserId === this.context.actor.id &&
+            record.entity.formType === formType,
+        ) ?? null
+    );
+  }
+  getFormDraft(id: string, formType: ClinicalFormDraftType) {
+    const record = this.formDraft(id, formType);
+    return record ? { ...record.entity, revision: record.revision.factId } : null;
+  }
+  saveFormDraft(id: string, formType: ClinicalFormDraftType, input: unknown) {
+    const data = Schema.decodeUnknownSync(saveClinicalFormDraftInputSchema)(input);
+    const encounter = this.get(id);
+    if (encounter.status !== "in_progress")
+      throw new AppError("Somente atendimentos em andamento aceitam rascunhos.", 409);
+    const current = this.formDraft(id, formType);
+    this.context.expected(current?.revision.factId ?? null, data.expectedRevision);
+    const draftId = current?.entityId ?? newId();
+    const saved = this.context.save(
+      "clinicalFormDraft",
+      draftId,
+      {
+        consultationId: id,
+        patientId: encounter.patientId,
+        authorUserId: this.context.actor.id,
+        formType,
+        payload: data.payload,
+        revision: (current?.entity.revision ?? 0) + 1,
+        updatedAt: this.context.now(current?.entity.updatedAt),
+      },
+      data,
+      { reason: "Rascunho do formulário salvo", type: "ClinicalFormDraftSaved.v1" },
+    );
+    return {
+      ...saved,
+      revision: this.context.require("clinicalFormDraft", draftId).revision.factId,
+    };
+  }
+  removeFormDraft(
+    id: string,
+    formType: ClinicalFormDraftType,
+    expectedRevision: string | null,
+  ): void {
+    this.context.writePermission();
+    const current = this.formDraft(id, formType);
+    if (!current) return;
+    this.context.expected(current.revision.factId, expectedRevision);
+    this.context.save(
+      "clinicalFormDraft",
+      current.entityId,
+      current.entity,
+      { id, formType },
+      {
+        reason: "Rascunho do formulário descartado",
+        type: "ClinicalFormDraftDiscarded.v1",
+        tombstone: true,
+      },
+    );
+  }
+}

@@ -1,0 +1,750 @@
+[
+  {
+    "protocolId": "ref-analgesia-musculoesqueletica",
+    "name": "Analgesia musculoesquelética",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ortopedia e reumatologia"],
+    "keywords": [
+      "analgesia musculoesquelética",
+      "dor musculoesquelética",
+      "mialgia aguda",
+      "dor articular aguda",
+      "trauma leve"
+    ],
+    "indications": "Opções de analgésicos e anti-inflamatórios parenterais e orais na dor musculoesquelética aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 121,
+        "label": "Fonte p121",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 122,
+        "label": "Fonte p122",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 123,
+        "label": "Fonte p123",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 124,
+        "label": "Fonte p124",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0095"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0041",
+        "dcb": "Codeína"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0046",
+        "dcb": "Diclofenaco"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      },
+      {
+        "sourceId": "FRM-0122",
+        "dcb": "Tenoxicam"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0095:1",
+        "title": "Pronto-socorro: analgésicos parenterais",
+        "text": "Dipirona 500 mg/mL, ampola de 2 mL\n\n- Diluir uma ampola em 10 mL de água destilada, segundo o guia.\n- Dose máxima citada de 8 g/dia, que exige verificação individual.\n\nTramadol 50 mg/mL\n\n- Ampola de 1 mL, diluída em 100 mL de SF 0,9% ou SG 5%, infundida em uma hora.\n\nMorfina 10 mg/mL\n\n- Uma ampola em 10 mL de SF 0,9%, administração lenta conforme fonte.\n\nNalbufina 10 mg/mL\n\n- Uma ampola em 100 a 250 mL de SF 0,9%, administração lenta.",
+        "sourcePages": [
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 122,
+            "label": "Fonte p122",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 123,
+            "label": "Fonte p123",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 124,
+            "label": "Fonte p124",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0095:2",
+        "title": "Pronto-socorro: anti-inflamatórios",
+        "text": "- Cetoprofeno 1 mg/mL, bolsa de 100 mL: infundir em 20 minutos; máximo indicado de 300 mg/dia.\n- Tenoxicam 20 mg: reconstituir em 20 mL de água destilada ou diluente próprio, administrar EV segundo a fonte.\n- Diclofenaco 75 mg/3 mL: aplicação IM glútea, não no braço.",
+        "sourcePages": [
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 122,
+            "label": "Fonte p122",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 123,
+            "label": "Fonte p123",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 124,
+            "label": "Fonte p124",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0095:3",
+        "title": "Analgésicos orais citados",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 122,
+            "label": "Fonte p122",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 123,
+            "label": "Fonte p123",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 124,
+            "label": "Fonte p124",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0095:4",
+        "title": "AINEs orais citados",
+        "text": "- Cetoprofeno 100 mg: a cada 12 horas, até 5 dias.\n- Nimesulida 100 mg: a cada 12 horas, até 5 dias.\n- Celecoxibe 200 mg: a cada 12 horas, até 5 dias.\n- Diclofenaco 50 mg: a cada 8 horas, até 5 dias.\n- Diclofenaco 75 mg: a cada 12 horas, até 5 dias.\n- Ibuprofeno 600 mg: a cada 12 horas, até 5 dias.",
+        "sourcePages": [
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 122,
+            "label": "Fonte p122",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 123,
+            "label": "Fonte p123",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 124,
+            "label": "Fonte p124",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-cervicalgias-e-entorses",
+    "name": "Cervicalgias e entorses",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ortopedia e reumatologia"],
+    "keywords": [
+      "cervicalgia",
+      "entorse",
+      "entorse de tornozelo",
+      "distensão muscular",
+      "dor cervical"
+    ],
+    "indications": "Abordagem analgésica e anti-inflamatória para cervicalgia aguda e entorses sem sinais de fratura.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 121,
+        "label": "Fonte p121",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0094"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0094:1",
+        "title": "Abordagem sugerida no PDF",
+        "text": "O guia propõe:\n\n1. Um analgésico endovenoso.\n2. Um anti-inflamatório, quando não houver contraindicação.\n3. Em dor persistente, considerar um opioide.\n\nExemplo apresentado: dipirona EV + cetoprofeno EV + tramadol EV.\n\nA fonte orienta evitar aplicações IM e administrar opioides lentamente, por risco de efeitos adversos como náuseas e vômitos.",
+        "sourcePages": [
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-fratura-exposta",
+    "name": "Fratura exposta",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Ortopedia e reumatologia"],
+    "keywords": [
+      "fratura exposta",
+      "classificação de Gustilo",
+      "Gustilo-Anderson",
+      "antibioticoprofilaxia fratura exposta"
+    ],
+    "indications": "Antibioticoterapia empírica de urgência conforme grau de Gustilo e contaminação em fratura exposta.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 120,
+        "label": "Fonte p120",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 121,
+        "label": "Fonte p121",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0093"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0022",
+        "dcb": "Cefazolina"
+      },
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      },
+      {
+        "sourceId": "FRM-0065",
+        "dcb": "Gentamicina"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0093:1",
+        "title": "Gustilo I",
+        "text": "Cefazolina 2 g EV\n\n- Dose de ataque citada pelo PDF para ferimento pequeno, inferior a 1 cm.",
+        "sourcePages": [
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0093:2",
+        "title": "Gustilo II ou III",
+        "text": "Clindamicina 600 mg EV\n\n- Associada no documento a gentamicina 240 mg EV.\n\nEsquemas empíricos dependem do cenário\n\nO tratamento depende de contaminação, extensão, alergias e função renal. O guia não fornece duração ou todos os critérios de escolha.",
+        "sourcePages": [
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0093:3",
+        "title": "Trauma em ambiente rural",
+        "text": "O PDF recomenda acrescentar uma das opções:\n\nPenicilina — 2 milhões UI a cada 4 horas, ou metronidazol 500 mg a cada 6 horas, sem detalhar integralmente via ou duração nesta passagem.",
+        "sourcePages": [
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 121,
+            "label": "Fonte p121",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-gota",
+    "name": "Gota",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ortopedia e reumatologia"],
+    "keywords": [
+      "gota",
+      "crise gotosa",
+      "artrite gotosa aguda",
+      "podagra",
+      "hiperuricemia",
+      "colchicina"
+    ],
+    "indications": "Controle da crise aguda de gota com AINEs, colchicina ou corticoide e orientações sobre urato.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 120,
+        "label": "Fonte p120",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 124,
+        "label": "Fonte p124",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 125,
+        "label": "Fonte p125",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0092", "PRT-0096"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0005",
+        "dcb": "Alopurinol"
+      },
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0042",
+        "dcb": "Colchicina"
+      },
+      {
+        "sourceId": "FRM-0047",
+        "dcb": "Dimenidrinato"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0046",
+        "dcb": "Diclofenaco"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0094",
+        "dcb": "Naproxeno"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0109",
+        "dcb": "Prednisona"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0092:1",
+        "title": "Atendimento no pronto-socorro",
+        "text": "O documento lista:\n\n- Dipirona 1 g EV: administração imediata.\n- Cetoprofeno 100 mg EV: administração imediata.\n- Tramadol 100 mg EV: administração lenta se dor intensa e refratária.\n- Dimenidrinato (Dramin®): uma ampola EV se náuseas ou vômitos.",
+        "sourcePages": [
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0092:2",
+        "title": "Tratamento após a alta: AINEs alternativos",
+        "text": "A fonte orienta escolher apenas uma opção:\n\n| Medicamento | Esquema do guia |\n| --- | --- |\n| Cetoprofeno 50 mg VO | A cada 8 horas, por 5 a 7 dias |\n| Diclofenaco 50 mg VO | A cada 8 horas, por 5 a 7 dias |\n| Meloxicam 15 mg VO | Uma vez ao dia, por 5 a 7 dias |\n| Naproxeno 500 mg VO | A cada 12 horas, por 5 a 7 dias |\n| Ibuprofeno 600 mg VO | A cada 12 horas, por 5 a 7 dias |\n| Etodolaco (Flancox®) 400 mg VO | A cada 12 horas, por 5 a 7 dias |",
+        "sourcePages": [
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0092:3",
+        "title": "Se houver contraindicação aos AINEs",
+        "text": "Prednisona 20 mg VO\n\n- Um comprimido ao dia, por 7 a 10 dias, segundo o guia.",
+        "sourcePages": [
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0096:1",
+        "title": "Crise gotosa: colchicina",
+        "text": "Colchicina 0,5 mg\n\n- Dia 1: dois comprimidos em dose única (1 mg).\n- A partir do dia 2: um comprimido a cada 12 horas, por até 7 dias.\n\nAjustar à função renal e interações\n\nA dose e duração de colchicina dependem de interações, comorbidades, apresentação e risco de toxicidade.",
+        "sourcePages": [
+          {
+            "page": 124,
+            "label": "Fonte p124",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 125,
+            "label": "Fonte p125",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0096:2",
+        "title": "Analgesia no pronto-socorro: opções citadas",
+        "text": "- Dipirona 500 mg/mL, ampola de 2 mL: uma ampola diluída em 10 mL de água destilada.\n- Tramadol 50 mg/mL: a fonte indica infusão em 100 mL de SF 0,9% ou SG 5%, ao longo de uma hora.\n- Morfina 10 mg/mL: uma ampola diluída em 10 mL de SF 0,9%, administração lenta.\n- Nalbufina 10 mg/mL: uma ampola diluída em 100 a 250 mL de SF 0,9%, administração lenta.\n\nA fonte lista máximo de dipirona de 8 g/dia nessa passagem. Esse limite exige conferência, assim como as doses de opioides.",
+        "sourcePages": [
+          {
+            "page": 124,
+            "label": "Fonte p124",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 125,
+            "label": "Fonte p125",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0096:3",
+        "title": "Controle de urato",
+        "text": "Alopurinol 100 mg VO\n\n- Um comprimido ao dia, com aumento gradual de 50 a 100 mg a cada 4 semanas, segundo a fonte.\n\nO documento orienta não suspender alopurinol se o paciente já estiver utilizando durante a crise, mas sugere iniciar tratamento novo após o controle da dor.",
+        "sourcePages": [
+          {
+            "page": 124,
+            "label": "Fonte p124",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 125,
+            "label": "Fonte p125",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-lombalgia-mecanica-e-torcicolo",
+    "name": "Lombalgia mecânica e torcicolo",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ortopedia e reumatologia"],
+    "keywords": [
+      "lombalgia mecânica",
+      "lombalgia aguda",
+      "torcicolo",
+      "contratura muscular",
+      "dor lombar mecânica"
+    ],
+    "indications": "Analgesia, relaxante muscular e orientações de mobilidade na lombalgia mecânica e torcicolo.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 118,
+        "label": "Fonte p118",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 119,
+        "label": "Fonte p119",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 120,
+        "label": "Fonte p120",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0091"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0032",
+        "dcb": "Ciclobenzaprina"
+      },
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0046",
+        "dcb": "Diclofenaco"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0091:1",
+        "title": "Analgesia intravenosa citada",
+        "text": "Cetoprofeno 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, infundida em 20 minutos.\n- Pediatria no guia: 1 a 6 anos, 1 mg/kg/dose a cada 8 horas; 7 a 11 anos, 25 mg/dose a cada 8 horas.\n\nDipirona 1 g/2 mL\n\n- Uma ampola EV em bolus lento.\n\nTramadol 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, IV em 30 minutos.\n- Pediatria: 1 mg/kg/dose a cada 6 horas, conforme o documento.",
+        "sourcePages": [
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 119,
+            "label": "Fonte p119",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0091:2",
+        "title": "Medicações orais listadas",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 119,
+            "label": "Fonte p119",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0091:3",
+        "title": "Orientações do guia",
+        "text": "- Calor local quando apropriado.\n- Repouso relativo e redução de fatores de piora.",
+        "sourcePages": [
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 119,
+            "label": "Fonte p119",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 120,
+            "label": "Fonte p120",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

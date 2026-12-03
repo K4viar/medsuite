@@ -1,0 +1,998 @@
+[
+  {
+    "protocolId": "ref-aminas-vasoativas",
+    "name": "Aminas vasoativas",
+    "version": "reference-v1",
+    "protocolKind": "clinical_reference",
+    "careSetting": "both",
+    "specialties": ["Hemoterapia e farmacologia"],
+    "keywords": [
+      "aminas vasoativas",
+      "drogas vasoativas",
+      "DVA",
+      "noradrenalina",
+      "dobutamina",
+      "vasopressina",
+      "bomba de infusão"
+    ],
+    "indications": "Referência de diluições, concentrações e faixas de infusão das principais drogas vasoativas.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 193,
+        "label": "Fonte p193",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 194,
+        "label": "Fonte p194",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 195,
+        "label": "Fonte p195",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 196,
+        "label": "Fonte p196",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0122"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0049",
+        "dcb": "Dobutamina"
+      },
+      {
+        "sourceId": "FRM-0051",
+        "dcb": "Dopamina"
+      },
+      {
+        "sourceId": "FRM-0096",
+        "dcb": "Nitroglicerina"
+      },
+      {
+        "sourceId": "FRM-0098",
+        "dcb": "Noradrenalina"
+      },
+      {
+        "sourceId": "FRM-0097",
+        "dcb": "Nitroprussiato"
+      },
+      {
+        "sourceId": "FRM-0129",
+        "dcb": "Vasopressina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0122:1",
+        "title": "Noradrenalina",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 194,
+            "label": "Fonte p194",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 195,
+            "label": "Fonte p195",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0122:2",
+        "title": "Dobutamina",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 194,
+            "label": "Fonte p194",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 195,
+            "label": "Fonte p195",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0122:3",
+        "title": "Nitroglicerina",
+        "text": "Tridil® 50 mg/10 mL\n\n- Uma ampola em 240 mL de SF 0,9%.\n- Concentração declarada: 200 mcg/mL.\n- Início em 1 a 2 mL/h segundo a fonte.\n- Dose inicial citada de 5 mcg/min; faixa de 5 a 200 mcg/min.",
+        "sourcePages": [
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 194,
+            "label": "Fonte p194",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 195,
+            "label": "Fonte p195",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0122:4",
+        "title": "Nitroprussiato de sódio",
+        "text": "Nipride® 50 mg/2 mL\n\n- Preparo 1: uma ampola em 248 mL de SF 0,9%, 200 mcg/mL.\n- OU preparo 2: duas ampolas em 246 mL de SF 0,9%, 400 mcg/mL.\n- Velocidades iniciais exemplificadas: 5 mL/h e 2 a 3 mL/h, respectivamente.\n- Faixa citada: 0,3 a 2 mcg/kg/min, máximo de 10 mcg/kg/min.",
+        "sourcePages": [
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 194,
+            "label": "Fonte p194",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 195,
+            "label": "Fonte p195",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0122:5",
+        "title": "Dopamina",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 194,
+            "label": "Fonte p194",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 195,
+            "label": "Fonte p195",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0122:6",
+        "title": "Vasopressina",
+        "text": "Apresentação: 20 UI/ampola\n\n- Preparo descrito: 3 ampolas (60 UI) em 57 mL de SF 0,9% ou SG 5%, com concentração declarada de 1 UI/mL.\n- Dose citada: 0,01 a 0,04 UI/min, em BIC.",
+        "sourcePages": [
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 194,
+            "label": "Fonte p194",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 195,
+            "label": "Fonte p195",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-concentrado-de-hemacias",
+    "name": "Concentrado de hemácias",
+    "version": "reference-v1",
+    "protocolKind": "blood_product",
+    "careSetting": "both",
+    "specialties": ["Hemoterapia e farmacologia"],
+    "keywords": [
+      "concentrado de hemácias",
+      "hemotransfusão",
+      "transfusão de sangue",
+      "anemia aguda grave",
+      "hemocomponente"
+    ],
+    "indications": "Critérios de indicação, resposta esperada e tipos especiais de concentrado de hemácias.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 185,
+        "label": "Fonte p185",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 186,
+        "label": "Fonte p186",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0116"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0116:1",
+        "title": "Administração e acompanhamento",
+        "text": "- A fonte cita 60 a 120 minutos como duração ideal da infusão.\n- Tempo máximo indicado pelo guia: 4 horas.\n- Usar acesso venoso exclusivo, sem adicionar medicamentos ao hemocomponente.",
+        "sourcePages": [
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0116:2",
+        "title": "Resposta esperada",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0116:3",
+        "title": "Concentrado irradiado",
+        "text": "O guia relaciona sua utilização à prevenção da doença do enxerto contra o hospedeiro associada à transfusão. Lista:\n\n- Receptores de transplante de medula e pessoas imunossuprimidas após transplante de órgãos sólidos.\n- Transfusões entre familiares até o grau indicado pelo material.\n- Pacientes com linfoma de Hodgkin.",
+        "sourcePages": [
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0116:4",
+        "title": "Concentrado lavado",
+        "text": "A fonte menciona reações alérgicas transfusionais recorrentes não evitadas por pré-medicação.",
+        "sourcePages": [
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0116:5",
+        "title": "Concentrado desleucocitado",
+        "text": "São descritas como indicações ou objetivos:\n\n- Redução de reação febril transfusional.\n- Prevenção de aloimunização contra antígenos HLA.\n- Situações de reatividade ou aloimunização associada a HLA.\n- Pacientes com doença renal crônica candidatos a transplante.\n- Redução de risco de transmissão de CMV.\n\nIndicações não verificadas\n\nA necessidade de irradiação, lavagem e desleucocitação segue critérios específicos do serviço hemoterápico. A lista do guia não substitui essas indicações.",
+        "sourcePages": [
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-concentrado-de-plaquetas",
+    "name": "Concentrado de plaquetas",
+    "version": "reference-v1",
+    "protocolKind": "blood_product",
+    "careSetting": "both",
+    "specialties": ["Hemoterapia e farmacologia"],
+    "keywords": [
+      "concentrado de plaquetas",
+      "transfusão de plaquetas",
+      "plaquetopenia grave",
+      "trombocitopenia",
+      "hemocomponente"
+    ],
+    "indications": "Limiares transfusionais, doses e metas pré-procedimento para concentrado de plaquetas.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 186,
+        "label": "Fonte p186",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 187,
+        "label": "Fonte p187",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0117"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0117:1",
+        "title": "Dose descrita",
+        "text": "- Adultos: uma unidade para cada 10 kg, segundo o PDF.\n- A fonte não especifica aqui a equivalência entre unidades de plaquetas por método de obtenção e dose terapêutica.",
+        "sourcePages": [
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0117:2",
+        "title": "Limiares para transfusão citados",
+        "text": "| Situação descrita | Contagem registrada |\n| --- | --- |\n| Plaquetopenia importante | Inferior a 10.000/mm³ |\n| Paciente febril, com mucosite grave, anticoagulado ou com queda prevista | Inferior a 20.000/mm³ |\n| Sangramento gastrointestinal ou geniturinário importante | Inferior a 50.000/mm³ |\n| Sangramento espontâneo neurológico ou oftálmico | Inferior a 100.000/mm³ |\n\nA fonte usa a expressão sistema nervoso autônomo para o último cenário, que precisa ser esclarecida na revisão de origem.",
+        "sourcePages": [
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0117:3",
+        "title": "Metas antes de procedimentos mencionadas",
+        "text": "Acima de 50.000/mm³, conforme o PDF:\n\n- Endoscopia digestiva alta.\n- Broncoscopia com biópsia.\n- Cateter venoso central.\n- Punção lombar.\n- Paracentese e toracocentese.\n- Extração dentária.\n\nAcima de 100.000/mm³:\n\n- Procedimentos neurocirúrgicos e oftalmológicos.\n\nLimiar não é ordem automática\n\nOs números dependem do tipo exato de procedimento, risco hemorrágico, função plaquetária e contexto clínico. Não utilizar a tabela isoladamente.",
+        "sourcePages": [
+          {
+            "page": 186,
+            "label": "Fonte p186",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-crioprecipitado",
+    "name": "Crioprecipitado",
+    "version": "reference-v1",
+    "protocolKind": "blood_product",
+    "careSetting": "both",
+    "specialties": ["Hemoterapia e farmacologia"],
+    "keywords": [
+      "crioprecipitado",
+      "hipofibrinogenemia",
+      "fibrinogênio baixo",
+      "coagulopatia grave",
+      "hemocomponente"
+    ],
+    "indications": "Indicações clínicas e posologia de referência para transfusão de crioprecipitado.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 187,
+        "label": "Fonte p187",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0118"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0118:1",
+        "title": "Indicação mencionada",
+        "text": "O guia cita hipofibrinogenemia como indicação principal.",
+        "sourcePages": [
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0118:2",
+        "title": "Apresentação e dose descritas",
+        "text": "- Volume por unidade: 10 a 20 mL.\n- Dose inicial indicada no PDF: uma unidade para cada 10 kg.\n\nInformação incompleta para prescrição\n\nO capítulo não define alvo de fibrinogênio, indicação por procedimento, tempo de infusão ou monitorização. Não inferir esses parâmetros.",
+        "sourcePages": [
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-plasma-fresco-congelado",
+    "name": "Plasma fresco congelado",
+    "version": "reference-v1",
+    "protocolKind": "blood_product",
+    "careSetting": "both",
+    "specialties": ["Hemoterapia e farmacologia"],
+    "keywords": [
+      "plasma fresco congelado",
+      "PFC",
+      "coagulopatia",
+      "reversão de sangramento",
+      "hemocomponente"
+    ],
+    "indications": "Indicações transfusionais de referência para plasma fresco congelado.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 187,
+        "label": "Fonte p187",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0119"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0119:1",
+        "title": "Indicações descritas na fonte",
+        "text": "- Deficiência de múltiplos fatores de coagulação associada a sangramento ativo.\n- Prevenção de sangramento em pessoas com deficiência de fatores que serão submetidas a procedimento invasivo.\n- A fonte também menciona INR acima de 1,5 ou TTPa maior que 1,5 vez o controle nesse contexto.\n\nLaboratório isolado não determina transfusão\n\nA indicação depende do tipo de coagulopatia, sangramento, procedimento, riscos e opções específicas de reposição. O PDF não define volume, velocidade nem todos os critérios.",
+        "sourcePages": [
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-referencia-de-analgesicos",
+    "name": "Referência de analgésicos",
+    "version": "reference-v1",
+    "protocolKind": "clinical_reference",
+    "careSetting": "both",
+    "specialties": ["Hemoterapia e farmacologia"],
+    "keywords": [
+      "referência de analgésicos",
+      "tabela de analgésicos",
+      "doses de AINEs",
+      "analgesia oral e venosa",
+      "opioides referência"
+    ],
+    "indications": "Guia rápido de apresentações e doses de referência de analgésicos, AINEs e opioides.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 191,
+        "label": "Fonte p191",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 192,
+        "label": "Fonte p192",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 193,
+        "label": "Fonte p193",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0121"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0046",
+        "dcb": "Diclofenaco"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0094",
+        "dcb": "Naproxeno"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0121:1",
+        "title": "Analgésicos e AINEs por via oral",
+        "text": "| Fármaco | Esquema descrito no PDF |\n| --- | --- |\n| Dipirona 1 g | 1 comprimido VO a cada 6 horas |\n| Paracetamol, apresentação escrita “750 g” | 1 comprimido a cada 8 horas; apresentação de 500 mg a cada 6 horas; máximo anotado 4 g/dia |\n| Ibuprofeno 400 mg | 1 comprimido a cada 6 horas |\n| Cetoprofeno 150 mg | 1 comprimido a cada 12 horas, até 5 dias |\n| Diclofenaco 50 mg | 1 comprimido a cada 12 horas, até 5 dias |\n| Naproxeno 500 mg | 1 comprimido a cada 12 horas |\n| Paracetamol/cafeína/carisoprodol/diclofenaco 300/30/125/50 mg | 1 comprimido a cada 8 ou 12 horas, até 7 dias |",
+        "sourcePages": [
+          {
+            "page": 191,
+            "label": "Fonte p191",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 192,
+            "label": "Fonte p192",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0121:2",
+        "title": "Doses pediátricas citadas",
+        "text": "- Dipirona: 10 a 15 mg/kg/dose.\n- Paracetamol: 10 a 15 mg/kg/dose a cada 6 horas, limite de 75 mg/kg/dia segundo o guia.\n- Ibuprofeno: 10 mg/kg/dose a cada 8 horas. A fonte descreve equivalências em gotas para apresentações de 50 e 100 mg/mL.\n\nApresentação em gotas\n\nA quantidade de gotas depende do gotejador e da concentração específica do fabricante; confirmar antes do uso.",
+        "sourcePages": [
+          {
+            "page": 191,
+            "label": "Fonte p191",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 192,
+            "label": "Fonte p192",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0121:3",
+        "title": "Medicações parenterais citadas",
+        "text": "Dipirona 1 g/2 mL\n\n- Uma ampola EV em bolus lento.\n- Pediatria: 10 a 15 mg/kg/dose.\n\nTramadol 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, IV em 30 minutos.\n- Pediatria: 1 a 2 mg/kg/dose a cada 6 horas, conforme o material.\n\nCetoprofeno 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, IV em 20 minutos.\n- Pediatria: 1 a 6 anos, 1 mg/kg/dose a cada 8 horas; 7 a 11 anos, 25 mg/dose a cada 8 horas.\n\nMorfina 10 mg/mL\n\n- O guia descreve uma ampola diluída em 10 mL de água destilada, seguida de administração de 4 a 5 mL.\n- Pediatria: 0,1 a 0,2 mg/kg/dose.\n\nDose de opioide depende da concentração final\n\nCalcular miligramas por dose, não copiar somente o volume descrito após diluição.",
+        "sourcePages": [
+          {
+            "page": 191,
+            "label": "Fonte p191",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 192,
+            "label": "Fonte p192",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 193,
+            "label": "Fonte p193",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-referencia-de-antimicrobianos",
+    "name": "Referência de antimicrobianos",
+    "version": "reference-v1",
+    "protocolKind": "clinical_reference",
+    "careSetting": "both",
+    "specialties": ["Hemoterapia e farmacologia"],
+    "keywords": [
+      "referência de antimicrobianos",
+      "tabela de antibióticos",
+      "guia de antibióticos",
+      "posologia antimicrobiana"
+    ],
+    "indications": "Tabela de referência de apresentações e posologias de antimicrobianos orais, IM e IV.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 187,
+        "label": "Fonte p187",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 188,
+        "label": "Fonte p188",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 189,
+        "label": "Fonte p189",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 190,
+        "label": "Fonte p190",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 191,
+        "label": "Fonte p191",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0120"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0015",
+        "dcb": "Benzilpenicilina benzatina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0021",
+        "dcb": "Cefalexina"
+      },
+      {
+        "sourceId": "FRM-0023",
+        "dcb": "Cefepima"
+      },
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0034",
+        "dcb": "Claritromicina"
+      },
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      },
+      {
+        "sourceId": "FRM-0063",
+        "dcb": "Fosfomicina"
+      },
+      {
+        "sourceId": "FRM-0082",
+        "dcb": "Linezolida"
+      },
+      {
+        "sourceId": "FRM-0080",
+        "dcb": "Levofloxacino"
+      },
+      {
+        "sourceId": "FRM-0095",
+        "dcb": "Nitrofurantoína"
+      },
+      {
+        "sourceId": "FRM-0085",
+        "dcb": "Meropenem"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0102",
+        "dcb": "Oxacilina"
+      },
+      {
+        "sourceId": "FRM-0107",
+        "dcb": "Piperacilina e tazobactam"
+      },
+      {
+        "sourceId": "FRM-0118",
+        "dcb": "Sulfametoxazol e trimetoprima"
+      },
+      {
+        "sourceId": "FRM-0128",
+        "dcb": "Vancomicina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0120:1",
+        "title": "Antimicrobianos orais e intramusculares",
+        "text": "| Fármaco e apresentação | Esquema descrito na fonte |\n| --- | --- |\n| Penicilina benzatina 1.200.000 UI | 1 a 2 ampolas IM conforme foco; um frasco em faringoamigdalite, dois em sífilis. Pediatria: 600 mil UI abaixo de 27 kg; 1,2 milhão UI acima |\n| Amoxicilina + clavulanato 500/125 mg | 1 comprimido VO a cada 8 horas; pediatria: 50 a 90 mg/kg/dia |\n| Amoxicilina + clavulanato 875/125 mg | 1 comprimido VO a cada 12 horas; pediatria: 50 a 90 mg/kg/dia |\n| Cefuroxima 500 mg | 1 comprimido VO a cada 12 horas |\n| Azitromicina 500 mg | 1 comprimido VO ao dia, por 5 dias; pediatria 10 mg/kg/dia |\n| Claritromicina 500 mg | 1 comprimido VO a cada 12 horas |\n| Ciprofloxacino 500 mg | 1 comprimido VO a cada 12 horas; pediatria: 20 a 30 mg/kg/dia |\n| Levofloxacino 750 mg | 1 comprimido VO ao dia; pediatria descrita com 8 a 10 mg/kg/dose a cada 12 horas entre 6 meses e 5 anos, ou 10 mg/kg/dose ao dia acima de 5 anos |\n| Fosfomicina 3 g/envelope | 1 envelope VO em dose única, diluído em água |\n| Sulfametoxazol + trimetoprima 800/160 mg | 1 comprimido VO a cada 12 horas; dose pediátrica anotada: 40 mg/kg/dia sem identificação do componente |\n| Doxiciclina 100 mg | 1 comprimido VO a cada 12 horas |\n| Metronidazol 400 mg ou 250 mg | 400 mg VO a cada 8 horas ou 2 comprimidos de 250 mg a cada 8 horas; pediatria 7,5 mg/kg/dose a cada 8 horas |\n| Nitrofurantoína 100 mg | 1 comprimido VO a cada 6 horas; pediatria 5 a 7 mg/kg/dia em 4 doses |\n| Cefalexina 500 mg | 1 comprimido VO a cada 6 horas; pediatria 50 mg/kg/dia em 3 ou 4 doses |\n| Clindamicina 300 mg | 2 comprimidos VO a cada 6 horas; pediatria 40 mg/kg/dia a cada 8 horas |\n\nDoses pediátricas de associações\n\nPara medicamentos combinados, conferir qual componente fundamenta o cálculo em mg/kg.",
+        "sourcePages": [
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 188,
+            "label": "Fonte p188",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 189,
+            "label": "Fonte p189",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 190,
+            "label": "Fonte p190",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 191,
+            "label": "Fonte p191",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0120:2",
+        "title": "Antimicrobianos intravenosos",
+        "text": "| Medicamento | Esquema citado |\n| --- | --- |\n| Ceftriaxona 1 g | 2 g EV a cada 24 horas; para SNC o PDF cita 2 g a cada 12 horas. Pediatria 50 a 100 mg/kg/dia |\n| Cefepima 2 g | 2 g EV a cada 8 horas; pediatria 50 mg/kg/dia a cada 8 horas |\n| Ciprofloxacino 400 mg/200 mL | 1 bolsa EV a cada 12 horas; pediatria 20 a 30 mg/kg/dia |\n| Levofloxacino 500 mg/100 mL | 1 bolsa EV a cada 24 horas; pediatria com esquema por faixa etária idêntico ao descrito acima |\n| Piperacilina + tazobactam 4,5 g | 1 frasco EV a cada 6 horas; pediatria 100 mg/kg/dose a cada 8 horas |\n| Meropenem 1 g | 1 g EV a cada 8 horas; pediatria 10 a 40 mg/kg EV a cada 8 horas entre 3 meses e 12 anos |\n| Vancomicina 500 mg/frasco | Cada frasco diluído em 250 mL de SF 0,9%; a fonte indica 25 a 30 mg/kg como ataque e 15 a 20 mg/kg a cada 12 horas como manutenção; pediatria 40 a 60 mg/kg/dia |\n| Linezolida 600 mg | 1 frasco EV a cada 12 horas |\n| Oxacilina 500 mg | 1 frasco EV a cada 4 horas; pediatria 150 a 200 mg/kg/dia a cada 6 horas |\n\nFármacos com janela terapêutica e ajustes\n\nVancomicina, aminoglicosídeos, betalactâmicos EV e outros antibióticos exigem avaliação de função renal, peso, foco, sensibilidade e monitorização. O quadro não contém esses parâmetros completos.",
+        "sourcePages": [
+          {
+            "page": 187,
+            "label": "Fonte p187",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 188,
+            "label": "Fonte p188",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 189,
+            "label": "Fonte p189",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 190,
+            "label": "Fonte p190",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 191,
+            "label": "Fonte p191",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

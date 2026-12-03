@@ -1,0 +1,27 @@
+{
+  "name": "@medsuite/clinical-facts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./patient": "./src/patient.ts",
+    "./record": "./src/record.ts",
+    "./jobs": "./src/jobs.ts",
+    "./pairing": "./src/pairing.ts",
+    "./system-audit": "./src/system-audit.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test bun-test"
+  },
+  "dependencies": {
+    "@medsuite/contracts": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

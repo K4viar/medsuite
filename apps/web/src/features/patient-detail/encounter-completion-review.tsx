@@ -1,0 +1,113 @@
+import { useId, useRef } from "react";
+import { CheckCircle2, CircleAlert, FileCheck2 } from "lucide-react";
+import { Badge, Button } from "../../components/ui/primitives";
+import { useDialogFocus } from "../../components/use-dialog-focus";
+
+const noSignedDocuments: readonly { id: string; title: string; signatureLabel: string }[] = [];
+
+export function EncounterCompletionReview({
+  fields,
+  signedDocuments = noSignedDocuments,
+  canConfirm,
+  recording,
+  pending,
+  error,
+  onClose,
+  onEdit,
+  onConfirm,
+}: {
+  fields: readonly { label: string; complete: boolean }[];
+  signedDocuments?: readonly { id: string; title: string; signatureLabel: string }[] | undefined;
+  canConfirm: boolean;
+  recording: boolean;
+  pending: boolean;
+  error: Error | null;
+  onClose: () => void;
+  onEdit: () => void;
+  onConfirm: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useDialogFocus(dialogRef, onClose, !pending);
+  const hasMissingFields = fields.some(({ complete }) => !complete);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      className="m-auto max-h-[90dvh] w-[min(94vw,34rem)] overflow-auto rounded-xl border border-clinical-border bg-clinical-surface p-5 text-clinical-text shadow-xl backdrop:bg-black/55"
+    >
+      <h2 id={titleId} tabIndex={-1} data-dialog-initial-focus className="font-semibold">
+        Concluir atendimento
+      </h2>
+      <p className="mb-4 mt-1 text-sm text-clinical-muted">
+        Revise o registro e os itens vinculados antes de encerrar.
+      </p>
+      <ul className="grid gap-2">
+        {fields.map(({ label, complete }) => (
+          <li
+            key={label}
+            className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+              complete
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
+                : "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+            }`}
+          >
+            {complete ? (
+              <CheckCircle2 size={16} aria-hidden="true" />
+            ) : (
+              <CircleAlert size={16} aria-hidden="true" />
+            )}
+            {label}: {complete ? "preenchido" : "pendente"}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm">
+        {hasMissingFields
+          ? "Preencha os campos pendentes para concluir."
+          : "Confirma o encerramento deste atendimento?"}
+      </p>
+      {signedDocuments.length > 0 ? (
+        <div className="mt-3 grid gap-2 rounded-lg border border-clinical-border bg-clinical-surface-subtle p-3 text-xs">
+          <div className="flex items-center gap-1.5 font-semibold text-clinical-text">
+            <FileCheck2 size={15} className="text-clinical-success" aria-hidden="true" />
+            <span>
+              {signedDocuments.length}{" "}
+              {signedDocuments.length === 1
+                ? "documento assinado disponível para compartilhar ou imprimir após concluir"
+                : "documentos assinados disponíveis para compartilhar ou imprimir após concluir"}
+            </span>
+          </div>
+          <ul className="grid gap-1">
+            {signedDocuments.map((doc) => (
+              <li key={doc.id} className="flex items-center justify-between gap-2">
+                <span className="font-medium">{doc.title}</span>
+                <Badge tone="green">Assinado</Badge>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {recording && (
+        <output className="block text-sm">Encerre a gravação antes de concluir.</output>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {error.message}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          disabled={pending}
+          onClick={hasMissingFields ? onEdit : onClose}
+        >
+          {hasMissingFields ? "Preencher campos pendentes" : "Voltar"}
+        </Button>
+        <Button disabled={pending || !canConfirm || hasMissingFields} onClick={onConfirm}>
+          {pending ? "Concluindo..." : "Confirmar conclusão"}
+        </Button>
+      </div>
+    </dialog>
+  );
+}

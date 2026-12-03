@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun", "node"]
+  },
+  "include": [
+    "../playwright.config.ts",
+    "e2e/**/*.ts",
+    "e2e-desktop/**/*.ts",
+    "seed/**/*.ts",
+    "performance/**/*.ts",
+    "fuzz-ui/**/*.ts",
+    "bombadil/run.ts",
+    "property.ts"
+  ]
+}

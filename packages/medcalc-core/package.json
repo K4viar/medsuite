@@ -1,0 +1,27 @@
+{
+  "name": "@medsuite/medcalc-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./lean/native": "./src/lean/nativeEngine.bun.ts",
+    "./lean/http": "./src/lean/httpEngine.browser.ts",
+    "./lean-engine/*": "./lean-engine/*",
+    "./*": "./src/*.ts"
+  },
+  "imports": {
+    "#lean-engine": {
+      "bun": "./src/lean/nativeEngine.bun.ts",
+      "default": "./src/lean/httpEngine.browser.ts"
+    }
+  },
+  "dependencies": {
+    "effect": "catalog:",
+    "@medsuite/contracts": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  }
+}

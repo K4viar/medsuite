@@ -1,0 +1,272 @@
+import { googleCalendarConflictLabel } from "@medsuite/client-runtime/google-calendar";
+import type { Appointment, UpdateAppointmentInput } from "@medsuite/contracts/appointment";
+import { CalculatorDateTimeInput } from "@medsuite/medcalc-ui/components/calculator";
+import { formatDate } from "@medsuite/shared/patient-display";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Button, Field, Input, Textarea } from "../../components/ui/primitives";
+import { listPatients, queryKeys, updateAppointment } from "../../lib/api";
+import { checkScheduleConflicts } from "../../lib/api/schedule";
+import { useDebouncedValue } from "../../lib/use-debounced-value";
+
+export function AppointmentEditor({
+  appointment,
+  initialFocus = "datetime",
+  onCancel,
+  onSaved,
+}: {
+  appointment: Appointment;
+  initialFocus?: "patient" | "datetime";
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const patientInput = useRef<HTMLInputElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (initialFocus === "patient") patientInput.current?.focus();
+    else dateInput.current?.focus();
+  }, [initialFocus]);
+  const [selectedPatient, setSelectedPatient] = useState<{ id: string; fullName: string } | null>(
+    appointment.patientId ? { id: appointment.patientId, fullName: appointment.patientName } : null,
+  );
+  const [patientSearch, setPatientSearch] = useState(appointment.patientName);
+  const [startsAt, setStartsAt] = useState(() =>
+    localDateTimeInput(new Date(appointment.startsAt)),
+  );
+  const [durationMinutes, setDurationMinutes] = useState(appointment.durationMinutes);
+  const [reason, setReason] = useState(appointment.reason);
+  const [notes, setNotes] = useState(appointment.notes);
+  const debouncedSearch = useDebouncedValue(patientSearch, 220);
+  const shouldSearchPatients =
+    debouncedSearch.trim().length >= 2 &&
+    (!selectedPatient || debouncedSearch.trim() !== selectedPatient.fullName);
+
+  const patientsQuery = useQuery({
+    queryKey: queryKeys.patients(debouncedSearch),
+    queryFn: () => listPatients(debouncedSearch),
+    enabled: shouldSearchPatients,
+    placeholderData: (previous) => previous,
+  });
+
+  const parsedStart = parseAppointmentStart(startsAt);
+  const validDuration =
+    Number.isInteger(durationMinutes) && durationMinutes >= 5 && durationMinutes <= 480;
+  const canSubmit = parsedStart !== null && validDuration;
+  const timeInput = {
+    startsAt: parsedStart?.toISOString() ?? "",
+    durationMinutes,
+    clinicianUserId: appointment.clinicianUserId ?? "",
+    locationId: appointment.locationId ?? null,
+    serviceId: appointment.serviceId ?? null,
+    appointmentId: appointment.id,
+  };
+  const conflictKey = JSON.stringify(timeInput);
+  const debouncedConflict = useDebouncedValue(conflictKey, 250);
+  const rescheduling =
+    canSubmit &&
+    !!timeInput.clinicianUserId &&
+    (Date.parse(appointment.startsAt) !== parsedStart?.getTime() ||
+      appointment.durationMinutes !== durationMinutes);
+  const conflicts = useQuery({
+    queryKey: [...queryKeys.appointmentsRoot, "schedule-conflicts", conflictKey],
+    queryFn: () => checkScheduleConflicts(timeInput),
+    enabled: rescheduling && conflictKey === debouncedConflict,
+  });
+  const overlapsGoogle =
+    rescheduling && conflicts.data?.some(({ kind }) => kind === "google_calendar");
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      const patch: UpdateAppointmentInput = {
+        startsAt: timeInput.startsAt,
+        durationMinutes,
+        reason: reason.trim(),
+        notes: notes.trim(),
+      };
+      if (selectedPatient && selectedPatient.id !== appointment.patientId) {
+        patch.patientId = selectedPatient.id;
+        patch.patientName = selectedPatient.fullName;
+      }
+      return updateAppointment(appointment.id, patch);
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.appointmentsRoot }),
+      ]);
+      onSaved();
+    },
+  });
+
+  return (
+    <form
+      className="mt-3 grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60 md:col-span-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (canSubmit && !saveMutation.isPending) {
+          saveMutation.mutate();
+        }
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Field label="Paciente vinculado">
+            <Input
+              ref={patientInput}
+              value={patientSearch}
+              placeholder="Digite nome, CPF ou telefone para vincular"
+              onChange={(event) => {
+                setPatientSearch(event.target.value);
+                if (selectedPatient && event.target.value !== selectedPatient.fullName) {
+                  setSelectedPatient(null);
+                }
+              }}
+            />
+          </Field>
+          {shouldSearchPatients && patientsQuery.data?.patients.length ? (
+            <div className="grid gap-1 rounded-md border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+              {patientsQuery.data.patients.slice(0, 6).map((patient) => (
+                <button
+                  key={patient.id}
+                  type="button"
+                  className="rounded px-2 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-700"
+                  onClick={() => {
+                    setSelectedPatient({ id: patient.id, fullName: patient.fullName });
+                    setPatientSearch(patient.fullName);
+                  }}
+                >
+                  <span className="font-medium text-clinical-text">{patient.fullName}</span>
+                  <span className="block text-xs text-clinical-muted">
+                    {formatDate(patient.dateOfBirth)} · {patient.documentId} ·{" "}
+                    {patient.phone || "sem telefone"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {patientsQuery.isFetching && shouldSearchPatients ? (
+            <output className="block text-xs text-clinical-muted">Buscando pacientes...</output>
+          ) : null}
+          {shouldSearchPatients &&
+          !patientsQuery.isFetching &&
+          patientsQuery.isSuccess &&
+          !patientsQuery.data.patients.length ? (
+            <output className="block text-xs text-clinical-muted">
+              Nenhum paciente encontrado. Confira o termo da busca.
+            </output>
+          ) : null}
+          {selectedPatient ? (
+            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              Paciente selecionado: {selectedPatient.fullName}
+            </p>
+          ) : (
+            <p className="text-xs text-amber-800 dark:text-amber-300">
+              Selecione um paciente cadastrado na lista para vincular ao prontuário.
+            </p>
+          )}
+        </div>
+        <CalculatorDateTimeInput
+          label="Data e hora"
+          ref={dateInput}
+          required
+          value={startsAt}
+          error={startsAt && !parsedStart ? "Informe uma data e hora válidas." : undefined}
+          onChange={setStartsAt}
+        />
+        <Field label="Duração (min)">
+          <Input
+            type="number"
+            min={5}
+            max={480}
+            step={5}
+            required
+            value={durationMinutes}
+            onChange={(event) => setDurationMinutes(Number(event.target.value))}
+          />
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Motivo">
+            <Input value={reason} onChange={(event) => setReason(event.target.value)} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
+          <Field label="Notas">
+            <Textarea
+              className="min-h-16"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+            />
+          </Field>
+        </div>
+      </div>
+      {overlapsGoogle && (
+        <output className="block rounded-lg border border-clinical-warning/40 bg-clinical-warning-surface p-3 text-sm text-clinical-warning">
+          {googleCalendarConflictLabel}
+        </output>
+      )}
+      {rescheduling && conflicts.isError && (
+        <p role="alert" className="text-sm text-clinical-danger">
+          Não foi possível verificar conflitos.
+        </p>
+      )}
+      {saveMutation.error ? (
+        <p className="text-sm text-red-700 dark:text-red-300" role="alert">
+          {saveMutation.error.message}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={!canSubmit || saveMutation.isPending}>
+          {saveMutation.isPending ? "Salvando..." : "Salvar alteração"}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={saveMutation.isPending}
+          onClick={onCancel}
+        >
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function formatAppointmentDate(value: string): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+export function formatAppointmentTime(value: string): string {
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(
+    new Date(value),
+  );
+}
+
+export function localDateTimeInput(date: Date): string {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+export function parseAppointmentStart(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u.test(value)) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+export function todayLocalDate(): string {
+  return localDateTimeInput(new Date()).slice(0, 10);
+}
+
+export function appointmentDayWindow(day: Date) {
+  const start = new Date(day);
+  start.setHours(0, 0, 0, 0);
+  const nextDay = new Date(start);
+  nextDay.setDate(nextDay.getDate() + 1);
+  nextDay.setHours(0, 0, 0, 0);
+  return { startsFrom: start.toISOString(), startsBefore: nextDay.toISOString() };
+}

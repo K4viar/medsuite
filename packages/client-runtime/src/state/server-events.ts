@@ -1,0 +1,172 @@
+import type { SessionStatus } from "@medsuite/contracts/auth";
+import type { JobProgress, JobSummary } from "@medsuite/contracts/jobs";
+import type { PepServerEvent } from "@medsuite/contracts/server-event";
+import type { ServerRuntimeEvent } from "../connection/supervisor";
+import type { createQueryKeys } from "./query-keys";
+
+type ClientQueryKey = readonly (string | number)[];
+type JobDetails = JobSummary | { id: string; progress: JobProgress };
+
+type QueryKeys = ReturnType<typeof createQueryKeys>;
+
+export interface ServerEventCache {
+  invalidate(key: ClientQueryKey): void;
+  setSession(key: ClientQueryKey, session: SessionStatus): void;
+  updateJob(key: ClientQueryKey, update: (previous?: JobDetails) => JobDetails | undefined): void;
+  clearPrivate(): void;
+}
+
+export function applyServerEvent(
+  event: ServerRuntimeEvent,
+  keys: QueryKeys,
+  cache: ServerEventCache,
+  revokeAccess: () => void,
+): void {
+  switch (event.type) {
+    case "session.status":
+      cache.setSession(keys.session, event.session);
+      if (!event.session.authenticated) {
+        revokeAccess();
+        cache.clearPrivate();
+      }
+      break;
+    case "audit.appended":
+      cache.invalidate(keys.auditEvents);
+      break;
+    case "server.ready":
+      cache.invalidate(keys.environment);
+      break;
+    case "record.changed":
+      for (const key of keysForChangedRecord(event, keys)) cache.invalidate(key);
+      break;
+    case "encounter.focus.changed":
+      cache.invalidate(keys.activeEncounter);
+      break;
+    case "job.created":
+      cache.updateJob(keys.job(event.job.id), () => event.job);
+      cache.invalidate(keys.jobs);
+      break;
+    case "job.progress":
+      cache.updateJob(keys.job(event.jobId), (previous) => ({
+        ...previous,
+        id: event.jobId,
+        progress: event.progress,
+      }));
+      break;
+    case "job.completed":
+    case "job.failed":
+      cache.updateJob(keys.job(event.jobId), (previous) => {
+        if (!previous || !("status" in previous)) return previous;
+        return event.type === "job.completed"
+          ? { ...previous, status: "succeeded" }
+          : { ...previous, status: "failed", error: event.error.message };
+      });
+      cache.invalidate(keys.jobs);
+      break;
+  }
+}
+
+function keysForChangedRecord(
+  event: Extract<PepServerEvent, { type: "record.changed" }>,
+  keys: QueryKeys,
+): ClientQueryKey[] {
+  const patientId = event.patientId ?? (event.entityType === "patient" ? event.entityId : null);
+  const trash = [...keys.workspaceRoot, "trash"];
+  const pending = [...keys.workspaceRoot, "pending"];
+  const patientKeys = patientId ? [keys.patient(patientId)] : [];
+
+  switch (event.entityType) {
+    case "appointment":
+      return [
+        keys.dashboard,
+        keys.appointmentsRoot,
+        keys.scheduleRoot,
+        pending,
+        trash,
+        ...patientKeys,
+      ];
+    case "scheduleAvailability":
+    case "scheduleBlock":
+    case "holidayPreference":
+    case "clinicLocation":
+    case "clinicService":
+      return [keys.scheduleRoot, keys.appointmentsRoot];
+    case "waitlistEntry":
+      return [keys.scheduleRoot, keys.appointmentsRoot, ...patientKeys];
+    case "letterhead":
+      return [keys.letterheads, keys.clinicalLibraryRoot];
+    case "documentTemplate":
+    case "savedPrompt":
+      return [keys.clinicalLibraryRoot, keys.consultationTemplates, trash];
+    case "knowledgeDocument":
+    case "assistantMemory":
+      return [keys.clinicalLibraryRoot, keys.consultationTemplates];
+    case "assistantThread":
+      return [keys.assistantThreadsRoot, keys.assistantThreadRoot, trash, ...patientKeys];
+    case "pendingItem":
+    case "notificationAlert":
+    case "notificationPreferences":
+    case "apiKey":
+    case "mcpServer":
+    case "googleCalendarBinding":
+    case "patientGroup":
+      return [keys.workspaceRoot, ...patientKeys];
+    case "patientExtended":
+      return [keys.patientsRoot, keys.workspaceRoot, ...patientKeys];
+    case "consultation":
+      return [
+        keys.globalEncounters,
+        keys.activeEncounter,
+        trash,
+        pending,
+        keys.dashboard,
+        ...(patientId
+          ? [keys.patient(patientId), keys.consultations(patientId), keys.timeline(patientId)]
+          : []),
+      ];
+    case "encounterDocument":
+      return [
+        keys.encounterDocumentsRoot,
+        trash,
+        keys.globalEncounters,
+        ...(patientId ? [keys.patient(patientId), keys.timeline(patientId)] : []),
+      ];
+  }
+
+  if (!patientId) return [];
+
+  const patient = keys.patient(patientId);
+  const timeline = keys.timeline(patientId);
+  switch (event.entityType) {
+    case "patient":
+      return [
+        keys.patientsRoot,
+        patient,
+        [...keys.workspaceRoot, "directory"],
+        [...keys.workspaceRoot, "completeness"],
+        keys.globalEncounters,
+      ];
+    case "prescription":
+      return [patient, keys.prescriptions(patientId), timeline];
+    case "examRequest":
+      return [patient, keys.examRequests(patientId), timeline];
+    case "patientDocument":
+      return [patient, keys.patientDocuments(patientId), timeline];
+    case "medicalCertificate":
+      return [patient, keys.certificates(patientId), timeline];
+    case "patientSafetyEntry":
+      return [patient, keys.patientSafety(patientId), timeline];
+    case "clinicalSummary":
+      return [patient, keys.clinicalSummary(patientId)];
+    case "vitalSigns":
+      return [patient, keys.vitalSigns(patientId), timeline];
+    case "labResult":
+      return [patient, keys.patientLabs(patientId), keys.patientLongitudinal(patientId), timeline];
+    case "acceptedScore":
+      return [patient];
+    case "transcriptFinal":
+      return [patient, keys.encounterTranscripts(event.entityId)];
+    default:
+      return [];
+  }
+}

@@ -1,0 +1,309 @@
+import { makeModelRegistry, ModelRegistry, type ModelRegistryOptions } from "@medsuite/ai-pipeline";
+import {
+  AiRole,
+  type AiServicesStatus,
+  type AiSetupStatus,
+  type ClinicianAiSettings,
+  type LocalProvider,
+  type PublicClinicianAiSettings,
+} from "@medsuite/contracts/ai/provider-config";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import { ZdrPolicyViolationError } from "@medsuite/contracts/primitives/errors";
+import { Context, Effect, Layer } from "effect";
+import { NativeClinicalService } from "./native-clinical";
+import type { ClinicalContext } from "../native-clinical/context";
+import { stableId } from "./encounter-identity";
+import { readLocalAuthState } from "../auth/local-auth";
+import { GpuScheduler } from "./gpu-scheduler";
+import { inspectAiServicesStatus, inspectAiSetup } from "./ai-setup";
+import {
+  makeD1DecisionBackend,
+  makeHeavyLlmWrapper,
+  makeOpenMedPiiBackend,
+  type LocalAiRuntimeOptions,
+} from "./local-ai-backends";
+
+export function aiSettings(context: ClinicalContext): ClinicianAiSettings {
+  const { vault } = context;
+  const record = context.find("aiSettings", stableId("ai-settings", context.actor.id));
+  if (!record) return {};
+  const keyId = stableId("ai-provider-keys", vault.deviceId, context.actor.id);
+  const saved = readLocalAuthState(vault).state.aiProviderKeys?.[keyId];
+  const settings = { ...record.entity };
+  for (const role of AiRole.literals) {
+    const provider = settings[role];
+    if (provider?.kind !== "local") continue;
+    const { apiKey: legacyKey, ...local } = provider;
+    const credential = saved?.[role];
+    const key =
+      credential?.baseUrl === local.baseUrl
+        ? credential.key
+        : legacyKey && vault.factDeviceId(record.revision.factId) === vault.deviceId
+          ? legacyKey
+          : undefined;
+    settings[role] = key ? { ...local, apiKey: key } : local;
+  }
+  return settings;
+}
+
+function saveSettings(context: ClinicalContext, input: ClinicianAiSettings) {
+  const { vault, actor } = context;
+  const keyId = stableId("ai-provider-keys", vault.deviceId, actor.id);
+  const settings = { ...input };
+  const keys: Record<string, { baseUrl: string; key: string }> = {};
+  for (const role of AiRole.literals) {
+    const provider = input[role];
+    if (provider?.kind !== "local" || !provider.apiKey) continue;
+    const { apiKey, ...local } = provider;
+    keys[role] = { baseUrl: local.baseUrl, key: apiKey };
+    settings[role] = local;
+  }
+  vault.transaction(() => {
+    const { state, revision } = readLocalAuthState(vault);
+    const aiProviderKeys = { ...state.aiProviderKeys };
+    if (Object.keys(keys).length || keyId in aiProviderKeys) {
+      if (Object.keys(keys).length) aiProviderKeys[keyId] = keys;
+      else delete aiProviderKeys[keyId];
+      vault.replaceSystemState(revision, { ...state, aiProviderKeys });
+    }
+    context.save(
+      "aiSettings",
+      stableId("ai-settings", actor.id),
+      settings,
+      { roles: Object.keys(settings) },
+      { reason: "Provedores de IA atualizados" },
+    );
+  });
+  return publicSettings(input);
+}
+
+const publicLocal = ({ apiKey, ...provider }: LocalProvider) => ({
+  ...provider,
+  hasApiKey: apiKey !== undefined,
+});
+
+export function publicSettings(config: ClinicianAiSettings): typeof PublicClinicianAiSettings.Type {
+  const result: {
+    -readonly [
+      K in keyof typeof PublicClinicianAiSettings.Type
+    ]?: (typeof PublicClinicianAiSettings.Type)[K];
+  } = {};
+  if (config.stt) {
+    result.stt = config.stt.kind === "local" ? publicLocal(config.stt) : config.stt;
+  }
+  if (config.deidentifier) {
+    result.deidentifier =
+      config.deidentifier.kind === "local"
+        ? publicLocal(config.deidentifier)
+        : config.deidentifier.kind === "openmed_pii"
+          ? config.deidentifier
+          : (({ apiKeyRef: _, ...rest }) => rest)(config.deidentifier);
+  }
+  if (config.scribe) {
+    result.scribe =
+      config.scribe.kind === "local"
+        ? publicLocal(config.scribe)
+        : (({ apiKeyRef: _, ...rest }) => rest)(config.scribe);
+  }
+  if (config.score_router) {
+    result.score_router =
+      config.score_router.kind === "local"
+        ? publicLocal(config.score_router)
+        : config.score_router.kind === "d1_2b"
+          ? config.score_router
+          : (({ apiKeyRef: _, ...rest }) => rest)(config.score_router);
+  }
+  if (config.score_extractor) {
+    result.score_extractor =
+      config.score_extractor.kind === "local"
+        ? publicLocal(config.score_extractor)
+        : (({ apiKeyRef: _, ...rest }) => rest)(config.score_extractor);
+  }
+  if (config.rx_selector) {
+    result.rx_selector =
+      config.rx_selector.kind === "local"
+        ? publicLocal(config.rx_selector)
+        : config.rx_selector.kind === "d1_2b"
+          ? config.rx_selector
+          : (({ apiKeyRef: _, ...rest }) => rest)(config.rx_selector);
+  }
+  return result;
+}
+
+export type PublicAiSettings = ReturnType<typeof publicSettings>;
+const ActiveModelRegistry = Context.Reference<
+  Context.Service.Shape<typeof ModelRegistry> | undefined
+>("@medsuite/ActiveModelRegistry", { defaultValue: () => undefined });
+
+export class AiSettingsService extends Context.Service<
+  AiSettingsService,
+  {
+    readonly get: (actor: NativeActor) => Effect.Effect<PublicAiSettings, unknown>;
+    readonly setup: () => Effect.Effect<AiSetupStatus>;
+    readonly servicesStatus: (actor: NativeActor) => Effect.Effect<AiServicesStatus, unknown>;
+    readonly put: (
+      actor: NativeActor,
+      input: ClinicianAiSettings,
+    ) => Effect.Effect<PublicAiSettings, unknown>;
+    readonly hasProposalRoles: (config: ClinicianAiSettings) => boolean;
+    readonly withSettings: <A, E, R>(
+      config: ClinicianAiSettings,
+      program: Effect.Effect<A, E, R>,
+    ) => Effect.Effect<A, E | ZdrPolicyViolationError, R>;
+  }
+>()("@medsuite/AiSettingsService") {}
+
+export function localEndpoint(baseUrl: string): URL {
+  const url = URL.parse(baseUrl);
+  if (
+    !url ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  )
+    throw new ZdrPolicyViolationError({
+      message: "Configure um endpoint local no servidor da clínica.",
+    });
+  return url;
+}
+
+export function makeAiSettingsLayer(
+  options: ModelRegistryOptions = {},
+  localAiOptions?: LocalAiRuntimeOptions,
+) {
+  return Layer.effectContext(
+    Effect.gen(function* () {
+      const clinical = yield* NativeClinicalService;
+      const scheduler = yield* Effect.serviceOption(GpuScheduler);
+      let openMedPiiDetector = options.openMedPiiDetector;
+      let d1DecisionModel = options.d1DecisionModel;
+      let wrapLocalModel = options.wrapLocalModel;
+
+      if (scheduler._tag === "Some") {
+        const gpu = scheduler.value;
+        if (!openMedPiiDetector) {
+          openMedPiiDetector = yield* makeOpenMedPiiBackend(localAiOptions ?? {}, gpu);
+        }
+        if (!d1DecisionModel) {
+          d1DecisionModel = yield* makeD1DecisionBackend(localAiOptions ?? {}, gpu);
+        }
+        if (!wrapLocalModel) {
+          const wrapHeavy = makeHeavyLlmWrapper(gpu, {
+            ...(localAiOptions?.idleUnloadMs !== undefined && {
+              idleUnloadMs: localAiOptions.idleUnloadMs,
+            }),
+          });
+          wrapLocalModel = (role, model, config) =>
+            role === "deidentifier"
+              ? model
+              : wrapHeavy(
+                  config,
+                  localAiOptions?.managedResources?.connectModel(config, model) ?? model,
+                );
+        }
+      }
+
+      const resolvedOptions: ModelRegistryOptions = {
+        ...options,
+        ...(openMedPiiDetector && { openMedPiiDetector }),
+        ...(localAiOptions?.managedResources
+          ? { d1DecisionModel: localAiOptions.managedResources.decisionModel(d1DecisionModel) }
+          : d1DecisionModel && { d1DecisionModel }),
+        ...(wrapLocalModel && { wrapLocalModel }),
+      };
+
+      const make = (input: ClinicianAiSettings) => {
+        for (const role of AiRole.literals) {
+          const provider = input[role];
+          if (provider?.kind === "local") localEndpoint(provider.baseUrl);
+          if (
+            role === "deidentifier" &&
+            (provider as { kind?: string } | undefined)?.kind === "cloud_zdr"
+          )
+            throw new ZdrPolicyViolationError({
+              message: "A desidentificação exige um provedor local.",
+            });
+        }
+        const hasLocalDeidentifier =
+          input.deidentifier?.kind === "local" || input.deidentifier?.kind === "openmed_pii";
+        if (
+          !hasLocalDeidentifier &&
+          AiRole.literals.some((role) => input[role]?.kind === "cloud_zdr")
+        )
+          throw new ZdrPolicyViolationError({
+            message: "Cloud ZDR exige um modelo local de desidentificação configurado.",
+          });
+        return makeModelRegistry(input, resolvedOptions);
+      };
+
+      const fallback = make({});
+      return Context.make(ModelRegistry, {
+        get: (role, pii) =>
+          Effect.flatMap(ActiveModelRegistry, (registry) => (registry ?? fallback).get(role, pii)),
+        getDecisionModel: (role) =>
+          Effect.flatMap(ActiveModelRegistry, (registry) =>
+            (registry ?? fallback).getDecisionModel(role),
+          ),
+        getDeidentifierDetector: () =>
+          Effect.flatMap(ActiveModelRegistry, (registry) =>
+            (registry ?? fallback).getDeidentifierDetector(),
+          ),
+      }).pipe(
+        Context.add(AiSettingsService, {
+          setup: () => Effect.promise((signal) => inspectAiSetup(localAiOptions ?? {}, signal)),
+          servicesStatus: (actor) =>
+            clinical
+              .perform(actor, ({ context }) => {
+                const config = aiSettings(context);
+                return localAiOptions?.managedResources?.overlay(config) ?? config;
+              })
+              .pipe(
+                Effect.flatMap((effective) =>
+                  Effect.promise((signal) =>
+                    inspectAiServicesStatus(effective, localAiOptions ?? {}, signal),
+                  ),
+                ),
+              ),
+          hasProposalRoles: (config) =>
+            Boolean(
+              localAiOptions?.managedResources?.manager.installation("assistant") ||
+              localAiOptions?.managedResources?.manager.installation("scores") ||
+              config.scribe ||
+              config.score_router ||
+              config.rx_selector ||
+              options.models?.scribe ||
+              options.models?.score_router ||
+              options.models?.rx_selector ||
+              options.decisionModels?.score_router ||
+              options.decisionModels?.rx_selector,
+            ),
+          get: (actor) =>
+            clinical.perform(actor, ({ context }) => {
+              const config = aiSettings(context);
+              return publicSettings(localAiOptions?.managedResources?.overlay(config) ?? config);
+            }),
+          put: (actor, input) =>
+            clinical.perform(actor, ({ context }) => {
+              make(input);
+              return saveSettings(context, input);
+            }),
+          withSettings: (config, program) =>
+            Effect.try({
+              try: () => make(localAiOptions?.managedResources?.overlay(config) ?? config),
+              catch: (error) =>
+                error instanceof ZdrPolicyViolationError
+                  ? error
+                  : new ZdrPolicyViolationError({ message: "Configuração de IA inválida." }),
+            }).pipe(
+              Effect.flatMap((registry) =>
+                Effect.provideService(program, ActiveModelRegistry, registry),
+              ),
+            ),
+        }),
+      );
+    }),
+  );
+}

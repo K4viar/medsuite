@@ -1,0 +1,158 @@
+package br.com.medsuite.peplocal
+
+import android.content.Context
+import android.content.Intent
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.PersistableBundle
+import com.facebook.react.bridge.BaseActivityEventListener
+import com.facebook.react.ReactPackage
+import com.facebook.react.bridge.NativeModule
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.Promise
+import com.facebook.react.uimanager.ViewManager
+import java.util.UUID
+import okhttp3.Cookie
+import com.facebook.react.modules.network.CookieJarContainer
+import okhttp3.CookieJar
+import okhttp3.Interceptor
+import okhttp3.Response
+import java.io.IOException
+import okhttp3.HttpUrl
+
+object HubCookies : CookieJarContainer {
+    override fun setCookieJar(cookieJar: CookieJar) = Unit
+    override fun removeCookieJar() = Unit
+    private var generation = 0L
+    private val requestGeneration = ThreadLocal<Long>()
+    @Synchronized fun generation() = generation
+
+    fun guard(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val header = "X-PEP-Android-Cookie-Epoch"
+        val atStart = generation()
+        val expected = request.header(header)
+        if (expected != null && expected != atStart.toString()) throw IOException("Sessão encerrada.")
+        val capture = request.header("Sec-WebSocket-Protocol")?.startsWith("medsuite-capture.") == true
+        requestGeneration.set(if (capture) -1L else atStart)
+        return try {
+            chain.proceed(request.newBuilder().removeHeader(header).apply { if (capture) removeHeader("Cookie") }.build())
+        } finally {
+            requestGeneration.remove()
+        }
+    }
+
+    private val origins = mutableMapOf<Triple<String, String, Int>, MutableMap<Pair<String, String>, Cookie>>()
+    private fun origin(url: HttpUrl) = Triple(url.scheme, url.host, url.port)
+
+    @Synchronized override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+        if (requestGeneration.get() != generation) return
+        val jar = origins.getOrPut(origin(url)) { mutableMapOf() }
+        for (cookie in cookies) {
+            val key = Pair(cookie.name, cookie.path)
+            if (cookie.expiresAt <= System.currentTimeMillis()) jar.remove(key)
+            else jar[key] = cookie
+        }
+    }
+
+    @Synchronized override fun loadForRequest(url: HttpUrl): List<Cookie> =
+        if (requestGeneration.get() != generation) emptyList() else origins[origin(url)]?.values?.filter { it.expiresAt > System.currentTimeMillis() && it.matches(url) } ?: emptyList()
+
+    @Synchronized fun clear() { generation++; origins.clear() }
+}
+
+object CaptureLinks {
+    private var pending: String? = null
+    @Synchronized fun remember(value: String) { if (value.length <= 2048) pending = value }
+    @Synchronized fun take(): String? = pending.also { pending = null }
+}
+
+class HubPlatform(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    private val listener = object : BaseActivityEventListener() {
+        override fun onNewIntent(intent: Intent) {
+            if (context.hasActiveReactInstance()) context.emitDeviceEvent("pepCaptureLink", null)
+        }
+    }
+    init { context.addActivityEventListener(listener) }
+    override fun invalidate() {
+        context.removeActivityEventListener(listener)
+        super.invalidate()
+    }
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun takeCaptureLink(): String? = CaptureLinks.take()
+
+    private val preferences = context.getSharedPreferences("hub", Context.MODE_PRIVATE)
+    override fun getName() = "PepHubPlatform"
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun getOrigin(): String = preferences.getString("origin", "") ?: ""
+
+    @ReactMethod
+    fun setOrigin(origin: String) {
+        preferences.edit().putString("origin", origin).apply()
+    }
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun getThemePreference(): String = preferences.getString("theme", "system") ?: "system"
+
+    @ReactMethod
+    fun setThemePreference(theme: String) {
+        val value = if (theme == "light" || theme == "dark") theme else "system"
+        preferences.edit().putString("theme", value).apply()
+    }
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun getSavedRoutes(): String = preferences.getString("savedRoutes", "") ?: ""
+
+    @ReactMethod
+    fun setSavedRoutes(routesJson: String) {
+        preferences.edit().putString("savedRoutes", routesJson).apply()
+    }
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun getRoutePreference(): String = preferences.getString("routePreference", "auto") ?: "auto"
+
+    @ReactMethod
+    fun setRoutePreference(preference: String) {
+        val value = if (preference == "lan-first" || preference == "tailscale-first") preference else "auto"
+        preferences.edit().putString("routePreference", value).apply()
+    }
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun cookieEpoch(): Double = HubCookies.generation().toDouble()
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun clearCookies(): Boolean {
+        HubCookies.clear()
+        return true
+    }
+
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun newRequestId(): String = UUID.randomUUID().toString()
+
+    @ReactMethod
+    fun copyText(text: String, promise: Promise) {
+        try {
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                ?: throw IllegalStateException("Área de transferência indisponível.")
+            val clip = ClipData.newPlainText("MedSuite", text)
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+            clipboard.setPrimaryClip(clip)
+            promise.resolve(null)
+        } catch (error: Exception) {
+            promise.reject("clipboard_failed", "Não foi possível copiar o texto.", error)
+        }
+    }
+}
+
+class HubPlatformPackage : ReactPackage {
+    override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
+        listOf(HubPlatform(context), SnapshotFiles(context))
+    override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
+}

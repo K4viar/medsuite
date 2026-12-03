@@ -1,0 +1,50 @@
+import { useState } from "react";
+import { Share, StyleSheet, Text, View } from "react-native";
+import { useMutation } from "@tanstack/react-query";
+import { copyText } from "../../clipboard";
+import { Action, ActionRow, Dialog, Message } from "../../ui";
+import { useTheme } from "../../theme";
+
+export function ResultActions({ text, name }: { text: string; name: string }) {
+  const { colors } = useTheme();
+  const [preview, setPreview] = useState(false);
+  const copy = useMutation({ mutationFn: copyText });
+  const share = useMutation({
+    mutationFn: (message: string) => Share.share({ message, title: name }),
+  });
+  const copied = copy.isSuccess && copy.variables === text;
+  return (
+    <View style={styles.stack}>
+      <ActionRow>
+        <Action
+          secondary
+          label={copied ? "Copiado" : "Copiar resultado e entradas"}
+          loading={copy.isPending}
+          onPress={() => copy.mutate(text)}
+        />
+        <Action
+          secondary
+          label="Compartilhar"
+          loading={share.isPending}
+          onPress={() => share.mutate(text)}
+        />
+      </ActionRow>
+      <Action variant="ghost" label="Revisar texto do resultado" onPress={() => setPreview(true)} />
+      {copied && <Message>Resultado, entradas utilizadas e referências copiados.</Message>}
+      {copy.error && <Message error>Não foi possível copiar: {copy.error.message}</Message>}
+      {share.error && <Message error>Não foi possível compartilhar: {share.error.message}</Message>}
+      {preview && (
+        <Dialog title="Texto do resultado" onClose={() => setPreview(false)}>
+          <Text selectable style={[styles.preview, { color: colors.text }]}>
+            {text}
+          </Text>
+        </Dialog>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: 8 },
+  preview: { fontSize: 15, lineHeight: 23 },
+});

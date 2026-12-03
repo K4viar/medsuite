@@ -1,0 +1,150 @@
+import { Schema } from "effect";
+import {
+  clinicalRecordDefinitions,
+  ClinicalRecordKindSchema,
+} from "@medsuite/clinical-facts/record";
+import type { ClinicalRecord } from "@medsuite/clinical-facts/record";
+import { decodeClinicalRecord, getClinicalRecord, listClinicalRecords } from "./record";
+import { readNativePatient } from "./patient";
+import { nativeVaultReducer } from "./system-audit";
+import type { Vault } from "@medsuite/vault-store";
+import { AppError } from "@medsuite/shared/errors";
+import { validateDocumentPayload } from "@medsuite/clinical-domain/payload";
+
+export const nativeGraphPolicy = "medsuite/native-graph/v1";
+
+export function validateNativeVaultOnOpen(vault: Vault, forceFull = false) {
+  return vault.validateOnOpen(
+    nativeGraphPolicy,
+    (since, source) => replayNativeGraph(source, since),
+    forceFull,
+  );
+}
+
+export function validateNativeGraph(vault: Vault): void {
+  replayNativeGraph(vault, null);
+}
+
+function replayNativeGraph(vault: Vault, since: number | null): void {
+  vault.readConsistently(() => {
+    const check = referenceValidator(vault);
+    const patientsWithChangedLinks = new Set<string>();
+    vault.verifyProjectionReplay(nativeVaultReducer, since ?? undefined, (_, previous, current) => {
+      if (
+        previous?.lookups.some(
+          (lookup) =>
+            lookup.namespace === "clinical-record-kind/v1" &&
+            (lookup.value === "appointment" || lookup.value === "consultation"),
+        ) &&
+        previous.lookups.some(
+          (prior) =>
+            !current.lookups.some(
+              (next) => prior.namespace === next.namespace && prior.value === next.value,
+            ),
+        )
+      ) {
+        const { entity } = decodeClinicalRecord(previous.value);
+        if ("patientId" in entity && entity.patientId)
+          patientsWithChangedLinks.add(entity.patientId);
+      }
+      if (current.lookups.some((lookup) => lookup.namespace === "clinical-record-kind/v1")) {
+        const record = decodeClinicalRecord(current.value);
+        if (!record.deleted) check(record);
+      }
+    });
+    for (const patientId of patientsWithChangedLinks) {
+      for (const kind of ClinicalRecordKindSchema.literals)
+        for (const record of listClinicalRecords(vault, kind, patientId)) check(record);
+    }
+  });
+}
+
+function referenceValidator(vault: Vault) {
+  const patients = new Set<string>();
+  const references = {
+    consultation: new Map<string, string | null>(),
+    appointment: new Map<string, string | null>(),
+  };
+  const owner = (kind: keyof typeof references, id: string) => {
+    const verified = references[kind].get(id);
+    if (verified !== undefined) return verified;
+    const record = getClinicalRecord(vault, kind, id);
+    if (!record) return undefined;
+    const patientId = record.entity.patientId;
+    references[kind].set(id, patientId);
+    return patientId;
+  };
+  return ({ kind, entity }: ClinicalRecord) => {
+    if ("patientId" in entity && entity.patientId && !patients.has(entity.patientId)) {
+      if (!readNativePatient(vault, entity.patientId))
+        throw new AppError("Paciente ausente no arquivo de recuperação.", 400);
+      patients.add(entity.patientId);
+    }
+    const encounterId =
+      "encounterId" in entity
+        ? entity.encounterId
+        : "consultationId" in entity
+          ? entity.consultationId
+          : null;
+    if (encounterId) {
+      const patientId = owner("consultation", encounterId);
+      if (patientId === undefined || !("patientId" in entity) || patientId !== entity.patientId)
+        throw new AppError("Vínculo clínico inválido no arquivo.", 400);
+    }
+    if (kind === "consultation") {
+      const consultation = Schema.decodeUnknownSync(clinicalRecordDefinitions.consultation.schema)(
+        entity,
+      );
+      if (consultation.yjsSnapshotBlobId) {
+        const snapshot = vault.blobInfo(consultation.yjsSnapshotBlobId);
+        if (snapshot.retentionPolicy !== "durable" || snapshot.scopeId !== consultation.patientId)
+          throw new AppError("Rascunho colaborativo inválido no arquivo.", 400);
+      }
+      if (consultation.appointmentId) {
+        if (owner("appointment", consultation.appointmentId) !== consultation.patientId)
+          throw new AppError("Agendamento inválido no arquivo.", 400);
+      }
+    }
+    if (kind === "patientDocument") {
+      const document = Schema.decodeUnknownSync(clinicalRecordDefinitions.patientDocument.schema)(
+          entity,
+        ),
+        info = vault.blobInfo(document.id);
+      if (
+        info.retentionPolicy !== "durable" ||
+        info.scopeId !== document.patientId ||
+        info.bytes !== document.sizeBytes
+      )
+        throw new AppError("Documento inválido no arquivo.", 400);
+      const bytes = vault.readBlob(document.id);
+      try {
+        validateDocumentPayload({
+          mimeType: document.mimeType,
+          sizeBytes: document.sizeBytes,
+          contentBase64: bytes.toString("base64"),
+        });
+      } finally {
+        bytes.fill(0);
+      }
+    }
+  };
+}
+
+export class OpenEncounterConflict extends AppError {
+  constructor() {
+    super(
+      "Há dois atendimentos em andamento para o mesmo paciente. Revise os atendimentos nos dois dispositivos. Conclua um deles e repita a prévia. Se concluir na origem, exporte o delta incluindo a conclusão.",
+      409,
+    );
+  }
+}
+
+export function validateDeltaGraph(vault: Vault): void {
+  validateNativeGraph(vault);
+  const activePatients = new Set<string>();
+  for (const { entity } of listClinicalRecords(vault, "consultation")) {
+    if (entity.status !== "in_progress") continue;
+    if (activePatients.has(entity.patientId)) throw new OpenEncounterConflict();
+    activePatients.add(entity.patientId);
+  }
+}

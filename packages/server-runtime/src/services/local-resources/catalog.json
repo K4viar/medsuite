@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "packages": {
+    "python-current": {
+      "path": "runtimes/python/3.13.18-1",
+      "files": [
+        {
+          "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.13.18%2B20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+          "sha256": "a455077dd29dd8637b3ab6d745fc0a210d3504a0dd6bd31195ce1e11a81ec9ae",
+          "bytes": 22380134,
+          "name": "python.tar.gz",
+          "unpack": "."
+        }
+      ]
+    },
+    "python-previous": {
+      "path": "runtimes/python/3.13.17-1",
+      "files": [
+        {
+          "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.13.17%2B20261021-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+          "sha256": "56cde3b1a1dcc36576753cb408ee0c3568d211baafa0eee40423adc147c480f2",
+          "bytes": 21986637,
+          "name": "python.tar.gz",
+          "unpack": "."
+        }
+      ]
+    },
+    "strata": {
+      "path": "runtimes/strata/0.1.70",
+      "files": [
+        {
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-control-0.1.70-windows-x86_64.zip",
+          "sha256": "e820f85237464d8dcfbec3d65d39765a5b378a5f7de9067774c4d22781f6ed5a",
+          "bytes": 68055221,
+          "name": "strata-control-0.1.70-windows-x86_64.zip",
+          "unpack": "control"
+        },
+        {
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-inkling-0.1.70-windows-x86_64-cuda-cuda13.tar.gz",
+          "sha256": "91b6692c031ea7dcae1445fe3f9e9c46aed6683cef7acab5bcc58623f9275edd",
+          "bytes": 439846865,
+          "name": "strata-inkling-0.1.70-windows-x86_64-cuda-cuda13.tar.gz",
+          "unpack": "engine"
+        }
+      ]
+    },
+    "llama-current": {
+      "path": "runtimes/llama/b12760",
+      "files": [
+        {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12760/llama-b12760-bin-win-cpu-x64.zip",
+          "sha256": "c82a83190be4f0506778d458db685b6ba5d1b06372b7f7083e6e76605c84cb97",
+          "bytes": 25273382,
+          "name": "llama-b12760-bin-win-cpu-x64.zip",
+          "unpack": "."
+        }
+      ]
+    },
+    "llama-previous": {
+      "path": "runtimes/llama/b12758",
+      "files": [
+        {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12758/llama-b12758-bin-win-cpu-x64.zip",
+          "sha256": "cc705feb715dd11e2710007710d878e19e16a5a6f6a8d003bf9dda6ded4fe6c8",
+          "bytes": 25273544,
+          "name": "llama-b12758-bin-win-cpu-x64.zip",
+          "unpack": "."
+        }
+      ]
+    },
+    "inkling": {
+      "path": "models/inkling/5623ceb47d7a01db827460ce1c23e7818a75661b",
+      "files": [
+        {
+          "url": "https://huggingface.co/strata-engine/Inkling-2-Mini-Strata/resolve/5623ceb47d7a01db827460ce1c23e7818a75661b/Inkling-2-Mini-SQ-10.strata",
+          "sha256": "ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934",
+          "bytes": 10471526400,
+          "name": "Inkling-2-Mini-SQ-10.strata"
+        },
+        {
+          "url": "https://huggingface.co/strata-engine/Inkling-2-Mini-Strata/resolve/5623ceb47d7a01db827460ce1c23e7818a75661b/tokenizer.json",
+          "sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6",
+          "bytes": 26178678,
+          "name": "tokenizer.json"
+        },
+        {
+          "url": "https://huggingface.co/strata-engine/Inkling-2-Mini-Strata/resolve/5623ceb47d7a01db827460ce1c23e7818a75661b/chat_template.jinja",
+          "sha256": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc",
+          "bytes": 6868,
+          "name": "chat_template.jinja"
+        }
+      ]
+    },
+    "nemotron": {
+      "path": "models/nemotron/ea30d66debe3740a08b573244286791d423d6b3e",
+      "files": [
+        {
+          "url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/ea30d66debe3740a08b573244286791d423d6b3e/nemotron-3.5-asr-streaming-0.6b.nemo",
+          "sha256": "210214ed94039bf6bfbb9a047c7fa289628db75b103e2bf6381fa78285436a74",
+          "bytes": 2368284501,
+          "name": "nemotron-3.5-asr-streaming-0.6b.nemo",
+          "unpack": "nemotron-3.5-asr-streaming-0.6b"
+        },
+        {
+          "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/Nemotron-3-Diarization.nemo",
+          "sha256": "867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d",
+          "bytes": 198676480,
+          "name": "Nemotron-3-Diarization.nemo",
+          "unpack": "Nemotron-3-Diarization"
+        }
+      ]
+    },
+    "d1": {
+      "path": "models/d1-2b/4a181094d1b6addfaa3a0956f78e7ab2aa406a0c",
+      "files": [
+        {
+          "url": "https://huggingface.co/LiquidAI/d1-2B-GGUF/resolve/4a181094d1b6addfaa3a0956f78e7ab2aa406a0c/d1-2B-Q8_0.gguf",
+          "sha256": "073313d92b53b0ac8193db6e906cb3c78a98183d244b15b7b8f5426115c6738c",
+          "bytes": 1846240576,
+          "name": "d1-2B-Q8_0.gguf"
+        }
+      ]
+    },
+    "tesseract": {
+      "path": "models/ocr-por/65727574dfcd264acbb0c3e07860e4e9e9b22185",
+      "files": [
+        {
+          "name": "por.traineddata",
+          "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/65727574dfcd264acbb0c3e07860e4e9e9b22185/por.traineddata",
+          "sha256": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb",
+          "bytes": 1982756
+        }
+      ]
+    }
+  },
+  "resources": {
+    "assistant": {
+      "stable": {
+        "version": "0.1.70 + SQ-10",
+        "runtime": "strata",
+        "model": "inkling",
+        "ramGib": 16,
+        "vramMib": 12000,
+        "workingBytes": 0
+      }
+    },
+    "transcription": {
+      "stable": {
+        "version": "3.13.18-1",
+        "runtime": "python-current",
+        "model": "nemotron",
+        "ramGib": 16,
+        "vramMib": 3500,
+        "workingBytes": 6500000000
+      },
+      "previous": {
+        "version": "3.13.17-1",
+        "runtime": "python-previous",
+        "model": "nemotron",
+        "ramGib": 16,
+        "vramMib": 3500,
+        "workingBytes": 6500000000
+      }
+    },
+    "ocr": {
+      "stable": {
+        "version": "3.13.18-1",
+        "runtime": "python-current",
+        "model": "tesseract",
+        "ramGib": 4,
+        "vramMib": 0,
+        "workingBytes": 230000000
+      },
+      "previous": {
+        "version": "3.13.17-1",
+        "runtime": "python-previous",
+        "model": "tesseract",
+        "ramGib": 4,
+        "vramMib": 0,
+        "workingBytes": 230000000
+      }
+    },
+    "scores": {
+      "stable": {
+        "version": "b12760",
+        "runtime": "llama-current",
+        "model": "d1",
+        "ramGib": 8,
+        "vramMib": 0,
+        "workingBytes": 0
+      },
+      "previous": {
+        "version": "b12758",
+        "runtime": "llama-previous",
+        "model": "d1",
+        "ramGib": 8,
+        "vramMib": 0,
+        "workingBytes": 0
+      }
+    }
+  }
+}

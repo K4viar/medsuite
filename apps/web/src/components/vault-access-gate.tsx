@@ -1,0 +1,275 @@
+import { useAtomValue } from "@effect/atom-react";
+import { authorizationIdentity, serverConnectionAtom } from "@medsuite/client-runtime";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getSession } from "../lib/api/session";
+import { queryKeys } from "../lib/api/query-keys";
+import { nativeVault } from "../lib/api/native-vault";
+import { nativeKeys, vaultStatusKey } from "../lib/native-private-state";
+import { getEnvironment } from "../lib/api/settings";
+import { resolveEnvironmentConnection } from "../lib/api/client";
+import {
+  clearPrivateClientState,
+  getAccessEpoch,
+  setAccessIdentity,
+  setAccessVault,
+  useAccessScope,
+} from "../lib/access-scope";
+import {
+  Gate,
+  RecoveryKeyReceiptPanel,
+  VaultAccessForm,
+} from "../features/native-vault/access-form";
+import { Button } from "./ui/primitives";
+
+function subscribeOnline(notify: () => void) {
+  window.addEventListener("online", notify);
+  window.addEventListener("offline", notify);
+  return () => {
+    window.removeEventListener("online", notify);
+    window.removeEventListener("offline", notify);
+  };
+}
+
+function errorStatus(error: unknown): number | null {
+  return error && typeof error === "object" && "status" in error && typeof error.status === "number"
+    ? error.status
+    : null;
+}
+
+export function VaultAccessGate({ children }: { children: ReactNode }) {
+  const client = useQueryClient();
+  const access = useAccessScope();
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => false,
+  );
+  const [frozen, setFrozen] = useState(false);
+  const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
+  const connection = useAtomValue(serverConnectionAtom);
+  const wasConnectedRef = useRef(false);
+
+  const environment = useQuery({
+    queryKey: queryKeys.environment,
+    queryFn: ({ signal }) => getEnvironment(signal),
+    enabled: online && !frozen && !access.blocked,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const descriptor = environment.data;
+  const environmentReady =
+    environment.isSuccess && access.environmentId === descriptor?.environment.environmentId;
+  useEffect(() => {
+    if (online && !frozen && !access.blocked && environment.isSuccess && descriptor)
+      resolveEnvironmentConnection(descriptor);
+  }, [online, frozen, access.blocked, environment.isSuccess, descriptor]);
+
+  const status = useQuery({
+    queryKey: vaultStatusKey(access),
+    queryFn: ({ signal }) => nativeVault.status(signal),
+    enabled: environmentReady && online && !frozen,
+    retry: false,
+    staleTime: 0,
+    refetchInterval: 1500,
+  });
+
+  const open =
+    online &&
+    environmentReady &&
+    !frozen &&
+    !access.blocked &&
+    pendingRecoveryKey === null &&
+    status.isSuccess &&
+    status.isFetchedAfterMount &&
+    status.data.state === "unlocked";
+
+  const { refetch: refetchStatus } = status;
+  useEffect(() => {
+    if (!open) {
+      wasConnectedRef.current = false;
+      return;
+    }
+    if (connection.status === "connected") {
+      wasConnectedRef.current = true;
+      return;
+    }
+    if (
+      wasConnectedRef.current &&
+      (connection.status === "offline" ||
+        connection.status === "reconnecting" ||
+        connection.status === "server-error")
+    ) {
+      wasConnectedRef.current = false;
+      void refetchStatus();
+    }
+  }, [open, connection.status, refetchStatus]);
+
+  const session = useQuery({
+    queryKey: queryKeys.session,
+    queryFn: getSession,
+    enabled: open && status.data?.state === "unlocked" && access.vaultId === status.data.vaultId,
+    retry: false,
+    staleTime: 0,
+    refetchInterval: open ? 5000 : false,
+  });
+
+  const identity =
+    open &&
+    status.data?.state === "unlocked" &&
+    access.vaultId === status.data.vaultId &&
+    session.isSuccess &&
+    session.isFetchedAfterMount
+      ? authorizationIdentity(access, session.data)
+      : null;
+
+  useEffect(() => {
+    const unavailable =
+      !online ||
+      frozen ||
+      environment.isError ||
+      status.isError ||
+      status.data?.state === "uninitialized" ||
+      status.data?.state === "locked" ||
+      status.data?.state === "restoring";
+    if (unavailable) client.setQueryData(queryKeys.session, { authenticated: false, user: null });
+    const vaultId = open && status.data?.state === "unlocked" ? status.data.vaultId : null;
+    const changed = access.vaultId !== vaultId || access.identity !== identity;
+    if (access.vaultId !== vaultId) setAccessVault(vaultId);
+    if (access.identity !== identity) setAccessIdentity(identity);
+    const epoch = getAccessEpoch();
+    if (changed && epoch !== null) void clearPrivateClientState(client, epoch);
+  }, [
+    open,
+    identity,
+    access.identity,
+    access.vaultId,
+    online,
+    frozen,
+    environment.isError,
+    status.isError,
+    status.data,
+    client,
+  ]);
+
+  useEffect(() => {
+    let revoking = false;
+    const failure = (cause: unknown) => {
+      const code = errorStatus(cause);
+      if (revoking || (code !== 0 && code !== 401 && code !== 423)) return;
+      revoking = true;
+      if (code === 0) setFrozen(true);
+      client.setQueryData(queryKeys.session, { authenticated: false, user: null });
+      setAccessIdentity(null);
+      if (code === 423) void client.invalidateQueries({ queryKey: nativeKeys.status });
+      void clearPrivateClientState(client).finally(() => {
+        revoking = false;
+      });
+    };
+    const queries = client.getQueryCache().subscribe((event) => {
+      if (
+        event.type === "updated" &&
+        event.action.type === "error" &&
+        event.query.queryKey[0] !== "setup" &&
+        event.query.queryKey[0] !== "authProfiles"
+      )
+        failure(event.query.state.error);
+    });
+    const mutations = client.getMutationCache().subscribe((event) => {
+      if (
+        event.type === "updated" &&
+        event.action.type === "error" &&
+        event.mutation.options.mutationKey?.[0] !== "nativeVault"
+      )
+        failure(event.mutation.state.error);
+    });
+    return () => {
+      queries();
+      mutations();
+    };
+  }, [client]);
+
+  const ready =
+    open &&
+    session.isSuccess &&
+    session.isFetchedAfterMount &&
+    status.data?.state === "unlocked" &&
+    access.vaultId === status.data.vaultId &&
+    access.identity === identity;
+
+  if (pendingRecoveryKey) {
+    return (
+      <RecoveryKeyReceiptPanel
+        recoveryKey={pendingRecoveryKey}
+        onConfirmed={() => {
+          setPendingRecoveryKey(null);
+          void client.invalidateQueries({ queryKey: nativeKeys.status });
+          void client.invalidateQueries({ queryKey: queryKeys.session });
+          void client.invalidateQueries({ queryKey: queryKeys.authProfiles });
+        }}
+      />
+    );
+  }
+
+  if (access.blocked)
+    return (
+      <Gate title="Encerrando acesso">
+        <output className="block">Removendo dados privados desta sessão...</output>
+      </Gate>
+    );
+
+  if (!online || frozen || environment.isError || status.isError)
+    return (
+      <Gate title="Conexão protegida interrompida">
+        <p role="alert" className="mb-4 text-sm text-clinical-muted">
+          Os dados privados foram removidos desta tela. Reconecte ao servidor para continuar.
+        </p>
+        <Button
+          onClick={() => {
+            setFrozen(false);
+            if (!environmentReady) void environment.refetch();
+            else void status.refetch();
+            void client.invalidateQueries({ queryKey: queryKeys.session });
+          }}
+        >
+          Reconectar
+        </Button>
+      </Gate>
+    );
+
+  if (!environmentReady || status.isPending || !status.isFetchedAfterMount)
+    return (
+      <Gate title="Verificando cofre">
+        <output className="block">Conferindo o estado do armazenamento local...</output>
+      </Gate>
+    );
+
+  if (status.data?.state === "restoring")
+    return (
+      <Gate title="Restaurando o cofre">
+        <output className="block">
+          Acesso clínico pausado. O arquivo anterior permanece preservado enquanto a restauração é
+          conferida.
+        </output>
+      </Gate>
+    );
+
+  if (status.data?.state === "uninitialized" || status.data?.state === "locked") {
+    return (
+      <VaultAccessForm
+        status={status.data}
+        onRecoveryKeyIssued={(key) => setPendingRecoveryKey(key)}
+      />
+    );
+  }
+
+  if (!ready)
+    return (
+      <Gate title="Verificando acesso">
+        <output className="block">Conferindo sessão e permissões...</output>
+      </Gate>
+    );
+
+  return children;
+}

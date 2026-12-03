@@ -1,0 +1,78 @@
+import { expect, test } from "bun:test";
+import { renderRichTextToHtml } from "../src/payload";
+
+test("renders rules, inline code, table headers and task lists", () => {
+  expect(
+    renderRichTextToHtml({
+      type: "doc",
+      content: [
+        { type: "horizontalRule" },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "<dados>", marks: [{ type: "code" }] }],
+        },
+        {
+          type: "table",
+          content: [
+            {
+              type: "tableRow",
+              content: [
+                {
+                  type: "tableHeader",
+                  attrs: { colspan: 2, rowspan: 1 },
+                  content: [{ type: "paragraph", content: [{ type: "text", text: "Resultado" }] }],
+                },
+                {
+                  type: "tableCell",
+                  attrs: { colspan: 1, rowspan: 25 },
+                  content: [{ type: "paragraph", content: [{ type: "text", text: "Conferir" }] }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "taskList",
+          content: [
+            {
+              type: "taskItem",
+              attrs: { checked: true },
+              content: [{ type: "paragraph", content: [{ type: "text", text: "Revisado" }] }],
+            },
+            { type: "taskItem", attrs: { checked: "true" }, content: [{ type: "paragraph" }] },
+          ],
+        },
+      ],
+    }),
+  ).toBe(
+    '<hr><p><code>&lt;dados&gt;</code></p><table><tbody><tr><th colspan="2"><p>Resultado</p></th>' +
+      '<td rowspan="20"><p>Conferir</p></td></tr></tbody></table><ul data-type="taskList">' +
+      '<li data-type="taskItem" data-checked="true"><label><input type="checkbox" disabled checked></label>' +
+      '<div><p>Revisado</p></div></li><li data-type="taskItem" data-checked="false">' +
+      '<label><input type="checkbox" disabled></label><div><p></p></div></li></ul>',
+  );
+});
+
+test("rejects invalid table spans and unsafe links while escaping text", () => {
+  expect(
+    renderRichTextToHtml({
+      type: "doc",
+      content: [
+        { type: "tableHeader", attrs: { colspan: 2.5, rowspan: -3 } },
+        { type: "tableCell", attrs: { colspan: '"malicioso"', rowspan: "3" } },
+        {
+          type: "text",
+          text: "<dados>",
+          marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+        },
+        {
+          type: "text",
+          text: "Fonte",
+          marks: [{ type: "link", attrs: { href: "https://example.org/?a=1&b=2" } }],
+        },
+      ],
+    }),
+  ).toBe(
+    '<th></th><td></td>&lt;dados&gt;<a href="https://example.org/?a=1&amp;b=2" rel="noreferrer">Fonte</a>',
+  );
+});

@@ -1,0 +1,661 @@
+import { listLibraryTemplates } from "../../lib/api/library";
+import type {
+  EncounterModality,
+  GlobalEncounterListQuery,
+} from "@medsuite/contracts/clinical/encounter-documents";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import { DropdownMenu, DropdownMenuItem, Skeleton, useToast } from "@medsuite/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  CheckSquare,
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useState } from "react";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  Select,
+  Textarea,
+} from "../../components/ui/primitives";
+import { useAccessScope } from "../../lib/access-scope";
+import {
+  getSession,
+  listPatients,
+  queryKeys,
+  startConsultation,
+  updateConsultation,
+} from "../../lib/api";
+import {
+  listGlobalEncounters,
+  restoreConsultation,
+  trashConsultation,
+  type GlobalEncounter,
+} from "../../lib/api/encounter-documents";
+import { useDebouncedValue } from "../../lib/use-debounced-value";
+import { formatDate } from "../patient-detail/helpers";
+
+const monthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
+const dialogClass =
+  "m-auto w-[min(94vw,36rem)] max-h-[90dvh] overflow-auto rounded-xl border border-clinical-border bg-clinical-surface p-5 text-clinical-text shadow-xl backdrop:bg-black/55";
+
+export function EncountersPage() {
+  const access = useAccessScope();
+  if (access.blocked) return null;
+  return <EncountersList key={access.epoch} />;
+}
+
+function EncountersList() {
+  const location = useLocation({ select: (current) => current.searchStr });
+  const navigate = useNavigate();
+  const queries = useQueryClient();
+  const { toast } = useToast();
+  const baseKey = queryKeys.globalEncounters;
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const monthLabel = monthFormatter.format(month);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<GlobalEncounterListQuery["status"]>();
+  const [sort, setSort] = useState<NonNullable<GlobalEncounterListQuery["sort"]>>("recent");
+  const [trashed, setTrashed] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [creating, setCreating] = useState(false);
+  const createRequested = new URLSearchParams(location).get("new") === "1";
+  const closeCreate = () => {
+    setCreating(false);
+    if (createRequested) void navigate({ to: "/encounters", search: {}, replace: true });
+  };
+  const [renaming, setRenaming] = useState<GlobalEncounter | null>(null);
+  const [rename, setRename] = useState("");
+  const [trash, setTrash] = useState<readonly GlobalEncounter[]>([]);
+  const [reason, setReason] = useState("");
+  const session = useQuery({ queryKey: queryKeys.session, queryFn: getSession });
+  const canWrite = roleHasPermission(session.data?.user?.role ?? "viewer", "clinical:write");
+  const debouncedSearch = useDebouncedValue(search, 200);
+  const query = {
+    search: debouncedSearch || undefined,
+    month: trashed
+      ? undefined
+      : `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`,
+    sort,
+    status: trashed ? undefined : status,
+  };
+  const encounters = useQuery({
+    queryKey: [...baseKey, query, trashed],
+    queryFn: () => listGlobalEncounters(query, trashed),
+  });
+  const refresh = async (items: readonly { patientId: string }[]) => {
+    await Promise.all([
+      queries.invalidateQueries({ queryKey: baseKey }),
+      queries.invalidateQueries({ queryKey: queryKeys.dashboard }),
+      ...[...new Set(items.map(({ patientId }) => patientId))].map((id) =>
+        queries.invalidateQueries({ queryKey: queryKeys.consultations(id) }),
+      ),
+    ]);
+  };
+  const change = useMutation({
+    mutationFn: async (
+      action:
+        | { type: "rename"; row: GlobalEncounter; title: string }
+        | { type: "restore"; row: GlobalEncounter }
+        | { type: "trash"; rows: readonly GlobalEncounter[]; reason?: string | undefined },
+    ) => {
+      if (action.type === "rename")
+        await updateConsultation(action.row.id, {
+          title: action.title,
+          expectedUpdatedAt: action.row.updatedAt,
+        });
+      if (action.type === "restore") await restoreConsultation(action.row.id);
+      if (action.type === "trash") {
+        const results = await Promise.allSettled(
+          action.rows.map(({ id }) => trashConsultation(id, action.reason)),
+        );
+        const failure = results.find((result) => result.status === "rejected");
+        if (failure) throw failure.reason;
+      }
+    },
+    onSuccess: (_data, action) => {
+      setRenaming(null);
+      setTrash([]);
+      setSelected(new Set());
+      if (action.type === "restore") {
+        toast({ title: "Atendimento restaurado", tone: "success" });
+      }
+      if (action.type === "trash") {
+        toast({
+          title:
+            action.rows.length === 1
+              ? "Atendimento enviado para a lixeira"
+              : `${action.rows.length} atendimentos enviados para a lixeira`,
+          tone: "success",
+        });
+      }
+    },
+    onSettled: (_data, _error, action) =>
+      refresh(action.type === "trash" ? action.rows : [action.row]),
+  });
+  const rows = encounters.data?.encounters ?? [];
+  const chosen = rows.filter(({ id }) => selected.has(id));
+  const open = (
+    encounter: { id: string; patientId: string },
+    options?: { review?: 1; capture?: 1; info?: 1 },
+  ) =>
+    navigate({
+      to: "/patients/$patientId",
+      params: { patientId: encounter.patientId },
+      search: { tab: "consulta", encounterId: encounter.id, ...options },
+    });
+
+  return (
+    <div className="mx-auto grid w-full max-w-6xl gap-5 text-clinical-text">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Atendimentos</h1>
+        {canWrite && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus size={17} /> Novo Atendimento
+          </Button>
+        )}
+      </header>
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-clinical-border bg-clinical-surface p-3">
+        <div className="relative min-w-48 flex-1">
+          <Search
+            aria-hidden="true"
+            size={16}
+            className="pointer-events-none absolute left-3 top-3.5 text-clinical-muted"
+          />
+          <Input
+            aria-label="Buscar atendimento"
+            className="pl-9"
+            maxLength={160}
+            placeholder="Buscar atendimento..."
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setSelected(new Set());
+            }}
+          />
+        </div>
+        {!trashed && (
+          <>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label="Mês anterior"
+                onClick={() => {
+                  setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
+                  setSelected(new Set());
+                }}
+              >
+                <ChevronLeft size={18} />
+              </Button>
+              <span className="min-w-32 text-center text-sm">
+                {monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label="Mês seguinte"
+                onClick={() => {
+                  setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
+                  setSelected(new Set());
+                }}
+              >
+                <ChevronRight size={18} />
+              </Button>
+            </div>
+            <Select
+              className="w-auto"
+              aria-label="Status"
+              value={status ?? ""}
+              onChange={(event) => {
+                const value = event.target.value;
+                setStatus(value === "completed" || value === "in_progress" ? value : undefined);
+                setSelected(new Set());
+              }}
+            >
+              <option value="">Todos</option>
+              <option value="in_progress">Em andamento</option>
+              <option value="completed">Concluídos</option>
+            </Select>
+          </>
+        )}
+        <Select
+          className="w-auto"
+          aria-label="Ordenação"
+          value={sort}
+          onChange={(event) => {
+            const value = event.target.value;
+            setSort(value === "oldest" || value === "patient" ? value : "recent");
+          }}
+        >
+          <option value="recent">Mais recentes primeiro</option>
+          <option value="oldest">Mais antigos</option>
+          <option value="patient">Paciente</option>
+        </Select>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="aria-pressed:bg-clinical-surface-subtle"
+          aria-pressed={trashed}
+          onClick={() => {
+            setTrashed(!trashed);
+            setSelected(new Set());
+            setSelecting(false);
+          }}
+        >
+          <Trash2 size={16} aria-hidden="true" />
+          Lixeira
+        </Button>
+        {canWrite && !trashed && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="aria-pressed:bg-clinical-surface-subtle"
+              aria-pressed={selecting}
+              onClick={() => {
+                setSelecting(!selecting);
+                setSelected(new Set());
+              }}
+            >
+              {selecting ? (
+                <X size={16} aria-hidden="true" />
+              ) : (
+                <CheckSquare size={16} aria-hidden="true" />
+              )}
+              Selecionar atendimentos
+            </Button>
+            {selecting && chosen.length > 0 && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  change.reset();
+                  setReason("");
+                  setTrash(chosen);
+                }}
+              >
+                Enviar selecionados para lixeira ({chosen.length})
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {encounters.isPending && (
+        <output className="grid gap-2">
+          <span className="sr-only">Carregando atendimentos...</span>
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </output>
+      )}
+      {encounters.error && (
+        <EmptyState>
+          <p role="alert">{encounters.error.message}</p>
+          <Button variant="secondary" className="mt-2" onClick={() => void encounters.refetch()}>
+            Tentar novamente
+          </Button>
+        </EmptyState>
+      )}
+      {encounters.isSuccess && !rows.length && (
+        <EmptyState>Nenhum atendimento encontrado.</EmptyState>
+      )}
+      {rows.length > 0 && (
+        <ul className="divide-y divide-clinical-border rounded-xl border border-clinical-border bg-clinical-surface">
+          {rows.map((row) => (
+            <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              {selecting && (
+                <input
+                  aria-label={`Selecionar ${row.title}, ${row.patientName}`}
+                  type="checkbox"
+                  checked={selected.has(row.id)}
+                  onChange={(event) => {
+                    const next = new Set(selected);
+                    if (event.target.checked) next.add(row.id);
+                    else next.delete(row.id);
+                    setSelected(next);
+                  }}
+                />
+              )}
+              <div className="min-w-40 flex-1">
+                {trashed ? (
+                  <p className="font-semibold">{row.title}</p>
+                ) : (
+                  <button
+                    className="rounded text-left font-semibold hover:underline focus-visible:outline-2"
+                    type="button"
+                    onClick={() => void open(row)}
+                  >
+                    {row.title}
+                  </button>
+                )}
+                <p className="break-words text-sm text-clinical-muted">
+                  {row.patientName} · {formatDate(row.consultationDate)}
+                </p>
+              </div>
+              <Badge tone={row.status === "completed" ? "slate" : "blue"}>
+                {row.status === "completed" ? "Concluído" : "Em andamento"}
+              </Badge>
+              {trashed ? (
+                canWrite && (
+                  <Button
+                    variant="secondary"
+                    disabled={change.isPending}
+                    onClick={() => change.mutate({ type: "restore", row })}
+                  >
+                    Restaurar
+                  </Button>
+                )
+              ) : (
+                <DropdownMenu
+                  label={`Ações de ${row.title}`}
+                  align="end"
+                  trigger={<MoreHorizontal size={19} aria-hidden="true" />}
+                  triggerClassName="flex size-11 items-center justify-center hover:bg-clinical-surface-subtle"
+                >
+                  <DropdownMenuItem onClick={() => void open(row)}>
+                    Abrir atendimento
+                  </DropdownMenuItem>
+                  {canWrite && (
+                    <DropdownMenuItem
+                      onClick={() => {
+                        if (row.status === "in_progress") void open(row, { info: 1 });
+                        else {
+                          change.reset();
+                          setRename(row.title);
+                          setRenaming(row);
+                        }
+                      }}
+                    >
+                      Renomear
+                    </DropdownMenuItem>
+                  )}
+                  {canWrite && row.status === "in_progress" && (
+                    <DropdownMenuItem onClick={() => void open(row, { review: 1 })}>
+                      Finalizar atendimento
+                    </DropdownMenuItem>
+                  )}
+                  {canWrite && (
+                    <DropdownMenuItem
+                      onClick={() => {
+                        change.reset();
+                        setReason("");
+                        setTrash([row]);
+                      }}
+                    >
+                      Enviar para lixeira
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenu>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {change.error && !renaming && !trash.length && <p role="alert">{change.error.message}</p>}
+      {canWrite && (creating || createRequested) && (
+        <StartEncounterDialog
+          close={closeCreate}
+          onStarted={async (encounter, audio) => {
+            setCreating(false);
+            await refresh([encounter]);
+            await open(encounter, audio ? { capture: 1 } : undefined);
+          }}
+        />
+      )}
+      {canWrite && renaming && (
+        <dialog
+          ref={showDialog}
+          className={dialogClass}
+          aria-label="Renomear atendimento"
+          onCancel={() => setRenaming(null)}
+        >
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              change.mutate({ type: "rename", row: renaming, title: rename.trim() });
+            }}
+          >
+            <h2 className="text-lg font-semibold">Renomear atendimento</h2>
+            <Field label="Título">
+              <Input
+                value={rename}
+                required
+                minLength={2}
+                maxLength={200}
+                onChange={(event) => setRename(event.target.value)}
+              />
+            </Field>
+            {change.error && <p role="alert">{change.error.message}</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setRenaming(null)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={change.isPending || rename.trim().length < 2}>
+                Salvar título
+              </Button>
+            </div>
+          </form>
+        </dialog>
+      )}
+      {canWrite && trash.length > 0 && (
+        <dialog
+          ref={showDialog}
+          className={dialogClass}
+          aria-label="Enviar para lixeira"
+          onCancel={() => setTrash([])}
+        >
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              change.mutate({ type: "trash", rows: trash, reason: reason.trim() || undefined });
+            }}
+          >
+            <h2 className="text-lg font-semibold">Enviar para lixeira</h2>
+            <p>
+              {trash.length === 1 ? trash[0]?.title : `${trash.length} atendimentos selecionados`}
+            </p>
+            <Field label="Motivo (opcional)">
+              <Textarea
+                value={reason}
+                maxLength={500}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+            {change.error && <p role="alert">{change.error.message}</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setTrash([])}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="danger" disabled={change.isPending}>
+                Confirmar envio
+              </Button>
+            </div>
+          </form>
+        </dialog>
+      )}
+    </div>
+  );
+}
+
+function showDialog(dialog: HTMLDialogElement | null) {
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+function StartEncounterDialog({
+  close,
+  onStarted,
+}: {
+  close: () => void;
+  onStarted: (encounter: { id: string; patientId: string }, audio: boolean) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [patientId, setPatientId] = useState("");
+  const [modality, setModality] = useState<EncounterModality>("in_person");
+  const [audio, setAudio] = useState(false);
+  const [templateId, setTemplateId] = useState<string>();
+  const [context, setContext] = useState("");
+  const [title, setTitle] = useState("");
+  const search = useDebouncedValue(name.trim(), 200);
+  const patients = useQuery({
+    queryKey: queryKeys.patients(search, 0, 8),
+    queryFn: () => listPatients(search, { offset: 0, limit: 8 }),
+    enabled: search.length >= 2 && !patientId,
+  });
+  const templates = useQuery({
+    queryKey: [...queryKeys.clinicalLibraryRoot, "templates"],
+    queryFn: () => listLibraryTemplates(),
+  });
+  const effectiveTemplateId =
+    templateId ?? templates.data?.find(({ isDefault }) => isDefault)?.id ?? "";
+  const start = useMutation({
+    mutationFn: () =>
+      startConsultation({
+        patientId,
+        appointmentId: null,
+        modality,
+        title: title.trim() || undefined,
+        backgroundContext: context.trim(),
+        templateId: effectiveTemplateId || null,
+      }),
+    onSuccess: ({ consultation }) => onStarted(consultation, audio),
+  });
+  return (
+    <dialog
+      ref={showDialog}
+      className={dialogClass}
+      aria-labelledby="start-encounter-heading"
+      onCancel={close}
+    >
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (patientId && !templates.isPending && !start.isPending) start.mutate();
+        }}
+      >
+        <h2 id="start-encounter-heading" className="text-lg font-semibold">
+          Iniciar Atendimento
+        </h2>
+        <div className="grid gap-2">
+          <Field label="Paciente">
+            <Input
+              placeholder="Nome ou CPF"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setPatientId("");
+              }}
+            />
+          </Field>
+          {!patientId && search.length >= 2 && (
+            <div aria-label="Resultados de pacientes" className="grid gap-1">
+              {patients.isFetching && <output className="block">Buscando pacientes...</output>}
+              {patients.error && <p role="alert">{patients.error.message}</p>}
+              {patients.data?.patients.length === 0 && (
+                <p className="text-sm text-clinical-muted">Nenhum paciente encontrado.</p>
+              )}
+              {patients.data?.patients.map((patient) => (
+                <Button
+                  type="button"
+                  key={patient.id}
+                  variant="secondary"
+                  onClick={() => {
+                    setName(patient.fullName);
+                    setPatientId(patient.id);
+                  }}
+                >
+                  {patient.fullName} · {formatDate(patient.dateOfBirth)}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Modalidade">
+            <Select
+              value={modality}
+              onChange={(event) =>
+                setModality(event.target.value === "telemedicine" ? "telemedicine" : "in_person")
+              }
+            >
+              <option value="in_person">Presencial</option>
+              <option value="telemedicine">Telemedicina</option>
+            </Select>
+          </Field>
+          <Field label="Áudio">
+            <Select
+              value={audio ? "yes" : "no"}
+              onChange={(event) => setAudio(event.target.value === "yes")}
+            >
+              <option value="no">Sem áudio</option>
+              <option value="yes">Com transcrição de áudio</option>
+            </Select>
+          </Field>
+        </div>
+        <Field label="Modelo inicial">
+          <Select
+            value={effectiveTemplateId}
+            disabled={templates.isPending}
+            onChange={(event) => setTemplateId(event.target.value)}
+          >
+            <option value="">Evolução em branco</option>
+            {templates.data?.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.isFavorite ? "★ " : ""}
+                {template.title}
+                {template.isDefault ? " (Padrão)" : ""}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Título do atendimento">
+          <Input
+            value={title}
+            maxLength={200}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Atendimento"
+          />
+        </Field>
+        <Field label="Contexto prévio do paciente">
+          <Textarea
+            value={context}
+            maxLength={8000}
+            placeholder="Medicamentos, exames e registros anteriores"
+            onChange={(event) => setContext(event.target.value)}
+          />
+        </Field>
+        {start.error && <p role="alert">{start.error.message}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={close} disabled={start.isPending}>
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            disabled={
+              !patientId || templates.isPending || start.isPending || title.trim().length === 1
+            }
+          >
+            {start.isPending ? "Iniciando..." : "Iniciar atendimento"}
+          </Button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

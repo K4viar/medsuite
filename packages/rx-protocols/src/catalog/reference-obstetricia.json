@@ -1,0 +1,406 @@
+[
+  {
+    "protocolId": "ref-candidiase-vaginal-na-gestacao",
+    "name": "Candidíase vaginal na gestação",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Obstetrícia"],
+    "keywords": [
+      "candidíase na gestação",
+      "candidíase gestante",
+      "vulvovaginite na gravidez",
+      "clotrimazol gestação"
+    ],
+    "indications": "Antifúngicos intravaginais preferenciais para tratamento de candidíase durante a gestação.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 206,
+        "label": "Fonte p206",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0134"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0090",
+        "dcb": "Miconazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0134:1",
+        "title": "Clotrimazol intravaginal",
+        "text": "Creme 1%\n\n- Uma aplicação intravaginal à noite, por 7 dias.\n\nCreme 2%\n\n- Uma aplicação intravaginal por 3 dias, segundo o guia.\n\nA fonte associa essas apresentações à antiga categoria B.",
+        "sourcePages": [
+          {
+            "page": 206,
+            "label": "Fonte p206",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0134:2",
+        "title": "Outros antifúngicos intravaginais citados",
+        "text": "A fonte os relaciona à antiga categoria C:\n\nMiconazol creme 4%\n\n- Uma aplicação intravaginal à noite, por 3 dias.\n\nMiconazol creme 2%\n\n- Uma aplicação intravaginal à noite, por 7 dias.\n\nNistatina creme 25.000 UI/g\n\n- Uma aplicação intravaginal à noite, por 7 a 14 dias.\n\nVerificar duração e formulação\n\nA escolha e o tempo de tratamento na gestação precisam de recomendação obstétrica atual. Não completar lacunas de segurança a partir das letras B e C.",
+        "sourcePages": [
+          {
+            "page": 206,
+            "label": "Fonte p206",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-dispepsia-na-gestacao",
+    "name": "Dispepsia na gestação",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Obstetrícia"],
+    "keywords": [
+      "dispepsia na gestação",
+      "pirose na gestação",
+      "refluxo na gravidez",
+      "azia gestante"
+    ],
+    "indications": "Opções de antiácidos e supressores de acidez seguros para dispepsia na gestação.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 205,
+        "label": "Fonte p205",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 206,
+        "label": "Fonte p206",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0133"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0100",
+        "dcb": "Omeprazol"
+      },
+      {
+        "sourceId": "FRM-0117",
+        "dcb": "Simeticona"
+      },
+      {
+        "sourceId": "FRM-0103",
+        "dcb": "Pantoprazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0133:1",
+        "title": "Supressores da secreção ácida citados",
+        "text": "Pantoprazol\n\n- 20 a 40 mg VO uma vez ao dia, antes do café.\n- Ou: 40 mg EV, diluídos em 100 mL de SF 0,9% ou SG 5%, administrados em 15 minutos, conforme o texto.\n\nOmeprazol\n\n- A fonte cita 40 mg EV sob a antiga categoria B.\n- Também cita 20 a 40 mg VO uma vez ao dia sob a categoria C.",
+        "sourcePages": [
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 206,
+            "label": "Fonte p206",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0133:2",
+        "title": "Antiácido e antiflatulento citados",
+        "text": "Hidróxido de alumínio\n\n- A fonte escreve 230 mg (2 a 4 comprimidos mastigáveis) VO, aproximadamente uma hora após refeições e ao deitar. A equivalência entre conteúdo por comprimido e dose não está clara.\n\nSimeticona\n\n- 40 mg VO três vezes ao dia.\n- Alternativamente, a fonte cita 16 gotas (Luftal®) três vezes ao dia, sem esclarecer a concentração.\n\nGotas e comprimidos exigem apresentação específica\n\nNão transcrever equivalências por volume sem confirmar a concentração do fabricante.",
+        "sourcePages": [
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 206,
+            "label": "Fonte p206",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-dor-na-gestacao",
+    "name": "Dor na gestação",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Obstetrícia"],
+    "keywords": [
+      "dor na gestação",
+      "analgesia na gestação",
+      "analgésico gestante",
+      "paracetamol gravidez"
+    ],
+    "indications": "Analgesia de primeira linha com paracetamol durante a gestação.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 205,
+        "label": "Fonte p205",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0131"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0131:1",
+        "title": "Paracetamol oral",
+        "text": "O material cita as seguintes possibilidades:\n\n- 325 a 500 mg VO a cada 4 horas.\n- Ou: 750 a 1.000 mg VO a cada 6 horas.\n\nDose máxima escrita na fonte: 4 g/dia.\n\nNão copiar os intervalos sem calcular a dose total\n\nA dose máxima e os intervalos dependem da apresentação e do contexto clínico. O guia não justifica o uso sistemático do limite máximo durante a gestação.",
+        "sourcePages": [
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-enxaqueca-na-gestacao",
+    "name": "Enxaqueca na gestação",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Obstetrícia"],
+    "keywords": ["enxaqueca na gestação", "migrânea na gravidez", "cefaleia gestante"],
+    "indications": "Opções terapêuticas para crise aguda de enxaqueca em gestantes após descartar pré-eclâmpsia.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 205,
+        "label": "Fonte p205",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0132"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0044",
+        "dcb": "Dexametasona"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      },
+      {
+        "sourceId": "FRM-0120",
+        "dcb": "Sumatriptano"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0132:1",
+        "title": "Paracetamol e cafeína",
+        "text": "Paracetamol 500 mg + cafeína 65 mg por comprimido\n\n- A fonte descreve dois comprimidos VO a cada 6 horas.\n- Registra máximo de dois comprimidos/dia, em conflito com a frequência anterior.",
+        "sourcePages": [
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0132:2",
+        "title": "Dexametasona",
+        "text": "- Faixa oral indicada no texto: 0,5 a 20 mg/dia VO.\n- Para via EV, a fonte cita apresentações de 2 ou 4 mg/mL, diluídas em 50 a 100 mL de SF 0,9%.\n- Não há indicação nem escolha de dose suficientemente individualizada nesse trecho.",
+        "sourcePages": [
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0132:3",
+        "title": "Sumatriptano",
+        "text": "- O guia cita 25 a 100 mg/dia VO, com possibilidade de segunda dose após duas horas em caso de resposta à primeira.\n- Não especifica completamente o limite de dose cumulativa ou critérios de seleção.\n\nAvaliação obstétrica e neurológica\n\nCefaleia na gestação exige avaliação de sinais de alerta e causas secundárias, inclusive doenças hipertensivas. A lista de medicamentos não substitui essa investigação.",
+        "sourcePages": [
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-nauseas-e-vomitos-na-gestacao",
+    "name": "Náuseas e vômitos na gestação",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Obstetrícia"],
+    "keywords": [
+      "náuseas na gestação",
+      "vômitos na gravidez",
+      "hiperêmese gravídica",
+      "antiemético gestante"
+    ],
+    "indications": "Antieméticos descritos para controle de náuseas e vômitos durante a gestação.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 204,
+        "label": "Fonte p204",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 205,
+        "label": "Fonte p205",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0130"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0047",
+        "dcb": "Dimenidrinato"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0130:1",
+        "title": "Medicamentos citados no guia",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 204,
+            "label": "Fonte p204",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0130:2",
+        "title": "Informações ausentes neste trecho",
+        "text": "- Grau de desidratação e critérios de hiperêmese gravídica.\n- Reposição hídrica e avaliação de eletrólitos.\n- Indicações, contraindicações e riscos por trimestre.",
+        "sourcePages": [
+          {
+            "page": 204,
+            "label": "Fonte p204",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 205,
+            "label": "Fonte p205",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

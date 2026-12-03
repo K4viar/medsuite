@@ -1,0 +1,21 @@
+{
+  "name": "@medsuite/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./rich-text": "./src/rich-text.ts",
+    "./json": "./src/json.ts",
+    "./errors": "./src/errors.ts",
+    "./ids": "./src/ids.ts",
+    "./agenda-calendar": "./src/agenda-calendar.ts",
+    "./patient-display": "./src/patient-display.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

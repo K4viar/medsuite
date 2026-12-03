@@ -1,0 +1,50 @@
+{
+  "name": "@medsuite/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@effect/atom-react": "catalog:",
+    "@medsuite/client-runtime": "workspace:*",
+    "@medsuite/contracts": "workspace:*",
+    "@medsuite/design-tokens": "workspace:*",
+    "@medsuite/medcalc-ui": "workspace:*",
+    "@medsuite/shared": "workspace:*",
+    "@medsuite/ui": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tiptap/extension-collaboration": "catalog:",
+    "@tiptap/extension-list": "catalog:",
+    "@tiptap/extension-table": "catalog:",
+    "@tiptap/extensions": "catalog:",
+    "@tiptap/react": "catalog:",
+    "@tiptap/starter-kit": "catalog:",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "pdfjs-dist": "6.5.438",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "yjs": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/core": "catalog:",
+    "@rolldown/plugin-babel": "0.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@tiptap/y-tiptap": "3.3.1",
+    "@types/babel__core": "7.20.5",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "6.3.0",
+    "babel-plugin-react-compiler": "catalog:",
+    "tailwindcss": "4.3.5",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

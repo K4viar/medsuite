@@ -1,0 +1,83 @@
+name: Autonomous UI verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Synthetic clinic and fast-check seed
+        type: string
+        required: true
+        default: "42"
+      bombadil_seconds:
+        description: Seconds of Bombadil exploration
+        type: number
+        required: true
+        default: 60
+      fuzz_runs:
+        description: Model runs per viewport and theme
+        type: number
+        required: true
+        default: 5
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MEDSUITE_FUZZ_SEED: ${{ inputs.seed || github.run_number }}
+      MEDSUITE_PBT_SEED: ${{ inputs.seed || github.run_number }}
+      MEDSUITE_FUZZ_RUNS: ${{ inputs.fuzz_runs || 5 }}
+      MEDSUITE_BOMBADIL_SECONDS: ${{ inputs.bombadil_seconds || 60 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.23.3
+      - run: bun install --frozen-lockfile
+      - name: Install Chromium
+        run: bun x playwright install --with-deps chromium
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: native
+        with:
+          path: formal/medcalc-lean/.lake/build/bin/medcalc_native
+          key: lean-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/medcalc-lean/lean-toolchain', 'formal/medcalc-lean/lake-manifest.json', 'formal/medcalc-lean/**/*.lean') }}
+      - name: Build the native calculator
+        if: steps.native.outputs.cache-hit != 'true'
+        working-directory: formal/medcalc-lean
+        env:
+          ELAN_VERSION: v4.4.0
+        run: |
+          stage=$(mktemp -d)
+          curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C "$stage"
+          "$stage/elan-init" -y --no-modify-path --default-toolchain none
+          "$HOME/.elan/bin/lake" build medcalc_native
+      - run: bun run --filter @medsuite/web build
+      - run: bun test .property.test.ts
+      - run: bun run test:explore
+      - name: Upload counterexamples
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: autonomous-ui-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            output/fuzz-ui/
+            output/bombadil/
+          retention-days: 7
+      - name: Summarize exploration
+        if: success()
+        run: |
+          echo "Clinic seed $MEDSUITE_FUZZ_SEED · $MEDSUITE_FUZZ_RUNS model runs per configuration · $MEDSUITE_BOMBADIL_SECONDS seconds of Bombadil" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+          cat output/fuzz-ui/summary.json output/bombadil/*/summary.json >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"

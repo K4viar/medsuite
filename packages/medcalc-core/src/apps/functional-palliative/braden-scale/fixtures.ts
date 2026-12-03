@@ -1,0 +1,191 @@
+import type { ClinicalFixture } from "../../../shared/clinical/index";
+
+import type { BradenScaleInput, bradenScaleResultSchema } from "./schema";
+
+type Expected = Pick<typeof bradenScaleResultSchema.Type, "riskBand" | "score">;
+
+// HC-UFMG/Ebserh, Quadro 3 e Anexos 01 e 03.
+export const fixtures = [
+  {
+    id: "6 pontos",
+    label: "6 pontos",
+    input: {
+      sensoryPerception: 1,
+      moisture: 1,
+      activity: 1,
+      mobility: 1,
+      nutrition: 1,
+      frictionShear: 1,
+    },
+    expected: { score: 6, riskBand: "very-high" },
+  },
+  {
+    id: "9 pontos",
+    label: "9 pontos",
+    input: {
+      sensoryPerception: 2,
+      moisture: 2,
+      activity: 1,
+      mobility: 1,
+      nutrition: 2,
+      frictionShear: 1,
+    },
+    expected: { score: 9, riskBand: "very-high" },
+  },
+  {
+    id: "10 pontos",
+    label: "10 pontos",
+    input: {
+      sensoryPerception: 2,
+      moisture: 2,
+      activity: 1,
+      mobility: 2,
+      nutrition: 2,
+      frictionShear: 1,
+    },
+    expected: { score: 10, riskBand: "high" },
+  },
+  {
+    id: "11 pontos",
+    label: "11 pontos",
+    input: {
+      sensoryPerception: 2,
+      moisture: 2,
+      activity: 2,
+      mobility: 2,
+      nutrition: 2,
+      frictionShear: 1,
+    },
+    expected: { score: 11, riskBand: "high" },
+  },
+  {
+    id: "12 pontos",
+    label: "12 pontos",
+    input: {
+      sensoryPerception: 2,
+      moisture: 2,
+      activity: 2,
+      mobility: 2,
+      nutrition: 2,
+      frictionShear: 2,
+    },
+    expected: { score: 12, riskBand: "high" },
+  },
+  {
+    id: "13 pontos",
+    label: "13 pontos",
+    input: {
+      sensoryPerception: 3,
+      moisture: 2,
+      activity: 2,
+      mobility: 2,
+      nutrition: 2,
+      frictionShear: 2,
+    },
+    expected: { score: 13, riskBand: "moderate" },
+  },
+  {
+    id: "14 pontos",
+    label: "14 pontos",
+    input: {
+      sensoryPerception: 3,
+      moisture: 3,
+      activity: 2,
+      mobility: 2,
+      nutrition: 2,
+      frictionShear: 2,
+    },
+    expected: { score: 14, riskBand: "moderate" },
+  },
+  {
+    id: "15 pontos",
+    label: "15 pontos",
+    input: {
+      sensoryPerception: 3,
+      moisture: 3,
+      activity: 3,
+      mobility: 2,
+      nutrition: 2,
+      frictionShear: 2,
+    },
+    expected: { score: 15, riskBand: "low" },
+  },
+  {
+    id: "16 pontos",
+    label: "16 pontos",
+    input: {
+      sensoryPerception: 3,
+      moisture: 3,
+      activity: 3,
+      mobility: 3,
+      nutrition: 2,
+      frictionShear: 2,
+    },
+    expected: { score: 16, riskBand: "low" },
+  },
+  {
+    id: "17 pontos",
+    label: "17 pontos",
+    input: {
+      sensoryPerception: 3,
+      moisture: 3,
+      activity: 3,
+      mobility: 3,
+      nutrition: 3,
+      frictionShear: 2,
+    },
+    expected: { score: 17, riskBand: "low" },
+  },
+  {
+    id: "18 pontos",
+    label: "18 pontos",
+    input: {
+      sensoryPerception: 3,
+      moisture: 3,
+      activity: 3,
+      mobility: 3,
+      nutrition: 3,
+      frictionShear: 3,
+    },
+    expected: { score: 18, riskBand: "low" },
+  },
+  {
+    id: "19 pontos",
+    label: "19 pontos",
+    input: {
+      sensoryPerception: 4,
+      moisture: 3,
+      activity: 3,
+      mobility: 3,
+      nutrition: 3,
+      frictionShear: 3,
+    },
+    expected: { score: 19, riskBand: "no-risk-identified" },
+  },
+  {
+    id: "20 pontos",
+    label: "20 pontos",
+    input: {
+      sensoryPerception: 4,
+      moisture: 4,
+      activity: 3,
+      mobility: 3,
+      nutrition: 3,
+      frictionShear: 3,
+    },
+    expected: { score: 20, riskBand: "no-risk-identified" },
+  },
+  {
+    id: "23 pontos",
+    label: "23 pontos",
+    input: {
+      sensoryPerception: 4,
+      moisture: 4,
+      activity: 4,
+      mobility: 4,
+      nutrition: 4,
+      frictionShear: 3,
+    },
+    expected: { score: 23, riskBand: "no-risk-identified" },
+  },
+] satisfies ClinicalFixture<BradenScaleInput, Expected>[];

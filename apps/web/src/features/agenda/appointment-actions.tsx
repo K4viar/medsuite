@@ -1,0 +1,246 @@
+import type { Appointment, AppointmentStatus } from "@medsuite/contracts/appointment";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { CalendarClock, Link2, Play, RotateCcw, UserX, XCircle } from "lucide-react";
+import { useState, type ComponentProps } from "react";
+import { Badge, Button, Field, Input } from "../../components/ui/primitives";
+import {
+  getPatient,
+  listPatientSafetyEntries,
+  queryKeys,
+  startConsultation,
+  updateAppointment,
+} from "../../lib/api";
+import { AppointmentEditor } from "./appointment-editor";
+
+export const appointmentStatuses = {
+  scheduled: { label: "Agendado", tone: "slate" },
+  in_progress: { label: "Em atendimento", tone: "blue" },
+  completed: { label: "Concluído", tone: "green" },
+  cancelled: { label: "Cancelado", tone: "red" },
+  no_show: { label: "Faltou", tone: "red" },
+} satisfies Record<
+  AppointmentStatus,
+  { label: string; tone: ComponentProps<typeof Badge>["tone"] }
+>;
+
+export function isAppointmentStatus(value: string): value is AppointmentStatus {
+  return Object.hasOwn(appointmentStatuses, value);
+}
+
+const statusActions = {
+  no_show: { label: "Faltou", reasonLabel: "Motivo da falta", Icon: UserX },
+  cancelled: { label: "Cancelar", reasonLabel: "Motivo do cancelamento", Icon: XCircle },
+} satisfies Record<
+  "no_show" | "cancelled",
+  { label: string; reasonLabel: string; Icon: typeof UserX }
+>;
+
+type StatusAction = keyof typeof statusActions;
+type AppointmentInteraction =
+  | { kind: "edit"; appointmentId: string; focus: "patient" | "datetime" }
+  | { kind: "status"; appointmentId: string; status: StatusAction; reason: string };
+
+export function useAppointmentActions() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [interaction, setInteraction] = useState<AppointmentInteraction | null>(null);
+  const close = (appointmentId: string) => {
+    setInteraction((current) => (current?.appointmentId === appointmentId ? null : current));
+  };
+
+  const start = useMutation({
+    mutationFn: ({ appointmentId, patientId }: { appointmentId: string; patientId: string }) =>
+      startConsultation({ appointmentId, patientId }),
+    onSuccess: async (result, { patientId }) => {
+      queryClient.setQueryData<{ consultations: Array<typeof result.consultation> }>(
+        queryKeys.consultations(patientId),
+        (previous) => ({
+          consultations: [
+            result.consultation,
+            ...(previous?.consultations.filter((item) => item.id !== result.consultation.id) ?? []),
+          ],
+        }),
+      );
+      await Promise.all([
+        queryClient.prefetchQuery({
+          queryKey: queryKeys.patient(patientId),
+          queryFn: () => getPatient(patientId),
+        }),
+        queryClient.prefetchQuery({
+          queryKey: queryKeys.patientSafety(patientId),
+          queryFn: () => listPatientSafetyEntries(patientId),
+        }),
+      ]);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.appointmentsRoot });
+      await navigate({
+        to: "/patients/$patientId",
+        params: { patientId },
+        search: { tab: "consulta" },
+      });
+    },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: ({
+      appointmentId,
+      status,
+      reason,
+    }: {
+      appointmentId: string;
+      status: StatusAction | "scheduled";
+      reason: string;
+    }) => updateAppointment(appointmentId, { status, statusReason: reason }),
+    onSuccess: async (_, submitted) => {
+      setInteraction((current) => (current === submitted ? null : current));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.appointmentsRoot }),
+      ]);
+    },
+  });
+
+  return { interaction, setInteraction, close, start, updateStatus };
+}
+
+export function AppointmentActions({
+  appointment,
+  canWrite,
+  actions,
+}: {
+  appointment: Appointment;
+  canWrite: boolean;
+  actions: ReturnType<typeof useAppointmentActions>;
+}) {
+  const { id: appointmentId, patientId, status } = appointment;
+  const info = appointmentStatuses[status];
+  const interaction =
+    actions.interaction?.appointmentId === appointmentId ? actions.interaction : null;
+  const close = () => actions.close(appointmentId);
+
+  return (
+    <>
+      <div className="grid justify-items-start gap-2 md:justify-items-end">
+        <div className="flex flex-wrap gap-2">
+          <Badge tone={info.tone}>{info.label}</Badge>
+          {canWrite && patientId && (status === "scheduled" || status === "in_progress") ? (
+            <Button
+              variant="secondary"
+              className="h-8"
+              disabled={
+                actions.start.isPending && actions.start.variables?.appointmentId === appointmentId
+              }
+              onClick={() => actions.start.mutate({ appointmentId, patientId })}
+            >
+              <Play size={14} />
+              {status === "in_progress" ? "Retomar" : "Atender"}
+            </Button>
+          ) : null}
+          {canWrite && !patientId ? (
+            <Button
+              variant="secondary"
+              className="h-8"
+              onClick={() =>
+                actions.setInteraction({ kind: "edit", appointmentId, focus: "patient" })
+              }
+            >
+              <Link2 size={14} />
+              Vincular paciente
+            </Button>
+          ) : null}
+          {canWrite && status === "scheduled" ? (
+            <>
+              <Button
+                variant="secondary"
+                className="h-8"
+                onClick={() =>
+                  actions.setInteraction({ kind: "edit", appointmentId, focus: "datetime" })
+                }
+              >
+                <CalendarClock size={14} />
+                Remarcar
+              </Button>
+              {(["no_show", "cancelled"] as const).map((statusLocal) => {
+                const { Icon, label } = statusActions[statusLocal];
+                return (
+                  <Button
+                    key={statusLocal}
+                    variant="secondary"
+                    className="h-8"
+                    onClick={() =>
+                      actions.setInteraction({
+                        kind: "status",
+                        appointmentId,
+                        status: statusLocal,
+                        reason: "",
+                      })
+                    }
+                  >
+                    <Icon size={14} />
+                    {label}
+                  </Button>
+                );
+              })}
+            </>
+          ) : null}
+          {canWrite && (status === "cancelled" || status === "no_show") ? (
+            <Button
+              variant="secondary"
+              className="h-8"
+              disabled={actions.updateStatus.isPending}
+              onClick={() =>
+                actions.updateStatus.mutate({
+                  appointmentId,
+                  status: "scheduled",
+                  reason: "Status reaberto pelo usuário",
+                })
+              }
+            >
+              <RotateCcw size={14} />
+              Desfazer status
+            </Button>
+          ) : null}
+        </div>
+        {canWrite && interaction?.kind === "status" ? (
+          <form
+            className="grid w-full gap-2 rounded-md border border-clinical-warning/35 bg-clinical-warning-surface text-clinical-warning-ink p-2 md:w-80"
+            onSubmit={(event) => {
+              event.preventDefault();
+              actions.updateStatus.mutate(interaction);
+            }}
+          >
+            <Field label={statusActions[interaction.status].reasonLabel}>
+              <Input
+                disabled={actions.updateStatus.isPending}
+                value={interaction.reason}
+                onChange={(event) =>
+                  actions.setInteraction({ ...interaction, reason: event.target.value })
+                }
+              />
+            </Field>
+            <div className="flex gap-2">
+              <Button
+                type="submit"
+                disabled={interaction.reason.trim().length < 3 || actions.updateStatus.isPending}
+              >
+                Confirmar
+              </Button>
+              <Button type="button" variant="secondary" onClick={close}>
+                Voltar
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </div>
+      {canWrite && interaction?.kind === "edit" ? (
+        <AppointmentEditor
+          appointment={appointment}
+          initialFocus={interaction.focus}
+          onCancel={close}
+          onSaved={close}
+        />
+      ) : null}
+    </>
+  );
+}

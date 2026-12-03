@@ -1,0 +1,775 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  BackHandler,
+  DeviceEventEmitter,
+  Keyboard,
+  StatusBar,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import type { UserSession, PublicAuthProfile } from "@medsuite/contracts/auth";
+import type { VaultStatus } from "@medsuite/contracts/vault";
+import { PepEnvironmentResponseSchema } from "@medsuite/contracts/environment";
+import {
+  classifyOriginProvider,
+  createConnectionSupervisor,
+  deduplicateConnectRoutes,
+  parseConnectLink,
+  parseSavedRoutes,
+  probeConnectRoutes,
+  resolveConnectionProfile,
+  serializeSavedRoutes,
+  type RouteOrderPreference,
+} from "@medsuite/client-runtime/connection";
+import type { ConnectBundle, ConnectRoute } from "@medsuite/contracts/pairing-token";
+import { Login, Setup, Unlock, friendlyError, useSubmit } from "./auth";
+import { makeHub, platform } from "./hub";
+import type { Hub } from "./hub";
+import { MotionProvider } from "./motion";
+import { ThemeProvider, useTheme } from "./theme";
+import { Action, AuthFrame, Banner, ClinicalVisibility, Field, Message } from "./ui";
+import { Workspace } from "./workspace";
+import { watchWorkspaceAccess } from "./workspace-access";
+import { ScopedCapture } from "./scoped-capture";
+
+type Gate =
+  | { kind: "checking"; message?: string }
+  | { kind: "offline"; message: string }
+  | { kind: "uninitialized" | "restoring" | "setup" }
+  | { kind: "locked"; status: Extract<VaultStatus, { state: "locked" }> }
+  | { kind: "login"; profiles: readonly PublicAuthProfile[] }
+  | { kind: "ready"; user: UserSession; timeout: number | null; vaultId: string };
+
+async function revokeHubAccess(hub: Hub, scope: "session" | "vault") {
+  try {
+    if (scope === "vault") await hub.vault.lock();
+    else await hub.vault.lockSession();
+  } finally {
+    platform.clearCookies();
+  }
+}
+
+async function readGate(hub: Hub): Promise<Gate> {
+  const status = await hub.vault.status();
+  if (status.state === "uninitialized" || status.state === "restoring")
+    return { kind: status.state };
+  if (status.state === "locked") return { kind: "locked", status };
+  const session = await hub.vault.session();
+  if (session.authenticated)
+    return {
+      kind: "ready",
+      user: session.user,
+      timeout: status.inactivityTimeoutMinutes,
+      vaultId: status.vaultId,
+    };
+  if ((await hub.vault.setupStatus()).needsSetup) return { kind: "setup" };
+  const { profiles } = await hub.vault.profiles();
+  return { kind: "login", profiles };
+}
+
+function inactivityExpired(gate: Gate, lastActive: number) {
+  return (
+    gate.kind === "ready" &&
+    gate.timeout !== null &&
+    Date.now() - lastActive >= gate.timeout * 60000
+  );
+}
+
+function loadSavedRoutes(): ConnectRoute[] {
+  return parseSavedRoutes(platform.getSavedRoutes?.());
+}
+
+function saveRoutes(routes: readonly ConnectRoute[]): ConnectRoute[] {
+  const unique = deduplicateConnectRoutes(routes);
+  platform.setSavedRoutes?.(serializeSavedRoutes(unique));
+  return unique;
+}
+
+function loadRoutePreference(): RouteOrderPreference {
+  const raw = platform.getRoutePreference?.();
+  return raw === "lan-first" || raw === "tailscale-first" ? raw : "auto";
+}
+
+function Access({
+  hub,
+  disconnect,
+  switchOrigin,
+  openCapture,
+  lastActiveRef,
+}: {
+  hub: Hub;
+  disconnect: () => void;
+  switchOrigin: (nextOrigin: string) => void;
+  openCapture: () => void;
+  lastActiveRef: React.RefObject<number>;
+}) {
+  const { colors } = useTheme();
+  const [gate, setGate] = useState<Gate>({ kind: "checking" });
+  const [connected, setConnected] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const latest = useRef(0);
+  const current = useRef(gate);
+  const refresh = useCallback(async () => {
+    const sequence = ++latest.current;
+    let next: Gate;
+    try {
+      next = await readGate(hub);
+      if (sequence !== latest.current) return;
+      if (inactivityExpired(next, lastActiveRef.current)) {
+        hub.invalidate();
+        current.current = { kind: "checking" };
+        setGate(current.current);
+        await revokeHubAccess(hub, "session");
+        next = await readGate(hub);
+      }
+    } catch (error) {
+      next = { kind: "offline", message: friendlyError(error) };
+    }
+    if (sequence !== latest.current) return;
+    const previous = current.current;
+    if (
+      previous.kind === "ready" &&
+      (next.kind !== "ready" ||
+        previous.user.id !== next.user.id ||
+        previous.user.role !== next.user.role ||
+        previous.vaultId !== next.vaultId)
+    )
+      hub.invalidate();
+    hub.setTransferDeadline(
+      next.kind === "ready" && next.timeout !== null
+        ? lastActiveRef.current + next.timeout * 60000
+        : 0,
+    );
+    current.current = next;
+    setGate(next);
+    setVisible(AppState.currentState === "active");
+  }, [hub, lastActiveRef]);
+  const lock = useCallback(async () => {
+    ++latest.current;
+    hub.invalidate();
+    current.current = { kind: "checking" };
+    setGate(current.current);
+    try {
+      await revokeHubAccess(hub, "session");
+    } catch (error) {
+      current.current = {
+        kind: "offline",
+        message: `Não foi possível confirmar o bloqueio da sessão no hub. ${friendlyError(error)}`,
+      };
+      setConnected(false);
+      setGate(current.current);
+      setVisible(AppState.currentState === "active");
+      return;
+    }
+    await refresh();
+  }, [hub, refresh]);
+  const lockVault = useCallback(async () => {
+    ++latest.current;
+    hub.invalidate();
+    current.current = {
+      kind: "checking",
+      message: "O servidor está verificando e fechando o cofre.",
+    };
+    setGate(current.current);
+    try {
+      await revokeHubAccess(hub, "vault");
+    } catch (error) {
+      current.current = {
+        kind: "offline",
+        message: `Não foi possível confirmar o bloqueio do cofre no hub. ${friendlyError(error)}`,
+      };
+      setConnected(false);
+      setGate(current.current);
+      setVisible(AppState.currentState === "active");
+      return;
+    }
+    await refresh();
+  }, [hub, refresh]);
+
+  const invalidateRefresh = useCallback(() => {
+    latest.current++;
+  }, []);
+  useEffect(() => {
+    void refresh();
+    return invalidateRefresh;
+  }, [refresh, invalidateRefresh]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") {
+        ++latest.current;
+        Keyboard.dismiss();
+        setVisible(false);
+        return;
+      }
+      const value = current.current;
+      if (value.kind === "setup" || value.kind === "uninitialized") {
+        setVisible(true);
+        return;
+      }
+      void refresh();
+    });
+    return () => subscription.remove();
+  }, [refresh]);
+  const timeout = gate.kind === "ready" ? gate.timeout : null;
+  useEffect(() => {
+    if (!visible || timeout === null) return undefined;
+    const timer = setInterval(() => {
+      if (inactivityExpired(current.current, lastActiveRef.current)) void lock();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [timeout, visible, lock, lastActiveRef]);
+  const identity =
+    gate.kind === "ready" ? gate.user.id + "/" + gate.user.role + "/" + gate.vaultId : null;
+  useEffect(() => {
+    if (!identity) return undefined;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    const access = watchWorkspaceAccess(hub, (reason) => {
+      if (current.current.kind !== "ready") return;
+      ++latest.current;
+      current.current =
+        reason === "denied"
+          ? { kind: "checking" }
+          : { kind: "offline", message: "A conexão com o hub foi interrompida." };
+      setConnected(false);
+      setGate(current.current);
+      if (reason === "denied") void refresh();
+    });
+    if (!visible) return access.dispose;
+    void (async () => {
+      const environment = await hub.request("/api/environment", PepEnvironmentResponseSchema);
+      if (cancelled) return;
+      const httpsRoutes: ConnectRoute[] = environment.endpoints
+        .filter((endpoint) => endpoint.httpBaseUrl.startsWith("https://"))
+        .map((endpoint) => ({
+          url: endpoint.httpBaseUrl,
+          provider: endpoint.provider,
+          label: endpoint.label,
+        }));
+      if (httpsRoutes.length) {
+        saveRoutes([...httpsRoutes, ...loadSavedRoutes()]);
+      }
+      const profile = resolveConnectionProfile({
+        environment: environment.environment,
+        endpoints: environment.endpoints,
+        trustedOrigin: hub.origin,
+      });
+      if (!profile) throw new Error("O hub não anunciou uma conexão segura para este endereço.");
+      const supervisor = createConnectionSupervisor({
+        profile,
+        http: hub.http,
+        onEvent(event) {
+          if (cancelled || current.current.kind !== "ready") return;
+          if (
+            event.type === "session.status" &&
+            (!event.session.authenticated ||
+              !event.session.user ||
+              event.session.user.id !== current.current.user.id ||
+              event.session.user.role !== current.current.user.role)
+          )
+            access.sessionChanged();
+          if (event.type === "record.changed") hub.notifyRecord(event);
+          if (event.type === "encounter.focus.changed") hub.notifyEncounterFocus(event);
+          if (
+            event.type === "server.status" ||
+            event.type === "server.status.changed" ||
+            event.type === "vault.security.changed"
+          )
+            void refresh();
+        },
+        onStatus(status) {
+          if (cancelled) return;
+          setConnected(status === "connected");
+          access.connectionChanged(status);
+        },
+      });
+      stop = () => supervisor.stop();
+      supervisor.start();
+    })().catch((error) => {
+      if (cancelled) return;
+      setConnected(false);
+      hub.invalidate();
+      current.current = { kind: "offline", message: friendlyError(error) };
+      setGate(current.current);
+    });
+    return () => {
+      cancelled = true;
+      setConnected(false);
+      access.dispose();
+      stop?.();
+    };
+  }, [identity, visible, hub, refresh]);
+  const leave = () => {
+    ++latest.current;
+    hub.invalidate();
+    current.current = { kind: "checking" };
+    setGate(current.current);
+    void hub.vault
+      .signOut()
+      .catch(() => undefined)
+      .finally(disconnect);
+  };
+  const failover = useSubmit();
+  const fallbackRoutes = loadSavedRoutes().filter(
+    (route) => route.url !== hub.origin && route.url.startsWith("https://"),
+  );
+  const props = { hub, refresh, disconnect: leave };
+  let content;
+  switch (gate.kind) {
+    case "ready":
+      content = (
+        <Workspace
+          key={identity}
+          visible={visible}
+          connected={connected}
+          hub={hub}
+          user={gate.user}
+          onOpenCapture={openCapture}
+          onLock={() => void lock()}
+          onLockVault={() => void lockVault()}
+          onDisconnect={leave}
+        />
+      );
+      break;
+    case "locked":
+      content = <Unlock {...props} status={gate.status} />;
+      break;
+    case "login":
+      content = <Login {...props} openCapture={openCapture} profiles={gate.profiles} />;
+      break;
+    case "setup":
+    case "uninitialized":
+      content = <Setup {...props} createVault={gate.kind === "uninitialized"} />;
+      break;
+    case "checking":
+      content = (
+        <AuthFrame icon="clipboard-list" title="MedSuite" origin={hub.origin}>
+          <View accessible accessibilityLiveRegion="polite" style={styles.checkingRow}>
+            <ActivityIndicator color={colors.primary} />
+            <Message muted>{gate.message ?? "Conectando ao hub da clínica…"}</Message>
+          </View>
+        </AuthFrame>
+      );
+      break;
+    case "restoring":
+    case "offline":
+      content = (
+        <AuthFrame
+          icon={gate.kind === "offline" ? "wifi-off" : "database-backup"}
+          title={gate.kind === "offline" ? "Conexão interrompida" : "Restaurando cofre"}
+          origin={hub.origin}
+        >
+          <Banner tone={gate.kind === "offline" ? "danger" : "info"}>
+            {gate.kind === "offline" ? gate.message : "Aguarde a conclusão da restauração no hub."}
+          </Banner>
+          {failover.error ? <Banner tone="warning">{failover.error}</Banner> : null}
+          <Action fullWidth icon="rotate-ccw" label="Reconectar" onPress={() => void refresh()} />
+          {gate.kind === "offline" && fallbackRoutes.length > 0 ? (
+            <Action
+              fullWidth
+              variant="secondary"
+              icon="link-2"
+              label="Tentar rota alternativa (Tailscale / LAN)"
+              loading={failover.pending}
+              onPress={() =>
+                void failover.run(async () => {
+                  const probed = await probeConnectRoutes(fallbackRoutes, {
+                    fetch,
+                    requireHttps: true,
+                    preference: loadRoutePreference(),
+                  });
+                  if (!probed.active) {
+                    throw new Error(
+                      "Nenhuma rota alternativa respondeu. Confira o Wi-Fi da clínica ou o Tailscale.",
+                    );
+                  }
+                  switchOrigin(probed.active.url);
+                })
+              }
+            />
+          ) : null}
+          <Action
+            fullWidth
+            variant="secondary"
+            icon="log-out"
+            label="Trocar servidor"
+            onPress={disconnect}
+          />
+        </AuthFrame>
+      );
+      break;
+  }
+  return (
+    <View
+      style={{ flex: 1 }}
+      onTouchStart={() => {
+        if (!visible) return;
+        lastActiveRef.current = Date.now();
+        if (timeout !== null) hub.setTransferDeadline(lastActiveRef.current + timeout * 60000);
+      }}
+    >
+      <View
+        style={visible ? { flex: 1 } : [StyleSheet.absoluteFill, { opacity: 0 }]}
+        pointerEvents={visible ? "auto" : "none"}
+        importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
+      >
+        <ClinicalVisibility.Provider value={visible}>{content}</ClinicalVisibility.Provider>
+      </View>
+      {!visible && (
+        <AuthFrame icon="shield" title="MedSuite">
+          <View style={styles.checkingRow}>
+            <ActivityIndicator color={colors.primary} />
+            <Message muted>Conferindo o acesso à clínica…</Message>
+          </View>
+        </AuthFrame>
+      )}
+    </View>
+  );
+}
+
+type CaptureLink = { origin: string; encounterId: string; captureToken: string };
+
+function readCaptureLink(text: string): CaptureLink | null {
+  let url: URL;
+  try {
+    url = new URL(text.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.hash) return null;
+  const match = /^\/capture\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.exec(
+    url.pathname,
+  );
+  const query = /^\?captureToken=([A-Za-z0-9_-]{43})$/.exec(url.search);
+  if (!match?.[1] || !query?.[1]) return null;
+  return { origin: url.origin, encounterId: match[1], captureToken: query[1] };
+}
+
+function HubEntry() {
+  const [initialActivity] = useState(Date.now);
+  const lastActiveRef = useRef(initialActivity);
+  const [captureEntry, setCaptureEntry] = useState(false);
+  const [address, setAddress] = useState(() => platform.getOrigin());
+  const [hub, setHub] = useState<Hub | null>(() => {
+    const saved = platform.getOrigin();
+    if (!saved) return null;
+    try {
+      return makeHub(saved);
+    } catch {
+      return null;
+    }
+  });
+  const submit = useSubmit();
+  const [capture, setCapture] = useState<CaptureLink | null>(null);
+  const [captureHub, setCaptureHub] = useState<Hub | null>(null);
+  const [pendingConnect, setPendingConnect] = useState<ConnectBundle | null>(null);
+
+  const connectWithBundle = useCallback(async (bundle: ConnectBundle) => {
+    const httpsRoutes = bundle.endpoints.filter((route) => route.url.startsWith("https://"));
+    if (!httpsRoutes.length) {
+      throw new Error(
+        "O link do QR não contém um endereço HTTPS. Configure Tailscale HTTPS ou um proxy HTTPS na clínica.",
+      );
+    }
+    const probed = await probeConnectRoutes(httpsRoutes, {
+      fetch,
+      requireHttps: true,
+      preference: loadRoutePreference(),
+    });
+    const chosen = probed.active ?? httpsRoutes[0]!;
+    const next = makeHub(chosen.url);
+    try {
+      await next.vault.status();
+      if (bundle.token) {
+        try {
+          await next.pairing.consumePairingToken({
+            token: bundle.token,
+            deviceName: "MedSuite Android",
+          });
+        } catch {
+          // Token may already be consumed on retry; proceed if the server responded cleanly.
+        }
+      }
+    } catch (error) {
+      next.dispose();
+      throw error;
+    }
+    saveRoutes([...httpsRoutes, ...loadSavedRoutes()]);
+    platform.setOrigin(next.origin);
+    setPendingConnect(null);
+    setAddress(next.origin);
+    setHub((previous) => {
+      previous?.dispose();
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const receive = () => {
+      const text = platform.takeCaptureLink();
+      if (!text) return;
+      const connectBundle = parseConnectLink(text);
+      if (connectBundle) {
+        const openConnect = () => {
+          hub?.invalidate();
+          setCapture(null);
+          setCaptureHub(null);
+          setCaptureEntry(false);
+          setPendingConnect(connectBundle);
+        };
+        const activeHub = captureHub ?? hub;
+        if (activeHub) void activeHub.afterCapture(openConnect);
+        else openConnect();
+        return;
+      }
+      const incoming = readCaptureLink(text);
+      if (!incoming) return;
+      const open = () => {
+        hub?.invalidate();
+        setCaptureHub(null);
+        setCaptureEntry(false);
+        setPendingConnect(null);
+        setCapture(incoming);
+      };
+      const activeHub = captureHub ?? hub;
+      if (activeHub) void activeHub.afterCapture(open);
+      else open();
+    };
+    const subscription = DeviceEventEmitter.addListener("pepCaptureLink", receive);
+    receive();
+    return () => subscription.remove();
+  }, [hub, captureHub]);
+  useEffect(() => () => captureHub?.dispose(), [captureHub]);
+  const closeCapture = useCallback(() => {
+    setCapture(null);
+    setCaptureHub(null);
+  }, []);
+  useEffect(() => {
+    if ((!capture && !captureEntry && !pendingConnect) || captureHub) return undefined;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeCapture();
+      setCaptureEntry(false);
+      setPendingConnect(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [capture, captureEntry, pendingConnect, captureHub, closeCapture]);
+  if (pendingConnect) {
+    const primaryHttpsRoute = pendingConnect.endpoints.find((route) =>
+      route.url.startsWith("https://"),
+    );
+    const displayOrigin = primaryHttpsRoute?.url ?? pendingConnect.endpoints[0]?.url;
+    return (
+      <AuthFrame
+        icon="key-round"
+        title="Conectar ao servidor"
+        subtitle={
+          pendingConnect.label
+            ? `Vincular este aparelho a ${pendingConnect.label} com fallback automático de rotas.`
+            : "Confirme se estes endereços pertencem ao servidor da sua clínica."
+        }
+        {...(displayOrigin ? { origin: displayOrigin } : {})}
+      >
+        {pendingConnect.endpoints.map((route) => (
+          <Message key={route.url} muted>
+            {`${route.label ?? route.provider}: ${route.url}`}
+          </Message>
+        ))}
+        {submit.error ? <Banner tone="danger">{submit.error}</Banner> : null}
+        <Action
+          fullWidth
+          size="lg"
+          icon="shield"
+          label="Vincular e conectar agora"
+          loading={submit.pending}
+          disabled={submit.pending}
+          onPress={() => void submit.run(() => connectWithBundle(pendingConnect))}
+        />
+        <Action
+          fullWidth
+          variant="secondary"
+          label="Cancelar"
+          disabled={submit.pending}
+          onPress={() => setPendingConnect(null)}
+        />
+      </AuthFrame>
+    );
+  }
+  if (capture) {
+    if (captureHub)
+      return (
+        <ScopedCapture
+          hub={captureHub}
+          encounterId={capture.encounterId}
+          captureToken={capture.captureToken}
+          close={closeCapture}
+        />
+      );
+    return (
+      <AuthFrame
+        icon="mic"
+        title="Conferir servidor de captura"
+        subtitle="Continue somente se o endereço abaixo pertence ao hub da sua clínica."
+        origin={capture.origin}
+      >
+        <Action
+          fullWidth
+          size="lg"
+          icon="mic"
+          label="Abrir captura de áudio"
+          onPress={() => setCaptureHub(makeHub(capture.origin, true))}
+        />
+        <Action fullWidth variant="secondary" label="Cancelar" onPress={closeCapture} />
+      </AuthFrame>
+    );
+  }
+  if (hub && !captureEntry)
+    return (
+      <Access
+        hub={hub}
+        lastActiveRef={lastActiveRef}
+        switchOrigin={(nextOrigin) => {
+          const next = makeHub(nextOrigin);
+          hub.dispose();
+          platform.setOrigin(next.origin);
+          setAddress(next.origin);
+          setHub(next);
+        }}
+        openCapture={() => {
+          hub.invalidate();
+          setAddress("");
+          setCaptureEntry(true);
+        }}
+        key={hub.origin}
+        disconnect={() => {
+          hub.dispose();
+          platform.clearCookies();
+          platform.setOrigin("");
+          setHub(null);
+        }}
+      />
+    );
+  return (
+    <AuthFrame
+      icon={captureEntry ? "mic" : "clipboard-list"}
+      title={captureEntry ? "Captura de consulta" : "Conectar à clínica"}
+      subtitle={
+        captureEntry
+          ? "Cole o link HTTPS temporário gerado no atendimento para gravar áudio e notas."
+          : "MedSuite · Prontuário local criptografado"
+      }
+    >
+      <Field
+        label={
+          captureEntry ? "Link HTTPS de captura" : "Link do QR Code ou endereço HTTPS do servidor"
+        }
+        icon="link-2"
+        secureTextEntry={captureEntry}
+        placeholder="Cole o link do QR ou https://clinica.tailnet.ts.net"
+        helper={
+          captureEntry
+            ? "O acesso permanece restrito a este atendimento."
+            : "Cole o link do QR Code gerado no computador (salva Tailscale e LAN de uma vez) ou informe o endereço HTTPS."
+        }
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        value={address}
+        onChangeText={setAddress}
+      />
+      {submit.error ? <Banner tone="danger">{submit.error}</Banner> : null}
+      <Action
+        fullWidth
+        size="lg"
+        icon={captureEntry ? "mic" : "shield"}
+        label={captureEntry ? "Abrir captura" : "Conectar ao hub"}
+        loading={submit.pending}
+        disabled={!address.trim() || submit.pending}
+        onPress={() =>
+          void submit.run(async () => {
+            const connectBundle = parseConnectLink(address);
+            if (connectBundle) {
+              setAddress("");
+              setCaptureEntry(false);
+              await connectWithBundle(connectBundle);
+              return;
+            }
+            const incoming = readCaptureLink(address);
+            if (incoming) {
+              setAddress("");
+              setCaptureEntry(false);
+              setCapture(incoming);
+              return;
+            }
+            if (captureEntry) throw new Error("Cole o link HTTPS de captura gerado na consulta.");
+            const next = makeHub(address);
+            try {
+              await next.vault.status();
+            } catch (error) {
+              next.dispose();
+              throw error;
+            }
+            saveRoutes([
+              { url: next.origin, provider: classifyOriginProvider(next.origin) },
+              ...loadSavedRoutes(),
+            ]);
+            platform.setOrigin(next.origin);
+            setHub(next);
+          })
+        }
+      />
+      {captureEntry ? (
+        <Action
+          fullWidth
+          variant="secondary"
+          label="Cancelar"
+          onPress={() => {
+            setAddress("");
+            setCaptureEntry(false);
+          }}
+        />
+      ) : (
+        <Action
+          fullWidth
+          variant="ghost"
+          size="sm"
+          icon="mic"
+          label="Entrar apenas com link de captura (QR)"
+          onPress={() => {
+            setAddress("");
+            setCaptureEntry(true);
+          }}
+        />
+      )}
+    </AuthFrame>
+  );
+}
+
+function ThemedRoot() {
+  const { colors, dark } = useTheme();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
+      <HubEntry />
+    </SafeAreaView>
+  );
+}
+
+export function App() {
+  return (
+    <SafeAreaProvider>
+      <MotionProvider>
+        <ThemeProvider>
+          <ThemedRoot />
+        </ThemeProvider>
+      </MotionProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  checkingRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+});

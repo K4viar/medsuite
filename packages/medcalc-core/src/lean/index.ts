@@ -1,0 +1,235 @@
+import { Option, Schema } from "effect";
+import { leanEngineAdapter } from "#lean-engine";
+
+import type { ClinicalEvaluation } from "../shared/clinical/contracts";
+import type {
+  ClinicalEngineAdapter,
+  ClinicalEvaluateOptions,
+  LeanCalculatorCatalogEntry,
+  LeanCatalogResponse,
+  LeanEngineEnvelope,
+  LeanEngineInfo,
+  NativeClinicalEngineAdapter,
+} from "./types";
+import { withAbort } from "./withAbort";
+import {
+  leanCalculatorSpecSchema,
+  leanCatalogSchema,
+  leanEngineInfoSchema,
+  leanEnvelopeSchema,
+} from "./responseSchemas";
+
+export type {
+  ClinicalEngineAdapter,
+  ClinicalEngineRuntime,
+  ClinicalEvaluateOptions,
+  ClinicalVerificationReport,
+  ClinicalVerificationStatus,
+  EvidenceClaim,
+  EvidenceKind,
+  EvidenceSource,
+  EvidenceSupport,
+  LeanCalculatorCatalogEntry,
+  LeanCatalogResponse,
+  LeanEngineEnvelope,
+  LeanEngineErrorEnvelope,
+  LeanEngineInfo,
+  LeanEngineOkEnvelope,
+  NativeClinicalEngineAdapter,
+  ScientificEvidence,
+} from "./types";
+
+const catalogs = new WeakMap<ClinicalEngineAdapter, Promise<LeanCatalogResponse>>();
+const calculatorSpecs = new WeakMap<
+  ClinicalEngineAdapter,
+  Map<string, Promise<LeanCalculatorCatalogEntry | null>>
+>();
+const recoveryStates = new WeakMap<
+  ClinicalEngineAdapter,
+  { hasFailure: boolean; listeners: Set<() => void> }
+>();
+
+function isAbortError(error: unknown): boolean {
+  return (
+    (error instanceof DOMException && error.name === "AbortError") ||
+    (error instanceof Error && error.name === "AbortError")
+  );
+}
+
+function getRecoveryState(adapter: ClinicalEngineAdapter) {
+  let state = recoveryStates.get(adapter);
+  if (!state) {
+    state = { hasFailure: false, listeners: new Set() };
+    recoveryStates.set(adapter, state);
+  }
+  return state;
+}
+
+function recordEngineSuccess(adapter: ClinicalEngineAdapter): void {
+  const state = recoveryStates.get(adapter);
+  if (!state?.hasFailure) return;
+  state.hasFailure = false;
+  for (const listener of state.listeners) listener();
+}
+
+function recordEngineFailure(adapter: ClinicalEngineAdapter, error: unknown): void {
+  if (isAbortError(error)) return;
+  getRecoveryState(adapter).hasFailure = true;
+}
+
+function trackEngineCall<TValue>(
+  adapter: ClinicalEngineAdapter,
+  promise: Promise<TValue>,
+): Promise<TValue> {
+  return promise.then(
+    (value) => {
+      recordEngineSuccess(adapter);
+      return value;
+    },
+    (error: unknown) => {
+      recordEngineFailure(adapter, error);
+      throw error;
+    },
+  );
+}
+
+export function subscribeLeanEngineRecovery(
+  listener: () => void,
+  adapter: ClinicalEngineAdapter = leanEngineAdapter,
+): () => void {
+  const state = getRecoveryState(adapter);
+  state.listeners.add(listener);
+  return () => {
+    state.listeners.delete(listener);
+  };
+}
+
+export function preloadLeanEngine(
+  options?: ClinicalEvaluateOptions,
+  adapter: ClinicalEngineAdapter = leanEngineAdapter,
+): Promise<void> {
+  return trackEngineCall(adapter, adapter.preload(options));
+}
+
+export async function evaluateLeanEnvelope(
+  calculatorId: string,
+  input: unknown,
+  options?: ClinicalEvaluateOptions,
+  adapter: ClinicalEngineAdapter = leanEngineAdapter,
+): Promise<LeanEngineEnvelope<unknown>> {
+  const parsed = Schema.decodeUnknownSync(leanEnvelopeSchema)(
+    await trackEngineCall(adapter, adapter.evaluate(calculatorId, input ?? null, options)),
+  );
+  return {
+    ...parsed,
+    engineRuntime: adapter.runtime,
+  };
+}
+
+export async function evaluateLeanJson(
+  calculatorId: string,
+  inputJson: string,
+  options: ClinicalEvaluateOptions,
+  adapter: NativeClinicalEngineAdapter,
+): Promise<LeanEngineEnvelope<unknown>> {
+  const parsed = Schema.decodeUnknownSync(leanEnvelopeSchema)(
+    await trackEngineCall(adapter, adapter.evaluateJson(calculatorId, inputJson, options)),
+  );
+  return { ...parsed, engineRuntime: adapter.runtime };
+}
+
+export async function evaluateLeanCalculator<TResult>(
+  calculatorId: string,
+  input: unknown,
+  resultSchema: Schema.Decoder<TResult>,
+  options?: ClinicalEvaluateOptions,
+  adapter: ClinicalEngineAdapter = leanEngineAdapter,
+): Promise<ClinicalEvaluation<TResult>> {
+  const envelope = await evaluateLeanEnvelope(calculatorId, input, options, adapter);
+  if (!envelope.ok) {
+    const { reason, fieldErrors } = envelope;
+    return { ok: false, reason, ...(fieldErrors && { fieldErrors }) };
+  }
+  const result = Schema.decodeUnknownOption(resultSchema)(envelope.value);
+  if (!Option.isSome(result))
+    throw new Error("O núcleo Lean retornou um resultado clínico incompatível.");
+  return { ok: true, value: result.value };
+}
+
+export async function getLeanCatalog(
+  options?: ClinicalEvaluateOptions,
+  adapter: ClinicalEngineAdapter = leanEngineAdapter,
+): Promise<LeanCatalogResponse> {
+  if (!("getCatalog" in adapter) || typeof adapter.getCatalog !== "function") {
+    throw new Error("O catálogo clínico requer o núcleo Lean nativo.");
+  }
+  options?.signal?.throwIfAborted();
+  let pending = catalogs.get(adapter);
+  if (!pending) {
+    pending = trackEngineCall(
+      adapter,
+      Promise.resolve(adapter.getCatalog()).then((value: unknown) =>
+        Schema.decodeUnknownSync(leanCatalogSchema)(value),
+      ),
+    ).catch((error: unknown) => {
+      catalogs.delete(adapter);
+      throw error;
+    });
+    catalogs.set(adapter, pending);
+  }
+  return withAbort(pending, options?.signal);
+}
+
+export async function getLeanCalculatorSpec(
+  calculatorId: string,
+  options?: ClinicalEvaluateOptions,
+  adapter: ClinicalEngineAdapter = leanEngineAdapter,
+): Promise<LeanCalculatorCatalogEntry | null> {
+  options?.signal?.throwIfAborted();
+  let specs = calculatorSpecs.get(adapter);
+  if (!specs) {
+    specs = new Map();
+    calculatorSpecs.set(adapter, specs);
+  }
+
+  let pending = specs.get(calculatorId);
+  if (!pending) {
+    const load = async () => {
+      const result = Schema.decodeUnknownSync(leanCalculatorSpecSchema)(
+        await adapter.getCalculatorSpec(calculatorId),
+      );
+      if (result.ok) return result.calculator;
+      if (result.code === "UNKNOWN_CALCULATOR") return null;
+      throw new Error("Erro ao carregar o descritor clínico.");
+    };
+    const cache = specs;
+    pending = trackEngineCall(adapter, load()).then(
+      (calculator) => {
+        if (!calculator) cache.delete(calculatorId);
+        return calculator;
+      },
+      (error: unknown) => {
+        cache.delete(calculatorId);
+        throw error;
+      },
+    );
+    cache.set(calculatorId, pending);
+  }
+  return withAbort(pending, options?.signal);
+}
+
+export async function getLeanEngineInfo(
+  options?: ClinicalEvaluateOptions,
+  adapter: ClinicalEngineAdapter = leanEngineAdapter,
+): Promise<LeanEngineInfo> {
+  if (!("getEngineInfo" in adapter) || typeof adapter.getEngineInfo !== "function") {
+    throw new Error("As informações do motor clínico requerem o núcleo Lean nativo.");
+  }
+  const parsed = Schema.decodeUnknownSync(leanEngineInfoSchema)(
+    await trackEngineCall(adapter, adapter.getEngineInfo(options)),
+  );
+  return {
+    ...parsed,
+    engineRuntime: adapter.runtime,
+  };
+}

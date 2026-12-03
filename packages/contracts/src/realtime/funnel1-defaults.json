@@ -1,0 +1,8 @@
+{
+  "beamSize": 4,
+  "dTie": 0.08,
+  "dWide": 0.3,
+  "confThreshold": 0.94,
+  "dGap": 0.15,
+  "collapseConfThreshold": 0.85
+}

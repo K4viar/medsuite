@@ -1,0 +1,698 @@
+import type { Consultation } from "@medsuite/contracts/consultation";
+import {
+  formatAge,
+  formatCpf,
+  formatDate,
+  nextReturnStartAt,
+} from "@medsuite/shared/patient-display";
+import { localCalendarDay } from "@medsuite/shared/agenda-calendar";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import type { RevisionEntityType } from "@medsuite/contracts/revision";
+import { patientExtendedProfileSchema } from "@medsuite/contracts/clinical/workspace-ops";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Schema } from "effect";
+import { useState } from "react";
+import { ScrollView, View, Text } from "react-native";
+import type { ScreenProps } from "../../navigation";
+import {
+  Action,
+  ActionRow,
+  Avatar,
+  Badge,
+  Banner,
+  Dialog,
+  EmptyState,
+  FilterChip,
+  SwitchRow,
+  Field,
+  Message,
+  Screen,
+  Section,
+  TabBar,
+} from "../../ui";
+import { useTheme } from "../../theme";
+import { ConsultationPanel } from "./consultation";
+import { PatientDocumentsPanel } from "./documents";
+import { ExtendedProfile } from "./extended-profile";
+import { PatientExportDialog } from "./exports";
+import { PatientDemographics, patientGroupResponseSchema, patientGroupsSchema } from "./directory";
+import { CertificatesPanel, ExamsPanel, PrescriptionsPanel } from "./emissions";
+import { OverviewPanel, SafetyPanel } from "./overview";
+import { LabsPanel } from "./labs-panel";
+import {
+  labAnalyteLabel,
+  labCollectionDateLabel,
+  labValueLabel,
+} from "@medsuite/client-runtime/lab-review";
+import { AppointmentForm } from "../daybook";
+import type { PatientPanelProps } from "./types";
+
+const tabs = [
+  ["summary", "Resumo"],
+  ["timeline", "Linha do tempo"],
+  ["consultation", "Consulta"],
+  ["prescriptions", "Receitas"],
+  ["exams", "Exames"],
+  ["documents", "Documentos"],
+  ["certificates", "Atestados"],
+  ["revisions", "Revisões"],
+  ["registration", "Cadastro"],
+] as const;
+const profileResponse = Schema.Struct({ profile: patientExtendedProfileSchema });
+
+function ClinicalHistory({
+  props,
+  consultations,
+  inspect,
+}: {
+  props: PatientPanelProps;
+  consultations: Consultation[];
+  inspect: (id: string) => void;
+}) {
+  const { hub, patient, open } = props;
+  type Entry = {
+    id: string;
+    kind: string;
+    title: string;
+    date: string;
+    print?: "prescription" | "examRequest" | "certificate";
+    consultation?: boolean;
+  };
+  const [search, setSearch] = useState("");
+  const [kind, setKind] = useState("");
+  const [limit, setLimit] = useState(20);
+  const other = useQuery({
+    queryKey: ["chart", patient.id, "timeline"],
+    queryFn: async () => {
+      const [prescriptions, exams, certificates, documents, context] = await Promise.all([
+        hub.prescriptions.listPrescriptions(patient.id),
+        hub.documents.listExamRequests(patient.id),
+        hub.documents.listCertificates(patient.id),
+        hub.documents.listPatientDocuments(patient.id),
+        hub.clinical.getPatientLongitudinalContext(patient.id),
+      ]);
+      const items: Entry[] = [
+        ...prescriptions.prescriptions.map((item): Entry => ({
+          id: item.id,
+          kind: "Receita",
+          title: item.medications.map((med) => med.medicationName).join(", "),
+          date: item.createdAt,
+          print: "prescription",
+        })),
+        ...exams.examRequests.map((item): Entry => ({
+          id: item.id,
+          kind: "Exame",
+          title: item.requestedExams.join(", "),
+          date: item.createdAt,
+          print: "examRequest",
+        })),
+        ...certificates.medicalCertificates.map((item): Entry => ({
+          id: item.id,
+          kind: "Atestado",
+          title: item.body,
+          date: item.createdAt,
+          print: "certificate",
+        })),
+        ...documents.patientDocuments.map((item): Entry => ({
+          id: item.id,
+          kind: "Documento",
+          title: item.title,
+          date: item.createdAt,
+        })),
+        ...context.labs.map((item): Entry => ({
+          id: item.id,
+          kind: "Laboratório",
+          title: `${labAnalyteLabel(item.analyte)} · ${labValueLabel(item.value, item.unit)}`,
+          date: item.measuredAt,
+        })),
+        ...context.vitals.map((item): Entry => ({
+          id: item.id,
+          kind: "Sinais vitais",
+          title: item.bloodPressure || "Medição registrada",
+          date: item.takenAt,
+        })),
+        ...context.acceptedScores.map((item): Entry => ({
+          id: item.scoreId,
+          kind: "Escore aprovado",
+          title: item.calculatorId,
+          date: item.acceptedAt,
+        })),
+      ];
+      return items;
+    },
+  });
+  const rows: Entry[] = [
+    ...consultations.map((item) => ({
+      id: item.id,
+      kind: "Consulta",
+      title: item.title || item.reasonForEncounter || "Atendimento",
+      date: item.startedAt,
+      consultation: true,
+    })),
+    ...(other.data ?? []),
+  ];
+  rows.sort((left, right) => right.date.localeCompare(left.date));
+  const filtered = rows.filter(
+    (row) =>
+      (!kind || row.kind === kind) &&
+      `${row.title} ${row.kind}`
+        .toLocaleLowerCase("pt-BR")
+        .includes(search.trim().toLocaleLowerCase("pt-BR")),
+  );
+  return (
+    <Section title="Linha do tempo">
+      <Field
+        label="Buscar na linha do tempo"
+        value={search}
+        onChangeText={(value) => {
+          setSearch(value);
+          setLimit(20);
+        }}
+      />
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        {["", ...new Set(rows.map((row) => row.kind))].map((value) => (
+          <FilterChip
+            key={value}
+            label={value || "Todos os registros"}
+            active={kind === value}
+            onPress={() => {
+              setKind(value);
+              setLimit(20);
+            }}
+          />
+        ))}
+      </ScrollView>
+      {other.isPending && <Message>Carregando demais registros…</Message>}
+      {other.error && (
+        <>
+          <Message error>{other.error.message}</Message>
+          <Action
+            label="Tentar novamente"
+            secondary
+            onPress={() => {
+              void other.refetch();
+            }}
+          />
+        </>
+      )}
+      {filtered.length === 0 && other.isSuccess && (
+        <EmptyState icon="file-text" title="Nenhum registro encontrado">
+          Os registros do paciente aparecerão aqui.
+        </EmptyState>
+      )}
+      {filtered.slice(0, limit).map((row) => (
+        <Section key={`${row.kind}:${row.id}`} title={row.kind}>
+          <Message>{row.title}</Message>
+          <Message>{labCollectionDateLabel(row.date)}</Message>
+          {row.consultation && (
+            <Action label="Abrir atendimento" secondary onPress={() => inspect(row.id)} />
+          )}
+          {row.print && (
+            <Action
+              label="Prévia de impressão"
+              secondary
+              onPress={() => {
+                if (row.print) open({ name: "print", kind: row.print, id: row.id });
+              }}
+            />
+          )}
+        </Section>
+      ))}
+      {limit < filtered.length && (
+        <Action label="Mostrar mais registros" secondary onPress={() => setLimit(limit + 20)} />
+      )}
+    </Section>
+  );
+}
+
+function RevisionsPanel({
+  props,
+  consultations,
+}: {
+  props: PatientPanelProps;
+  consultations: Consultation[];
+}) {
+  const { hub, patient } = props;
+  type Target = { type: RevisionEntityType; id: string; label: string };
+  const [target, setTarget] = useState<Target>({
+    type: "patient",
+    id: patient.id,
+    label: "Cadastro",
+  });
+  const [expanded, setExpanded] = useState<string>();
+  const extra = useQuery({
+    queryKey: ["chart", patient.id, "revision-targets"],
+    queryFn: async () => {
+      const [prescriptions, exams, certificates, safety, labs] = await Promise.all([
+        hub.prescriptions.listPrescriptions(patient.id),
+        hub.documents.listExamRequests(patient.id),
+        hub.documents.listCertificates(patient.id),
+        hub.records.listPatientSafetyEntries(patient.id),
+        hub.clinical.listPatientLabs(patient.id),
+      ]);
+      return [
+        ...prescriptions.prescriptions.map((item): Target => ({
+          type: "prescription",
+          id: item.id,
+          label: `Receita · ${item.medications.map((med) => med.medicationName).join(", ")}`,
+        })),
+        ...exams.examRequests.map((item): Target => ({
+          type: "examRequest",
+          id: item.id,
+          label: `Exame · ${item.requestedExams.join(", ")}`,
+        })),
+        ...certificates.medicalCertificates.map((item): Target => ({
+          type: "medicalCertificate",
+          id: item.id,
+          label: `Atestado · ${new Date(item.createdAt).toLocaleDateString("pt-BR")}`,
+        })),
+        ...safety.entries.map((item): Target => ({
+          type: "patientSafetyEntry",
+          id: item.id,
+          label: item.label,
+        })),
+        ...labs.map((item): Target => ({
+          type: "labResult",
+          id: item.id,
+          label: labAnalyteLabel(item.analyte),
+        })),
+      ];
+    },
+  });
+  const history = useQuery({
+    queryKey: ["chart", patient.id, "revisions", target.type, target.id],
+    queryFn: () => hub.records.listClinicalRevisions(target.type, target.id),
+  });
+  const targets: Target[] = [
+    { type: "patient", id: patient.id, label: "Cadastro" },
+    { type: "clinicalSummary", id: patient.id, label: "Resumo clínico" },
+    ...consultations.map((item): Target => ({
+      type: "consultation",
+      id: item.id,
+      label: item.title || item.consultationDate,
+    })),
+    ...(extra.data ?? []),
+  ];
+  return (
+    <Section title="Revisões">
+      {extra.error && <Message error>{extra.error.message}</Message>}
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        {targets.map((item) => (
+          <Action
+            key={`${item.type}:${item.id}`}
+            label={item.label}
+            secondary={item.id !== target.id || item.type !== target.type}
+            onPress={() => {
+              setTarget(item);
+              setExpanded(undefined);
+            }}
+          />
+        ))}
+      </ScrollView>
+      {history.isPending && <Message>Carregando revisões…</Message>}
+      {history.error && <Message error>{history.error.message}</Message>}
+      {history.data?.revisions.length === 0 && <Message>Nenhuma revisão disponível.</Message>}
+      {history.data?.revisions.map((item) => (
+        <Section key={item.id}>
+          <Message>
+            {`${new Date(item.createdAt).toLocaleString("pt-BR")} · ${item.reason}`}
+            {item.conflictStatus === "pending-review" ? " · Aguardando conferência" : null}
+          </Message>
+          <Action
+            label={expanded === item.id ? "Ocultar revisão" : "Ver antes e depois"}
+            secondary
+            onPress={() => setExpanded(expanded === item.id ? undefined : item.id)}
+          />
+          {expanded === item.id && (
+            <>
+              <Message>{`Antes\n${JSON.stringify(item.previousSnapshot, null, 2)}`}</Message>
+              <Message>{`Depois\n${JSON.stringify(item.nextSnapshot, null, 2)}`}</Message>
+            </>
+          )}
+        </Section>
+      ))}
+    </Section>
+  );
+}
+
+function RegistrationPanel(props: PatientPanelProps) {
+  const { hub, patient, user } = props;
+  const canEdit = roleHasPermission(user.role, "patients:write");
+  const queries = useQueryClient();
+  const groups = useQuery({
+    queryKey: ["patient-groups"],
+    queryFn: () => hub.request("/api/patient-groups", patientGroupsSchema),
+  });
+  const profile = useQuery({
+    queryKey: ["chart", patient.id, "extended"],
+    queryFn: () =>
+      hub.request(`/api/patients/${encodeURIComponent(patient.id)}/extended`, profileResponse),
+  });
+  const assign = useMutation({
+    mutationFn: (item: (typeof patientGroupResponseSchema.Type)["group"]) =>
+      hub.request(
+        `/api/patient-groups/${encodeURIComponent(item.id)}/members`,
+        patientGroupResponseSchema,
+        {
+          method: "POST",
+          body: {
+            patientIds: [patient.id],
+            action: item.patientIds.includes(patient.id) ? "remove" : "add",
+          },
+        },
+      ),
+    onSuccess: async () => {
+      await queries.invalidateQueries({ queryKey: ["patient-groups"] });
+      await queries.invalidateQueries({ queryKey: ["patients"] });
+    },
+  });
+  return (
+    <>
+      <Section title="Dados cadastrais">
+        <PatientDemographics
+          key={patient.updatedAt}
+          initial={patient}
+          editable={canEdit}
+          save={(input) =>
+            hub.patients.updatePatient(patient.id, {
+              ...input,
+              expectedUpdatedAt: patient.updatedAt,
+            })
+          }
+          onSaved={(saved) => {
+            queries.setQueryData(["chart", patient.id, "patient"], { patient: saved });
+            void queries.invalidateQueries({ queryKey: ["patients"] });
+          }}
+        />
+      </Section>
+      <Section title="Grupos">
+        {groups.error && <Message error>{groups.error.message}</Message>}
+        {groups.data?.groups.map((item) => (
+          <SwitchRow
+            key={item.id}
+            label={item.name}
+            description="Grupo de pacientes"
+            value={item.patientIds.includes(patient.id)}
+            disabled={!canEdit || assign.isPending}
+            onValueChange={() => assign.mutate(item)}
+          />
+        ))}
+        {assign.error && <Message error>{assign.error.message}</Message>}
+      </Section>
+      {profile.error && <Message error>{profile.error.message}</Message>}
+      {profile.data && (
+        <ExtendedProfile key={patient.id} props={props} profile={profile.data.profile} />
+      )}
+    </>
+  );
+}
+
+type ChartProps = ScreenProps & {
+  patientId: string;
+  encounterId?: string;
+  initialTab?: "summary" | "consultation" | "prescriptions";
+};
+
+export function PatientChart(props: ChartProps) {
+  return <ChartWorkspace key={`${props.patientId}:${props.encounterId ?? ""}`} {...props} />;
+}
+
+function ChartWorkspace({ patientId, encounterId, initialTab, ...base }: ChartProps) {
+  const { colors } = useTheme();
+  const { hub, user, open } = base;
+  const canRead = roleHasPermission(user.role, "records:read");
+  const canWrite = roleHasPermission(user.role, "clinical:write");
+  const [tab, setTab] = useState<(typeof tabs)[number][0]>(
+    initialTab ?? (encounterId ? "consultation" : "summary"),
+  );
+  const [selection, setSelection] = useState(encounterId);
+  const [headerDialog, setHeaderDialog] = useState<"return" | "safety" | "export">();
+  const patientQuery = useQuery({
+    queryKey: ["chart", patientId, "patient"],
+    enabled: canRead,
+    queryFn: () => hub.patients.getPatient(patientId),
+  });
+  const patient = patientQuery.data?.patient;
+  const safety = useQuery({
+    queryKey: ["chart", patientId, "safety"],
+    enabled: canRead && patient?.id === patientId,
+    queryFn: () => hub.records.listPatientSafetyEntries(patientId),
+  });
+
+  const records = useQuery({
+    queryKey: ["chart", patientId, "consultations"],
+    enabled: canRead && patient?.id === patientId,
+    queryFn: () => hub.consultations.listConsultations(patientId),
+  });
+  if (!canRead || !patient || patient.id !== patientId)
+    return (
+      <Screen title="Prontuário">
+        {!canRead ? (
+          <Message error>Acesso indisponível.</Message>
+        ) : patientQuery.error ? (
+          <>
+            <Message error>{patientQuery.error.message}</Message>
+            <Action
+              label="Tentar novamente"
+              onPress={() => {
+                void patientQuery.refetch();
+              }}
+            />
+          </>
+        ) : (
+          <Message>Carregando prontuário…</Message>
+        )}
+      </Screen>
+    );
+  const consultations =
+    records.data?.consultations.filter((item) => item.patientId === patientId) ?? [];
+  const active = consultations.find((item) => item.status === "in_progress");
+  const selected = selection ? consultations.find((item) => item.id === selection) : active;
+  const props = { ...base, patient, encounter: active, canWrite };
+  const inspect = (id: string) => {
+    setSelection(id);
+    setTab("consultation");
+  };
+  return (
+    <Screen title="Prontuário" hideHeader>
+      <Section>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Avatar name={patient.fullName} size={52} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text
+              accessibilityRole="header"
+              style={{ color: colors.text, fontSize: 21, fontWeight: "700" }}
+            >
+              {patient.fullName}
+            </Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>
+              {[
+                formatDate(patient.dateOfBirth),
+                patient.documentId ? formatCpf(patient.documentId) : "sem CPF",
+                patient.phone || "sem telefone",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            {patient.dateOfBirth && Number.isFinite(formatAge(patient.dateOfBirth)) ? (
+              <Badge tone="blue">{formatAge(patient.dateOfBirth)} anos</Badge>
+            ) : null}
+            {active && (
+              <Badge tone="green" dot>
+                Em atendimento
+              </Badge>
+            )}
+          </View>
+        </View>
+        <ActionRow>
+          {canWrite && records.isSuccess ? (
+            <Action
+              icon="clipboard-list"
+              size="sm"
+              secondary
+              label={active ? "Retomar atendimento" : "Atender"}
+              onPress={() => {
+                setSelection(active?.id);
+                setTab("consultation");
+              }}
+            />
+          ) : null}
+          {canWrite ? (
+            <>
+              <Action
+                icon="pill"
+                size="sm"
+                secondary
+                label="Emitir receita"
+                onPress={() => setTab("prescriptions")}
+                disabled={!safety.isSuccess}
+              />
+              <Action
+                icon="calendar-plus"
+                size="sm"
+                secondary
+                label="Agendar retorno"
+                onPress={() => setHeaderDialog("return")}
+              />
+            </>
+          ) : null}
+          <Action
+            icon="printer"
+            size="sm"
+            label="Imprimir/PDF"
+            secondary
+            onPress={() => open({ name: "print", kind: "chartSummary", id: patient.id })}
+          />
+          {canWrite && (
+            <Action
+              size="sm"
+              secondary
+              label="Exportar"
+              onPress={() => setHeaderDialog("export")}
+            />
+          )}
+        </ActionRow>
+        {patient.notes ? <Banner tone="warning">{patient.notes}</Banner> : null}
+        {safety.isPending ? (
+          <Message muted>Carregando informações de segurança…</Message>
+        ) : safety.isError ? (
+          <Banner tone="danger">
+            Segurança clínica indisponível. Não prescreva até recarregar os alertas.
+          </Banner>
+        ) : (
+          <>
+            <ActionRow>
+              {(
+                [
+                  ["allergy", "Alergias", "red"],
+                  ["alert", "Alertas", "amber"],
+                  ["problem", "Problemas", "blue"],
+                  ["medication", "Medicamentos", "green"],
+                ] as const
+              ).map(([category, label, tone]) => {
+                const entries = safety.data.entries.filter(
+                  (entry) =>
+                    entry.patientId === patientId &&
+                    entry.status === "active" &&
+                    entry.category === category,
+                );
+                return (
+                  <Badge key={category} tone={tone}>
+                    {label}:{" "}
+                    {entries.length
+                      ? entries.map((entry) => entry.label).join(", ")
+                      : "sem registro"}
+                  </Badge>
+                );
+              })}
+            </ActionRow>
+            {canWrite ? (
+              <Action
+                icon="triangle-alert"
+                size="sm"
+                variant="ghost"
+                label="Adicionar segurança"
+                onPress={() => setHeaderDialog("safety")}
+              />
+            ) : null}
+          </>
+        )}
+      </Section>
+      {headerDialog === "return" && canWrite ? (
+        <Dialog
+          title="Agendar retorno"
+          subtitle={patient.fullName}
+          onClose={() => setHeaderDialog(undefined)}
+        >
+          <AppointmentForm
+            hub={hub}
+            user={user}
+            returnPatient={patient}
+            initialStart={{ day: localCalendarDay(nextReturnStartAt()), time: "09:00" }}
+            close={() => setHeaderDialog(undefined)}
+          />
+        </Dialog>
+      ) : null}
+      {headerDialog === "export" && canWrite && (
+        <PatientExportDialog hub={hub} patient={patient} close={() => setHeaderDialog(undefined)} />
+      )}
+      {headerDialog === "safety" && canWrite && safety.isSuccess ? (
+        <Dialog
+          title="Adicionar segurança"
+          subtitle={patient.fullName}
+          onClose={() => setHeaderDialog(undefined)}
+        >
+          <SafetyPanel {...props} startCreating onSaved={() => setHeaderDialog(undefined)} />
+        </Dialog>
+      ) : null}
+      <TabBar
+        label="Seções do prontuário"
+        tabs={tabs.map(([id, label]) => ({ id, label }))}
+        value={tab}
+        onChange={setTab}
+      />
+      {records.error && (
+        <>
+          <Message error>{records.error.message}</Message>
+          <Action
+            label="Recarregar atendimentos"
+            secondary
+            onPress={() => {
+              void records.refetch();
+            }}
+          />
+        </>
+      )}
+      {tab === "summary" && <OverviewPanel {...props} />}
+      {tab === "timeline" && (
+        <ClinicalHistory props={props} consultations={consultations} inspect={inspect} />
+      )}
+      {tab === "consultation" && records.isPending && <Message>Carregando atendimento…</Message>}
+      {tab === "consultation" && records.isSuccess && (
+        <>
+          {consultations.length > 0 && (
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: 8 }}
+            >
+              {consultations.map((item) => (
+                <Action
+                  key={item.id}
+                  label={item.title || item.consultationDate}
+                  secondary={selected?.id !== item.id}
+                  onPress={() => inspect(item.id)}
+                />
+              ))}
+            </ScrollView>
+          )}
+          {selection && !selected ? (
+            <Message error>O atendimento não pertence a este prontuário ou foi arquivado.</Message>
+          ) : (
+            <ConsultationPanel
+              key={selected?.id ?? "new"}
+              props={props}
+              selected={selected}
+              select={setSelection}
+            />
+          )}
+        </>
+      )}
+      {tab === "prescriptions" && (
+        <PrescriptionsPanel {...props} canWrite={canWrite && records.isSuccess} />
+      )}
+      {tab === "exams" && (
+        <>
+          <ExamsPanel {...props} canWrite={canWrite && records.isSuccess} />
+          <LabsPanel {...props} />
+        </>
+      )}
+      {tab === "certificates" && (
+        <CertificatesPanel {...props} canWrite={canWrite && records.isSuccess} />
+      )}
+      {tab === "documents" && <PatientDocumentsPanel {...props} />}
+      {tab === "revisions" && <RevisionsPanel props={props} consultations={consultations} />}
+      {tab === "registration" && <RegistrationPanel {...props} />}
+    </Screen>
+  );
+}

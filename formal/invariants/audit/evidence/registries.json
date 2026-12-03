@@ -1,0 +1,538 @@
+{
+  "definitions": [
+    {
+      "kind": "appointment",
+      "events": [
+        "AppointmentScheduled.v1",
+        "AppointmentUpdated.v1",
+        "AppointmentStarted.v1",
+        "AppointmentCompleted.v1",
+        "AppointmentTrashed.v1",
+        "AppointmentRestored.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "reassignable",
+      "strict": false
+    },
+    {
+      "kind": "consultation",
+      "events": [
+        "ConsultationStarted.v1",
+        "ConsultationUpdated.v1",
+        "ConsultationCompleted.v1",
+        "ConsultationReopened.v1",
+        "ConsultationTrashed.v1",
+        "ConsultationRestored.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "encounterDocument",
+      "events": [
+        "EncounterDocumentCreated.v1",
+        "EncounterDocumentUpdated.v1",
+        "EncounterDocumentTrashed.v1",
+        "EncounterDocumentRestored.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "letterhead",
+      "events": ["LetterheadCreated.v1", "LetterheadUpdated.v1", "LetterheadDeleted.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "documentTemplate",
+      "events": [
+        "DocumentTemplateCreated.v1",
+        "DocumentTemplateUpdated.v1",
+        "DocumentTemplateTrashed.v1",
+        "DocumentTemplateRestored.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "savedPrompt",
+      "events": [
+        "SavedPromptCreated.v1",
+        "SavedPromptUpdated.v1",
+        "SavedPromptTrashed.v1",
+        "SavedPromptRestored.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "assistantMemory",
+      "events": [
+        "AssistantMemoryCreated.v1",
+        "AssistantMemoryUpdated.v1",
+        "AssistantMemoryDeleted.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "knowledgeDocument",
+      "events": [
+        "KnowledgeDocumentCreated.v1",
+        "KnowledgeDocumentUpdated.v1",
+        "KnowledgeDocumentDeleted.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "assistantThread",
+      "events": [
+        "AssistantThreadCreated.v1",
+        "AssistantThreadUpdated.v1",
+        "AssistantThreadTrashed.v1",
+        "AssistantThreadRestored.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "reassignable",
+      "strict": false
+    },
+    {
+      "kind": "clinicLocation",
+      "events": [
+        "ClinicLocationCreated.v1",
+        "ClinicLocationUpdated.v1",
+        "ClinicLocationDeleted.v1"
+      ],
+      "permission": "settings:manage",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "clinicService",
+      "events": ["ClinicServiceCreated.v1", "ClinicServiceUpdated.v1", "ClinicServiceDeleted.v1"],
+      "permission": "settings:manage",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "scheduleAvailability",
+      "events": ["ScheduleAvailabilityUpdated.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "scheduleBlock",
+      "events": ["ScheduleBlockCreated.v1", "ScheduleBlockUpdated.v1", "ScheduleBlockDeleted.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "holidayPreference",
+      "events": ["HolidayPreferenceUpdated.v1"],
+      "permission": "settings:manage",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "waitlistEntry",
+      "events": ["WaitlistEntryCreated.v1", "WaitlistEntryUpdated.v1", "WaitlistEntryDeleted.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "patientGroup",
+      "events": ["PatientGroupCreated.v1", "PatientGroupUpdated.v1", "PatientGroupDeleted.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "patientExtended",
+      "events": ["PatientExtendedProfileUpdated.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "pendingItem",
+      "events": [
+        "PendingItemCreated.v1",
+        "PendingItemUpdated.v1",
+        "PendingItemTrashed.v1",
+        "PendingItemRestored.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "reassignable",
+      "strict": false
+    },
+    {
+      "kind": "notificationAlert",
+      "events": ["NotificationAlertCreated.v1", "NotificationAlertUpdated.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "notificationPreferences",
+      "events": ["NotificationPreferencesUpdated.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "apiKey",
+      "events": ["ApiKeyCreated.v1", "ApiKeyRevoked.v1"],
+      "permission": "settings:manage",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "mcpServer",
+      "events": ["McpServerCreated.v1", "McpServerUpdated.v1", "McpServerDeleted.v1"],
+      "permission": "settings:manage",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "googleCalendarBinding",
+      "events": ["GoogleCalendarBindingUpdated.v1", "GoogleCalendarBindingDeleted.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "encounterDraft",
+      "events": ["EncounterDraftSaved.v1", "EncounterDraftDiscarded.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "clinicalFormDraft",
+      "events": ["ClinicalFormDraftSaved.v1", "ClinicalFormDraftDiscarded.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": true,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "clinicalSummary",
+      "events": ["ClinicalSummaryUpdated.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "vitalSigns",
+      "events": ["VitalSignsRecorded.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "labResult",
+      "events": ["LabResultRecorded.v1", "LabResultCorrected.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": true
+    },
+    {
+      "kind": "acceptedScore",
+      "events": ["AcceptedScoreFact.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": true
+    },
+    {
+      "kind": "transcriptFinal",
+      "events": [
+        "TranscriptFinal.v1",
+        "TranscriptDiarizationReconciled.v1",
+        "TranscriptReviewed.v1",
+        "TranscriptRefined.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": true
+    },
+    {
+      "kind": "patientSafety",
+      "events": ["PatientSafetyEntryAdded.v1", "PatientSafetyEntryUpdated.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "prescription",
+      "events": ["PrescriptionCreated.v1", "PrescriptionUpdated.v1", "PrescriptionReviewed.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "examRequest",
+      "events": ["ExamRequestCreated.v1", "ExamRequestUpdated.v1", "ExamRequestReviewed.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "patientDocument",
+      "events": ["PatientDocumentArchived.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "medicalCertificate",
+      "events": [
+        "MedicalCertificateCreated.v1",
+        "MedicalCertificateUpdated.v1",
+        "MedicalCertificateReviewed.v1"
+      ],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "settings",
+      "events": ["SettingsUpdated.v1"],
+      "permission": "settings:manage",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": false
+    },
+    {
+      "kind": "aiSettings",
+      "events": ["ClinicianAiSettingsUpdated.v1"],
+      "permission": "clinical:write",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": true
+    },
+    {
+      "kind": "backupPolicy",
+      "events": ["BackupPolicyChanged.v1"],
+      "permission": "settings:manage",
+      "allowsTombstone": false,
+      "patientLink": "fixed",
+      "strict": true
+    }
+  ],
+  "overlaps": [],
+  "grants": {
+    "admin": [
+      "records:read",
+      "patients:write",
+      "clinical:write",
+      "audit:read",
+      "settings:read",
+      "settings:manage",
+      "users:manage"
+    ],
+    "clinician": ["records:read", "patients:write", "clinical:write", "settings:read"],
+    "viewer": ["records:read", "settings:read"]
+  },
+  "protocols": 147,
+  "referenceIds": [
+    "ref-alergias",
+    "ref-anafilaxia",
+    "ref-bradiarritmias",
+    "ref-disseccao-aguda-de-aorta",
+    "ref-emergencia-hipertensiva",
+    "ref-fibrilacao-atrial-e-flutter",
+    "ref-insuficiencia-cardiaca-descompensada-e-edema-agudo-de-pulmao",
+    "ref-sindrome-coronariana-aguda",
+    "ref-taquicardia-supraventricular",
+    "ref-taquicardia-ventricular",
+    "ref-trombose-venosa-profunda-e-tromboembolismo-pulmonar",
+    "ref-abdome-agudo-hemorragico",
+    "ref-abdome-agudo-obstrutivo",
+    "ref-abdome-agudo-perfurativo",
+    "ref-abdome-agudo-vascular",
+    "ref-apendicite-aguda",
+    "ref-colangite",
+    "ref-colecistite",
+    "ref-diverticulite-aguda",
+    "ref-manejo-da-broncorreia-e-hipersalivacao",
+    "ref-manejo-da-dispneia-em-cuidados-paliativos",
+    "ref-manejo-da-dor-em-cuidados-paliativos",
+    "ref-manejo-da-tosse-em-cuidados-paliativos",
+    "ref-manejo-de-nauseas-e-vomitos-em-cuidados-paliativos",
+    "ref-celulite-e-erisipela",
+    "ref-dermatite-atopica",
+    "ref-escabiose",
+    "ref-furunculose-e-abscessos",
+    "ref-herpes-simples-cutaneo",
+    "ref-herpes-zoster",
+    "ref-impetigo",
+    "ref-infeccoes-cutaneas-graves-e-fasceite",
+    "ref-pe-diabetico",
+    "ref-pitiriase-versicolor",
+    "ref-tinea-corporis",
+    "ref-urticaria",
+    "ref-cetoacidose-diabetica-e-estado-hiperglicemico-hiperosmolar",
+    "ref-cetoacidose-diabetica-na-pediatria",
+    "ref-controle-glicemico",
+    "ref-hipercalcemia",
+    "ref-hipercalemia",
+    "ref-hipermagnesemia",
+    "ref-hipernatremia",
+    "ref-hipocalcemia",
+    "ref-hipocalemia",
+    "ref-hipoglicemia",
+    "ref-hipomagnesemia",
+    "ref-hiponatremia",
+    "ref-ascite",
+    "ref-colelitiase",
+    "ref-diarreia",
+    "ref-doenca-hemorroidaria",
+    "ref-doenca-ulcerosa-peptica",
+    "ref-encefalopatia-hepatica",
+    "ref-hemorragia-digestiva-alta",
+    "ref-hemorragia-digestiva-baixa",
+    "ref-nauseas-e-vomitos",
+    "ref-pancreatite-aguda",
+    "ref-refluxo-gastroesofagico",
+    "ref-candidiase-vaginal",
+    "ref-herpes-genital",
+    "ref-orquiepididimite",
+    "ref-sangramento-uterino-anormal",
+    "ref-sifilis",
+    "ref-tricomoniase",
+    "ref-uretrite-gonococica",
+    "ref-uretrite-nao-gonococica",
+    "ref-vaginose-bacteriana",
+    "ref-vaginose-citolitica",
+    "ref-anemia-ferropriva",
+    "ref-neutropenia-febril",
+    "ref-aminas-vasoativas",
+    "ref-concentrado-de-hemacias",
+    "ref-concentrado-de-plaquetas",
+    "ref-crioprecipitado",
+    "ref-plasma-fresco-congelado",
+    "ref-referencia-de-analgesicos",
+    "ref-referencia-de-antimicrobianos",
+    "ref-dengue",
+    "ref-herpes-simples-tratamento-sistemico",
+    "ref-infeccao-do-trato-urinario",
+    "ref-leptospirose",
+    "ref-meningite-e-encefalite",
+    "ref-pneumonia",
+    "ref-sepse-e-choque-septico",
+    "ref-tetano",
+    "ref-tuberculose",
+    "ref-avc-isquemico-trombolise",
+    "ref-cefaleia-primaria",
+    "ref-crise-convulsiva",
+    "ref-enxaqueca",
+    "ref-paralisia-de-bell",
+    "ref-vertigem",
+    "ref-candidiase-vaginal-na-gestacao",
+    "ref-dispepsia-na-gestacao",
+    "ref-dor-na-gestacao",
+    "ref-enxaqueca-na-gestacao",
+    "ref-nauseas-e-vomitos-na-gestacao",
+    "ref-analgesia-musculoesqueletica",
+    "ref-cervicalgias-e-entorses",
+    "ref-fratura-exposta",
+    "ref-gota",
+    "ref-lombalgia-mecanica-e-torcicolo",
+    "ref-conjuntivite",
+    "ref-epistaxe",
+    "ref-faringoamigdalite",
+    "ref-otite-media-aguda",
+    "ref-rinossinusite-aguda",
+    "ref-crise-asmatica",
+    "ref-dpoc",
+    "ref-pneumotorax-e-hemotorax",
+    "ref-acatisia",
+    "ref-agressividade-e-agitacao-psicomotora",
+    "ref-ansiedade-aguda-e-crise-de-panico",
+    "ref-sindrome-psicotica",
+    "ref-abstinencia-alcoolica",
+    "ref-intoxicacao-alcoolica",
+    "ref-intoxicacao-exogena-e-descontaminacao",
+    "ref-intoxicacao-por-benzodiazepinicos",
+    "ref-intoxicacao-por-cocaina",
+    "ref-intoxicacao-por-opioides",
+    "ref-intoxicacao-por-paracetamol",
+    "ref-lavagem-gastrica",
+    "ref-organofosforados-e-carbamatos",
+    "ref-acidente-ofidico",
+    "ref-araneismo",
+    "ref-escorpionismo",
+    "ref-mordeduras",
+    "ref-viuva-negra",
+    "ref-ureterolitiase",
+    "ref-intubacao",
+    "ref-sedoanalgesia-pos-intubacao"
+  ],
+  "matched": [
+    "evidence-c983687f5e500dfe7f20.html",
+    "app.json",
+    "docs/cardiovascular-76e2b7724c5229bbcabc.json",
+    "docs/thrombosis-bleeding-6ccc5450ceb183f840f3.json",
+    "docs/critical-care-sepsis-2318de4491c634afff33.json",
+    "docs/respiratory-oxygenation-4b43bf815b827372726d.json",
+    "docs/renal-electrolytes-acid-base-d1e328caf8a6affcffc9.json",
+    "docs/gastro-hepatology-92a6f1b707ba507c0e94.json",
+    "docs/emergency-trauma-9222fb64f22113733598.json",
+    "docs/neurology-stroke-coma-76bd757d32b0a9ecef2f.json",
+    "docs/obstetrics-fetal-4de820b60d8e9a608d16.json",
+    "docs/neonatal-pediatrics-a0f4e213be1aa9b8b335.json",
+    "docs/pharmacology-dosing-conversions-cf510e1844ab6fdac88d.json",
+    "docs/oncology-hematology-c864a5e5e79cb2fe442b.json",
+    "docs/rheumatology-dermatology-397a353b1dea9f1dcfff.json",
+    "docs/endocrine-metabolic-nutrition-8066c3f9521f21e1703d.json",
+    "docs/perioperative-anesthesia-fee11cac211f56238560.json",
+    "docs/functional-palliative-d8a67b57e4d336dac3d7.json",
+    "docs/habits-screening-prevention-7c26e7738d034084d918.json"
+  ]
+}

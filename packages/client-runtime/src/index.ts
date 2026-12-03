@@ -1,0 +1,12 @@
+export * from "./connection";
+export * from "./environment";
+export * from "./rpc";
+export * from "./rpc/native-vault";
+export * from "./realtime";
+export { accessScopeAtom, authorizationIdentity } from "./authorization/access-scope";
+export { makeClientRuntime } from "./runtime";
+export { idleVoiceCaptureAtom, measurePcmVoiceLevel } from "./voice-input/capture";
+export type { VoiceCapture, VoiceCapturePlatform } from "./voice-input/capture";
+export { serverConnectionAtom } from "./connection/server-events";
+export { makeEncounterState, type EncounterProposalEvent } from "./realtime/encounter-state";
+export type { Lifecycle } from "./platform/lifecycle";

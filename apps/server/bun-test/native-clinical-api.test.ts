@@ -1,0 +1,746 @@
+import { afterEach, expect, test } from "bun:test";
+import { Effect, Schema } from "effect";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import {
+  clinicalFormDraftOutputSchema,
+  consultationOutputSchema,
+} from "@medsuite/contracts/consultation";
+import {
+  appointmentListOutputSchema,
+  appointmentOutputSchema,
+} from "@medsuite/contracts/appointment";
+import { auditEventListOutputSchema } from "@medsuite/contracts/audit";
+import {
+  VersionedEncounterLabResult,
+  PatientLongitudinalContext,
+} from "@medsuite/contracts/realtime/encounter-api";
+import {
+  prescriptionOutputSchema,
+  prescriptionPreviewOutputSchema,
+} from "@medsuite/contracts/prescription";
+import { clinicalSummaryOutputSchema } from "@medsuite/contracts/clinical-summary";
+import { dashboardOutputSchema } from "@medsuite/contracts/dashboard";
+import { examRequestOutputSchema } from "@medsuite/contracts/exam-request";
+import { medicalCertificateOutputSchema } from "@medsuite/contracts/certificate";
+import { patientDocumentOutputSchema } from "@medsuite/contracts/patient-document";
+import { clinicalRevisionListOutputSchema } from "@medsuite/contracts/revision";
+import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
+import { readNativeSystemAudit } from "@medsuite/projections/system-audit";
+import { createNativeHttpFixture, nativeSyntheticPassphrase } from "./native-http-helpers";
+
+const fixtures: Awaited<ReturnType<typeof createNativeHttpFixture>>[] = [];
+afterEach(async () => {
+  const results = await Promise.allSettled(fixtures.splice(0).map((fixture) => fixture.close()));
+  for (const result of results) if (result.status === "rejected") throw result.reason;
+});
+async function ready() {
+  const api = await createNativeHttpFixture();
+  fixtures.push(api);
+  return api;
+}
+const medication = {
+  medicationName: "Ibuprofeno",
+  dosage: "dose sintética",
+  route: "oral",
+  frequency: "frequência sintética",
+  duration: "período sintético",
+  quantity: "quantidade sintética",
+};
+
+test("native HTTP completes linked clinical journey, encrypted documents, revisions and appointment scheduling", async () => {
+  const api = await ready(),
+    patient = await api.patient();
+  const scheduled = await api.send("/api/appointments", "POST", {
+    requestId: crypto.randomUUID(),
+    patientId: patient.id,
+    patientName: patient.fullName,
+    startsAt: "2026-11-01T12:00:00.000Z",
+    reason: "Motivo sintético",
+  });
+  expect(scheduled.status).toBe(201);
+  const appointment = Schema.decodeUnknownSync(appointmentOutputSchema)(
+    await scheduled.json(),
+  ).appointment;
+  const started = await api.send("/api/consultations/start", "POST", {
+    patientId: patient.id,
+    appointmentId: appointment.id,
+  });
+  expect(started.status).toBe(201);
+  const encounter = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await started.json(),
+  ).consultation;
+  const form = await api.send(
+    "/api/consultations/" + encounter.id + "/form-drafts/prescription",
+    "PATCH",
+    { expectedRevision: null, payload: { medication: "SYNTHETIC_RESTORABLE_DRAFT" } },
+  );
+  expect(form.status).toBe(200);
+  const { draft } = Schema.decodeUnknownSync(clinicalFormDraftOutputSchema)(await form.json());
+  if (!draft) throw new Error("Expected prescription draft");
+  expect(
+    (
+      await api.send("/api/patient-safety", "POST", {
+        patientId: patient.id,
+        category: "medication",
+        label: "Losartana",
+      })
+    ).status,
+  ).toBe(201);
+  const prescription = {
+    expectedDraftRevision: draft.revision,
+    requestId: crypto.randomUUID(),
+    patientId: patient.id,
+    consultationId: encounter.id,
+    medications: [medication],
+  };
+  expect((await api.send("/api/prescriptions", "POST", prescription)).status).toBe(409);
+  const preview = await api.send("/api/prescriptions/preview", "POST", prescription);
+  expect(preview.status).toBe(200);
+  const { interactionWarnings } = Schema.decodeUnknownSync(prescriptionPreviewOutputSchema)(
+    await preview.json(),
+  );
+  const warningOverride = {
+    acknowledged: true,
+    reviewedWarnings: interactionWarnings,
+    reason: "Revisão clínica sintética documentada",
+  };
+  const extraAllergy = await api.send("/api/patient-safety", "POST", {
+    patientId: patient.id,
+    category: "allergy",
+    label: "Advil",
+  });
+  expect(extraAllergy.status).toBe(201);
+  const allergicPreview = await api.send("/api/prescriptions/preview", "POST", prescription);
+  expect(await allergicPreview.json()).toMatchObject({
+    blocked: true,
+    alerts: expect.arrayContaining([
+      expect.objectContaining({ code: "allergy", severity: "blocking" }),
+    ]),
+  });
+  expect(
+    (await api.send("/api/prescriptions", "POST", { ...prescription, warningOverride })).status,
+  ).toBe(409);
+  const { entry: allergy } = await extraAllergy.json();
+  expect(
+    (
+      await api.send("/api/patient-safety/" + allergy.id, "PATCH", {
+        status: "resolved",
+        statusChangeReason: "Correção sintética do registro",
+      })
+    ).status,
+  ).toBe(200);
+  const issued = await api.send("/api/prescriptions", "POST", {
+    ...prescription,
+    warningOverride,
+  });
+  expect(issued.status).toBe(201);
+  const reviewed = Schema.decodeUnknownSync(prescriptionOutputSchema)(
+    await issued.json(),
+  ).prescription;
+  expect(reviewed.interactionWarnings).toHaveLength(1);
+  expect(reviewed.signatureDigital).toContain("simbólica");
+  expect(reviewed.signatureDigital).toContain("sem validade ICP-Brasil");
+  expect(
+    (
+      await (
+        await api.send("/api/consultations/" + encounter.id + "/form-drafts/prescription")
+      ).json()
+    ).draft,
+  ).toBe(null);
+  const prescriptionPath = "/api/prescriptions/" + reviewed.id;
+  expect(
+    (await api.send(prescriptionPath, "PATCH", { expectedUpdatedAt: reviewed.updatedAt })).status,
+  ).toBe(400);
+  const update = await api.send(prescriptionPath, "PATCH", {
+    expectedUpdatedAt: reviewed.updatedAt,
+    notes: "Revisão sintética",
+    warningOverride,
+  });
+  expect(update.status).toBe(200);
+  const stale = await api.send(prescriptionPath, "PATCH", {
+    expectedUpdatedAt: reviewed.updatedAt,
+    notes: "Alteração obsoleta",
+  });
+  expect(stale.status).toBe(409);
+  expect(await stale.json()).toMatchObject({
+    error: "A receita foi alterada em outra aba. Recarregue antes de salvar.",
+  });
+  const examResponse = await api.send("/api/exam-requests", "POST", {
+    patientId: patient.id,
+    consultationId: encounter.id,
+    requestedExams: ["Exame sintético"],
+    clinicalIndication: "Indicação sintética",
+  });
+  expect(examResponse.status).toBe(201);
+  const { examRequest } = Schema.decodeUnknownSync(examRequestOutputSchema)(
+    await examResponse.json(),
+  );
+  expect(examRequest.consultationId).toBe(encounter.id);
+  const certificateResponse = await api.send("/api/certificates", "POST", {
+    patientId: patient.id,
+    consultationId: encounter.id,
+    certificateType: "medical_leave",
+    body: "SYNTHETIC_CERTIFICATE_BODY",
+    startDate: "2026-11-01",
+    durationDays: 1,
+  });
+  expect(certificateResponse.status).toBe(201);
+  const { medicalCertificate } = Schema.decodeUnknownSync(medicalCertificateOutputSchema)(
+    await certificateResponse.json(),
+  );
+  expect(medicalCertificate.durationDays).toBe(1);
+  const documentEdits = [
+    [
+      "/api/exam-requests/" + examRequest.id,
+      examRequest.updatedAt,
+      { requestedExams: ["Exame A", "Exame B"] },
+      { requestedExams: ["Exame A"], notes: "Nota desatualizada" },
+    ],
+    [
+      "/api/certificates/" + medicalCertificate.id,
+      medicalCertificate.updatedAt,
+      { body: "Texto corrigido" },
+      { body: medicalCertificate.body, durationDays: 3 },
+    ],
+  ] as const;
+  await Promise.all(
+    documentEdits.map(async ([path, timestamp, change, staleChange]) => {
+      expect((await api.send(path, "PATCH", change)).status).toBe(400);
+      expect((await api.send(path, "PATCH", { expectedUpdatedAt: timestamp })).status).toBe(400);
+      const changed = await api.send(path, "PATCH", { ...change, expectedUpdatedAt: timestamp });
+      expect(changed.status).toBe(200);
+      expect(
+        (await api.send(path, "PATCH", { ...staleChange, expectedUpdatedAt: timestamp })).status,
+      ).toBe(409);
+      expect(await (await api.send(path)).json()).toEqual(await changed.json());
+    }),
+  );
+  const saved = await api.send("/api/consultations/" + encounter.id, "PATCH", {
+    expectedUpdatedAt: encounter.updatedAt,
+    assessment: "SYNTHETIC_ASSESSMENT_çã",
+    plan: "SYNTHETIC_PLAN_çã",
+  });
+  expect(saved.status).toBe(200);
+  const { consultation: savedEncounter } = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await saved.json(),
+  );
+  const completePath = "/api/consultations/" + encounter.id + "/complete";
+  expect(
+    (await api.send(completePath, "POST", { expectedUpdatedAt: encounter.updatedAt })).status,
+  ).toBe(409);
+  const completion = await api.send(completePath, "POST", {
+    expectedUpdatedAt: savedEncounter.updatedAt,
+  });
+  expect(completion.status).toBe(200);
+  const completed = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await completion.json(),
+  ).consultation;
+  expect(
+    (await api.send(completePath, "POST", { expectedUpdatedAt: savedEncounter.updatedAt })).status,
+  ).toBe(200);
+  await Promise.all(
+    [{ assessment: "", plan: "" }, { richTextContentJson: { type: "doc", content: [] } }].map(
+      async (changes) => {
+        expect(
+          (
+            await api.send("/api/consultations/" + encounter.id, "PATCH", {
+              ...changes,
+              expectedUpdatedAt: completed.updatedAt,
+            })
+          ).status,
+        ).toBe(409);
+      },
+    ),
+  );
+  const history = Schema.decodeUnknownSync(clinicalRevisionListOutputSchema)(
+    await (
+      await api.send("/api/revisions?entityType=consultation&entityId=" + encounter.id)
+    ).json(),
+  ).revisions;
+  expect(history).toHaveLength(3);
+  expect(history[0]?.previousSnapshot).toBe(null);
+  expect(history[1]?.reason).toBe("Atualização de atendimento");
+  expect(history[2]?.previousSnapshot).toEqual(history[1]?.nextSnapshot);
+  expect((await (await api.send("/api/appointments")).json()).appointments[0].status).toBe(
+    "completed",
+  );
+  const audit = await api.runtime.runPromise(
+    Effect.gen(function* () {
+      return yield* (yield* VaultLifecycleService).withVault((vault) =>
+        Effect.sync(() => readNativeSystemAudit(vault)),
+      );
+    }),
+  );
+  expect(audit.some((entry) => entry.event.type === "ClinicalDataAccessed.v1")).toBe(true);
+  const consultationPath = "/api/consultations/" + encounter.id;
+  const renamed = await api.send(consultationPath, "PATCH", {
+    title: "Novo título",
+    expectedUpdatedAt: completed.updatedAt,
+  });
+  expect(renamed.status).toBe(200);
+  const reopened = await api.send(consultationPath + "/reopen", "POST", {
+    reason: "Correção clínica sintética",
+  });
+  const reopenedEncounter = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await reopened.json(),
+  ).consultation;
+  const amended = await api.send(consultationPath, "PATCH", {
+    assessment: "Avaliação corrigida",
+    expectedUpdatedAt: reopenedEncounter.updatedAt,
+  });
+  expect(amended.status).toBe(200);
+  const amendedEncounter = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await amended.json(),
+  ).consultation;
+  expect(
+    (await api.send(completePath, "POST", { expectedUpdatedAt: amendedEncounter.updatedAt }))
+      .status,
+  ).toBe(200);
+
+  const content = Buffer.from("SYNTHETIC_ATTACHMENT_PAYLOAD_çã_".repeat(5000));
+  const docInput = {
+    requestId: crypto.randomUUID(),
+    patientId: patient.id,
+    documentType: "report",
+    title: "Relatório sintético",
+    fileName: "synthetic.txt",
+    mimeType: "text/plain",
+    sizeBytes: content.length,
+    contentBase64: content.toString("base64"),
+  };
+  const docResponse = await api.send("/api/patient-documents", "POST", docInput);
+  expect(docResponse.status).toBe(201);
+  const document = Schema.decodeUnknownSync(patientDocumentOutputSchema)(
+    await docResponse.json(),
+  ).patientDocument;
+  expect(document.contentBase64).toBe(docInput.contentBase64);
+  const replay = Schema.decodeUnknownSync(patientDocumentOutputSchema)(
+    await (await api.send("/api/patient-documents", "POST", docInput)).json(),
+  ).patientDocument;
+  expect(replay.id).toBe(document.id);
+  const listed = await (await api.send("/api/patient-documents?patientId=" + patient.id)).json();
+  expect(listed.patientDocuments).toHaveLength(1);
+  expect(listed.patientDocuments[0].contentBase64).toBe("");
+  const fetched = Schema.decodeUnknownSync(patientDocumentOutputSchema)(
+    await (await api.send("/api/patient-documents/" + document.id)).json(),
+  ).patientDocument;
+  expect(Buffer.from(fetched.contentBase64, "base64")).toEqual(content);
+  expect(
+    (
+      await api.send("/api/patient-documents", "POST", {
+        ...docInput,
+        requestId: crypto.randomUUID(),
+        mimeType: "text/html",
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await api.send("/api/prescriptions", "POST", {
+        patientId: patient.id,
+        notes: "x".repeat(70000),
+      })
+    ).status,
+  ).toBe(413);
+
+  const unlinkedRes = await api.send("/api/appointments", "POST", {
+    requestId: crypto.randomUUID(),
+    patientId: null,
+    patientName: "Paciente sem vínculo",
+    startsAt: "2026-11-10T13:00:00.000Z",
+    reason: "Encaixe",
+  });
+  expect(unlinkedRes.status).toBe(201);
+  const unlinked = Schema.decodeUnknownSync(appointmentOutputSchema)(
+    await unlinkedRes.json(),
+  ).appointment;
+  expect(
+    (
+      await api.send("/api/appointments", "POST", {
+        requestId: crypto.randomUUID(),
+        patientId: patient.id,
+        patientName: patient.fullName,
+        startsAt: "2026-11-12T15:00:00.000Z",
+        clinicianUserId: "outro-profissional",
+        reason: "Retorno intermediário",
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (
+      await api.send("/api/appointments", "POST", {
+        requestId: crypto.randomUUID(),
+        patientId: patient.id,
+        patientName: patient.fullName,
+        startsAt: "2026-11-20T10:00:00.000Z",
+        reason: "Retorno futuro",
+      })
+    ).status,
+  ).toBe(201);
+
+  const rangeList = Schema.decodeUnknownSync(appointmentListOutputSchema)(
+    await (await api.send("/api/appointments?from=2026-11-10&to=2026-11-12")).json(),
+  );
+  expect(rangeList.total).toBe(2);
+  expect(rangeList.appointments.map((item) => item.startsAt)).toEqual([
+    "2026-11-10T13:00:00.000Z",
+    "2026-11-12T15:00:00.000Z",
+  ]);
+  const clinicianPage = Schema.decodeUnknownSync(appointmentListOutputSchema)(
+    await (await api.send("/api/appointments?clinicianUserId=outro-profissional&limit=1")).json(),
+  );
+  expect(clinicianPage.total).toBe(1);
+  expect(clinicianPage.appointments.map(({ startsAt }) => startsAt)).toEqual([
+    "2026-11-12T15:00:00.000Z",
+  ]);
+  const upcomingList = Schema.decodeUnknownSync(appointmentListOutputSchema)(
+    await (await api.send("/api/appointments?from=2026-11-12")).json(),
+  );
+  expect(upcomingList.total).toBe(2);
+  expect(upcomingList.appointments.map((item) => item.startsAt)).toEqual([
+    "2026-11-12T15:00:00.000Z",
+    "2026-11-20T10:00:00.000Z",
+  ]);
+  const linkedRes = await api.send("/api/appointments/" + unlinked.id, "PATCH", {
+    patientId: patient.id,
+    patientName: patient.fullName,
+    startsAt: "2026-11-15T14:00:00.000Z",
+    durationMinutes: 45,
+    reason: "Retorno remarcado",
+  });
+  expect(linkedRes.status).toBe(200);
+  const linked = Schema.decodeUnknownSync(appointmentOutputSchema)(
+    await linkedRes.json(),
+  ).appointment;
+  expect(linked.patientId).toBe(patient.id);
+  expect(linked.durationMinutes).toBe(45);
+  const dayList = Schema.decodeUnknownSync(appointmentListOutputSchema)(
+    await (await api.send("/api/appointments?date=2026-11-15")).json(),
+  );
+  expect(dayList.total).toBe(1);
+  expect(dayList.appointments[0]?.id).toBe(unlinked.id);
+  expect(dayList.appointments[0]?.patientId).toBe(patient.id);
+
+  const late = await api.send("/api/appointments", "POST", {
+    patientId: patient.id,
+    patientName: patient.fullName,
+    startsAt: "2026-11-16T01:30:00.000Z",
+  });
+  expect(late.status).toBe(201);
+  const { appointment: lateAppointment } = Schema.decodeUnknownSync(appointmentOutputSchema)(
+    await late.json(),
+  );
+  const window = "?startsFrom=2026-11-15T03:00:00Z&startsBefore=2026-11-16T03:00:00Z";
+  const localAgenda = Schema.decodeUnknownSync(appointmentListOutputSchema)(
+    await (await api.send("/api/appointments" + window)).json(),
+  );
+  const localDashboard = Schema.decodeUnknownSync(dashboardOutputSchema)(
+    await (await api.send("/api/dashboard" + window)).json(),
+  );
+  expect(localAgenda.appointments.map(({ id }) => id)).toEqual([unlinked.id, lateAppointment.id]);
+  expect(localDashboard.todayAppointments).toEqual(localAgenda.appointments);
+  expect(localDashboard.stats).toMatchObject({
+    totalPrescriptions: 1,
+    totalExamRequests: 1,
+    totalMedicalCertificates: 1,
+  });
+
+  for (const name of readdirSync(api.directory)) {
+    const bytes = readFileSync(join(api.directory, name));
+    for (const sentinel of [
+      nativeSyntheticPassphrase,
+      "SYNTHETIC_ASSESSMENT_çã",
+      "SYNTHETIC_CERTIFICATE_BODY",
+      "SYNTHETIC_ATTACHMENT_PAYLOAD",
+      patient.fullName,
+    ]) {
+      expect(bytes.includes(Buffer.from(sentinel))).toBe(false);
+      expect(bytes.includes(Buffer.from(sentinel, "utf16le"))).toBe(false);
+    }
+  }
+}, 20000);
+
+test("native clinical HTTP enforces cross-patient linkage, rejects invalid inputs and corrects lab results with revisions", async () => {
+  const api = await ready(),
+    patient = await api.patient(),
+    foreign = await api.patient("52998224725");
+  const encounter = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await (await api.send("/api/consultations/start", "POST", { patientId: foreign.id })).json(),
+  ).consultation;
+  const cases: [string, unknown][] = [
+    [
+      "/api/prescriptions",
+      { patientId: patient.id, consultationId: encounter.id, medications: [medication] },
+    ],
+    [
+      "/api/exam-requests",
+      {
+        patientId: patient.id,
+        consultationId: encounter.id,
+        requestedExams: ["Teste"],
+        clinicalIndication: "Teste",
+      },
+    ],
+    [
+      "/api/certificates",
+      {
+        patientId: patient.id,
+        consultationId: encounter.id,
+        certificateType: "attendance",
+        body: "Teste",
+      },
+    ],
+    ["/api/vital-signs", { patientId: patient.id, consultationId: encounter.id, notes: "Teste" }],
+  ];
+  const responses = await Promise.all(cases.map(([path, body]) => api.send(path, "POST", body)));
+  expect(responses.map((response) => response.status)).toEqual([409, 409, 409, 409]);
+  expect(
+    (
+      await api.send("/api/exam-requests", "POST", {
+        patientId: patient.id,
+        requestedExams: ["Teste"],
+        clinicalIndication: "Teste",
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await api.send("/api/certificates", "POST", {
+        patientId: patient.id,
+        outsideEncounterReason: "Motivo sintético",
+        certificateType: "medical_leave",
+        body: "Teste",
+      })
+    ).status,
+  ).toBe(400);
+  expect((await api.send("/api/appointments?limit=1&limit=2")).status).toBe(400);
+  expect(
+    (
+      await api.send("/api/consultations/" + encounter.id + "/form-drafts/unknown", "PATCH", {
+        expectedRevision: null,
+        payload: {},
+      })
+    ).status,
+  ).toBe(400);
+  expect((await api.send("/api/appointments", "POST", {})).status).toBe(400);
+
+  const summaryPath = "/api/patients/" + patient.id + "/clinical-summary";
+  const { clinicalSummary: initial } = Schema.decodeUnknownSync(clinicalSummaryOutputSchema)(
+    await (await api.send(summaryPath)).json(),
+  );
+  const summaryUpdate = await api.send(summaryPath, "PATCH", {
+    expectedUpdatedAt: initial.updatedAt,
+    allergies: "Alergia sintética registrada",
+  });
+  expect(summaryUpdate.status).toBe(200);
+  const { clinicalSummary: updatedSummary } = Schema.decodeUnknownSync(clinicalSummaryOutputSchema)(
+    await summaryUpdate.json(),
+  );
+  expect(
+    (
+      await api.send(summaryPath, "PATCH", {
+        expectedUpdatedAt: initial.updatedAt,
+        relevantHistory: "Histórico de uma aba desatualizada",
+      })
+    ).status,
+  ).toBe(409);
+  const clinicalSummary = Schema.decodeUnknownSync(clinicalSummaryOutputSchema)(
+    await (
+      await api.send(summaryPath, "PATCH", {
+        expectedUpdatedAt: updatedSummary.updatedAt,
+        relevantHistory: "Histórico sintético confirmado",
+      })
+    ).json(),
+  ).clinicalSummary;
+  expect(clinicalSummary.allergies).toBe("Alergia sintética registrada");
+  expect(clinicalSummary.relevantHistory).toBe("Histórico sintético confirmado");
+
+  const created = await api.send("/api/patients/" + patient.id + "/labs", "POST", {
+    requestId: crypto.randomUUID(),
+    analyte: "creatinine",
+    value: 1.4,
+    unit: "mg/dL",
+    measuredAt: "2026-11-05T10:00:45.000Z",
+  });
+  expect(created.status).toBe(201);
+  const lab = Schema.decodeUnknownSync(VersionedEncounterLabResult)(await created.json());
+  expect(
+    (
+      await api.send("/api/patients/" + patient.id + "/labs/" + lab.id, "PATCH", {
+        expectedRevision: lab.revision,
+        reason: "Sem campos",
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await api.send("/api/patients/" + patient.id + "/labs/" + lab.id, "PATCH", {
+        expectedRevision: lab.revision,
+        value: 1.8,
+        reason: "ok",
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await api.send("/api/patients/" + foreign.id + "/labs/" + lab.id, "PATCH", {
+        expectedRevision: lab.revision,
+        value: 1.8,
+        reason: "Tentativa em outro paciente",
+      })
+    ).status,
+  ).toBe(409);
+
+  const patchBody = {
+    requestId: crypto.randomUUID(),
+    expectedRevision: lab.revision,
+    value: 1.8,
+    reason: "Retificação conforme laudo oficial",
+  };
+  const corrected = await api.send(
+    "/api/patients/" + patient.id + "/labs/" + lab.id,
+    "PATCH",
+    patchBody,
+  );
+  expect(corrected.status).toBe(200);
+  const updatedLab = Schema.decodeUnknownSync(VersionedEncounterLabResult)(await corrected.json());
+  expect(updatedLab.value).toBe(1.8);
+  expect(updatedLab.id).toBe(lab.id);
+  expect(updatedLab.measuredAt).toBe(lab.measuredAt);
+  expect(updatedLab.revision).toBe(2);
+  expect(
+    (
+      await api.send("/api/patients/" + patient.id + "/labs/" + lab.id, "PATCH", {
+        ...patchBody,
+        requestId: crypto.randomUUID(),
+        measuredAt: "2026-11-05T10:00:30.000Z",
+      })
+    ).status,
+  ).toBe(409);
+
+  const replay = await api.send(
+    "/api/patients/" + patient.id + "/labs/" + lab.id,
+    "PATCH",
+    patchBody,
+  );
+  expect(replay.status).toBe(200);
+  expect(Schema.decodeUnknownSync(VersionedEncounterLabResult)(await replay.json())).toEqual(
+    updatedLab,
+  );
+  expect(
+    (
+      await api.send("/api/patients/" + patient.id + "/labs/" + lab.id, "PATCH", {
+        ...patchBody,
+        value: 2.1,
+      })
+    ).status,
+  ).toBe(409);
+
+  const longitudinal = Schema.decodeUnknownSync(PatientLongitudinalContext)(
+    await (await api.send("/api/patients/" + patient.id + "/longitudinal")).json(),
+  );
+  expect(longitudinal.labs).toHaveLength(1);
+  expect(longitudinal.latestCreatinine?.value).toBe(1.8);
+
+  const revisions = Schema.decodeUnknownSync(clinicalRevisionListOutputSchema)(
+    await (await api.send("/api/revisions?entityType=labResult&entityId=" + lab.id)).json(),
+  ).revisions;
+  expect(revisions).toHaveLength(2);
+  expect(revisions[0]?.previousSnapshot).toBe(null);
+  expect(revisions[0]?.nextSnapshot).toMatchObject({ analyte: "creatinine", value: 1.4 });
+  expect(revisions[1]?.previousSnapshot).toMatchObject({ analyte: "creatinine", value: 1.4 });
+  expect(revisions[1]?.nextSnapshot).toMatchObject({ analyte: "creatinine", value: 1.8 });
+  expect(revisions[1]?.reason).toBe("Retificação conforme laudo oficial");
+
+  const auditEvents = Schema.decodeUnknownSync(auditEventListOutputSchema)(
+    await (await api.send("/api/audit-events?patientId=" + patient.id)).json(),
+  ).auditEvents;
+  expect(
+    auditEvents.some(
+      (event) =>
+        event.entityType === "labResult" &&
+        event.entityId === lab.id &&
+        event.type === "LabResultCorrected.v1",
+    ),
+  ).toBe(true);
+
+  const labs = `/api/patients/${patient.id}/labs`;
+  const conflicting = await api.send(labs, "POST", {
+    analyte: "creatinine",
+    value: 4.2,
+    unit: "mg/dL",
+    measuredAt: updatedLab.measuredAt,
+  });
+  expect(conflicting.status).toBe(201);
+  const unresolved = Schema.decodeUnknownSync(PatientLongitudinalContext)(
+    await (await api.send(`/api/patients/${patient.id}/longitudinal`)).json(),
+  );
+  expect(unresolved.labs).toHaveLength(2);
+  expect(unresolved.latestCreatinine).toBeNull();
+}, 20000);
+
+test("preview and issuance enforce blocking interactions after medication reconciliation changes", async () => {
+  const api = await ready();
+  const patient = await api.patient();
+  const prescription = {
+    requestId: crypto.randomUUID(),
+    patientId: patient.id,
+    outsideEncounterReason: "Revisão fora do atendimento",
+    medications: [{ ...medication, medicationName: "tadalafila" }],
+  };
+  const initial = await api.send("/api/prescriptions/preview", "POST", prescription);
+  expect(initial.status).toBe(200);
+  expect(await initial.json()).toMatchObject({ blocked: false });
+  const original = await api.send("/api/prescriptions", "POST", prescription);
+  expect(original.status).toBe(201);
+  const { prescription: issued } = Schema.decodeUnknownSync(prescriptionOutputSchema)(
+    await original.json(),
+  );
+  expect(
+    (
+      await api.send("/api/patient-safety", "POST", {
+        patientId: patient.id,
+        category: "medication",
+        label: "Tridil",
+      })
+    ).status,
+  ).toBe(201);
+  const preview = await api.send("/api/prescriptions/preview", "POST", prescription);
+  expect(preview.status).toBe(200);
+  expect(await preview.json()).toMatchObject({
+    blocked: true,
+    alerts: [
+      expect.objectContaining({
+        code: "nitrate_pde5",
+        severity: "blocking",
+        reference: expect.any(String),
+      }),
+    ],
+  });
+  const warningOverride = {
+    acknowledged: true,
+    reviewedWarnings: [],
+    reason: "Justificativa sintética",
+  };
+  expect(
+    (
+      await api.send("/api/prescriptions", "POST", {
+        ...prescription,
+        requestId: crypto.randomUUID(),
+        warningOverride,
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await api.send("/api/prescriptions/" + issued.id, "PATCH", {
+        expectedUpdatedAt: issued.updatedAt,
+        notes: "Nova revisão",
+        warningOverride,
+      })
+    ).status,
+  ).toBe(409);
+  const stored = await api.send("/api/prescriptions/" + issued.id);
+  expect(await stored.json()).toMatchObject({ prescription: { updatedAt: issued.updatedAt } });
+});

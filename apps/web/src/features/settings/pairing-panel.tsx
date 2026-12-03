@@ -1,0 +1,61 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Panel } from "../../components/ui/primitives";
+import { listPairingTokens, queryKeys, revokePairingToken } from "../../lib/api";
+import { ConnectDeviceQrCard } from "./connect-qr-card";
+
+export function PairingPanel() {
+  const client = useQueryClient();
+  const tokens = useQuery({ queryKey: queryKeys.pairingTokens, queryFn: listPairingTokens });
+  const revoke = useMutation({
+    mutationFn: revokePairingToken,
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.pairingTokens }),
+  });
+  const failure = tokens.error ?? revoke.error;
+
+  return (
+    <Panel>
+      <h2 className="text-lg font-semibold">Conectar celular e dispositivos (QR Code)</h2>
+      <div className="mt-3 grid gap-5">
+        <ConnectDeviceQrCard canMintToken />
+        {failure ? (
+          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            {failure.message}
+          </p>
+        ) : null}
+        {tokens.data?.pairingTokens.length ? (
+          <div className="grid gap-2 border-t border-clinical-border pt-4">
+            <h3 className="text-sm font-semibold text-clinical-text">Histórico de pareamentos</h3>
+            <ul className="grid gap-2">
+              {tokens.data.pairingTokens.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-clinical-border p-3 text-sm"
+                >
+                  <span>
+                    {entry.deviceName ?? entry.label ?? "Dispositivo"} · final {entry.tokenLastFour}{" "}
+                    ·{" "}
+                    {entry.consumedAt
+                      ? "Conectado"
+                      : entry.revokedAt
+                        ? "Revogado"
+                        : "Expira em " + new Date(entry.expiresAt).toLocaleString("pt-BR")}
+                  </span>
+                  {!entry.consumedAt && !entry.revokedAt ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={revoke.isPending}
+                      onClick={() => revoke.mutate(entry.id)}
+                    >
+                      Revogar
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </Panel>
+  );
+}

@@ -1,0 +1,724 @@
+import {
+  extractProtocolDraftOptions,
+  filterRxCatalog,
+  formatRxConductText,
+  rxSettingLabel,
+  suggestReferenceProtocols,
+  type RxSuggestionContext,
+} from "@medsuite/client-runtime/rx-library";
+import type { ScribeDraftProposal } from "@medsuite/contracts/ai/scribe";
+import type {
+  ComputableScoreCard,
+  ScoreProposalCard,
+} from "@medsuite/contracts/medcalc/extraction";
+import type { PrescriptionProposal } from "@medsuite/contracts/rx/proposal";
+import type { RxProtocol } from "@medsuite/contracts/rx/protocol";
+import type { JsonValue } from "@medsuite/contracts/shared";
+import { EmbeddedScoreCard } from "@medsuite/medcalc-ui";
+import { keyedJsonItems, RxProposalCard } from "@medsuite/ui";
+import { PrescriptionSafetyBlockedError } from "@medsuite/client-runtime";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { BookOpen, FilePlus2, Plus, Search, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Badge, Button, Field, Input, Panel, SectionHeader } from "../../components/ui/primitives";
+import {
+  clinicalApi,
+  getAiSettings,
+  listRxCatalog,
+  previewPrescription,
+  queryKeys,
+} from "../../lib/api";
+import { AiSetupLink } from "../settings/ai-setup-link";
+import type { EncounterProposalEvent } from "./encounter-live";
+import { ReviewLink, type EncounterAudioReview } from "./encounter-audio-review";
+import { ReviewedEncounterProposal } from "./reviewed-encounter-proposal";
+import type { RxDraftApplication } from "./rx-library";
+import { ScribeReviewDocument } from "./scribe-review-document";
+import { scoreSummary } from "./encounter-proposals";
+
+type ProposalKind = EncounterProposalEvent["kind"];
+const emptyMessages: Record<ProposalKind, string> = {
+  scribe: "Sem novas seções para revisar.",
+  score: "Nenhum escore sugerido.",
+  rx: "Nenhuma prescrição sugerida.",
+};
+
+export function EncounterAiSidebar({
+  encounterId,
+  audioReview,
+  liveProposals,
+  receiveProposal,
+  canInsert,
+  canPrescribe,
+  isEditorReady,
+  prepareProposals,
+  onApplyScribe,
+  onInsertScore,
+  onScoreApproved,
+  onPrescriptionApproved,
+  clinicalContext,
+  onApplyRxDraft,
+}: {
+  encounterId: string;
+  audioReview: EncounterAudioReview;
+  liveProposals: Readonly<Record<string, EncounterProposalEvent>>;
+  receiveProposal: (event: EncounterProposalEvent) => void;
+  canInsert: boolean;
+  canPrescribe: boolean;
+  isEditorReady: () => boolean;
+  prepareProposals: () => Promise<void>;
+  onApplyScribe: (proposal: ScribeDraftProposal) => Promise<boolean | null>;
+  onInsertScore: (summary: string) => boolean;
+  onScoreApproved: () => Promise<void>;
+  onPrescriptionApproved: () => Promise<void>;
+  clinicalContext?: RxSuggestionContext;
+  onApplyRxDraft?: (application: RxDraftApplication) => void;
+}) {
+  const providers = useQuery({ queryKey: queryKeys.aiSettings, queryFn: getAiSettings });
+  const missingScore = providers.isSuccess && !providers.data.score_router;
+  const missingRx = providers.isSuccess && !providers.data.rx_selector;
+  const propose = useMutation({
+    mutationFn: async (kind: ProposalKind): Promise<EncounterProposalEvent[]> => {
+      await prepareProposals();
+      switch (kind) {
+        case "scribe":
+          return [{ kind, proposal: await clinicalApi.proposeScribe(encounterId) }];
+        case "score":
+          return (await clinicalApi.proposeScores(encounterId)).map((proposal) => ({
+            kind,
+            proposal,
+          }));
+        case "rx":
+          return (await clinicalApi.proposeRx(encounterId)).map((proposal) => ({ kind, proposal }));
+      }
+
+      throw new Error("O tipo de proposta clínica não está disponível.");
+    },
+    onSuccess: (events) => events.forEach(receiveProposal),
+  });
+
+  const byKind = new Map<string, EncounterProposalEvent>();
+  for (const event of Object.values(liveProposals)) {
+    const id =
+      event.kind === "scribe"
+        ? "scribe"
+        : event.kind === "score"
+          ? "score:" + event.proposal.calculatorId
+          : "rx:" + event.proposal.protocolId;
+    const previous = byKind.get(id);
+    if (
+      previous?.kind === "scribe" &&
+      event.kind === "scribe" &&
+      previous.proposal.createdAt > event.proposal.createdAt
+    )
+      continue;
+    byKind.set(id, event);
+  }
+  return (
+    <aside data-testid="ephemeral-ai-sidebar" aria-label="Propostas de IA">
+      <Panel>
+        <SectionHeader title="Propostas de IA" />
+        {(missingScore || missingRx) && (
+          <p className="mb-3 text-sm text-clinical-muted">
+            {missingScore && missingRx
+              ? "Configure a seleção de escores e prescrições para usar as sugestões."
+              : missingScore
+                ? "Configure a seleção de escores para usar a sugestão."
+                : "Configure a seleção de prescrições para usar a sugestão."}{" "}
+            <AiSetupLink />.
+          </p>
+        )}
+        <div className="grid gap-4">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              data-testid="scribe-merge-button"
+              disabled={propose.isPending || !canInsert}
+              onClick={() => propose.mutate("scribe")}
+            >
+              Gerar rascunho clínico
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={propose.isPending || !canInsert || missingScore}
+              onClick={() => propose.mutate("score")}
+            >
+              Sugerir escores
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={propose.isPending || !canInsert || missingRx}
+              onClick={() => propose.mutate("rx")}
+            >
+              Sugerir prescrições
+            </Button>
+          </div>
+          {propose.isPending ? <output className="block">Gerando proposta...</output> : null}
+          {propose.isError ? (
+            <p role="alert" className="text-sm text-clinical-danger-ink">
+              {propose.error.message} <AiSetupLink />.
+            </p>
+          ) : null}
+          {propose.isSuccess && !propose.data.length && propose.variables ? (
+            <output className="block text-sm">{emptyMessages[propose.variables]}</output>
+          ) : null}
+          {[...byKind.values()].map((event) => (
+            <ReviewedEncounterProposal
+              key={event.proposal.proposalId}
+              event={event}
+              review={audioReview}
+              regenerate={
+                canInsert && !propose.isPending ? () => propose.mutate(event.kind) : undefined
+              }
+            >
+              {(current) => {
+                if (current.kind === "scribe")
+                  return (
+                    <ScribeReview
+                      draft={current.proposal}
+                      canInsert={canInsert}
+                      review={audioReview}
+                      onApply={() => onApplyScribe(current.proposal)}
+                    />
+                  );
+                if (current.kind === "score")
+                  return (
+                    <ScoreReview
+                      key={current.proposal.proposalId}
+                      card={current.proposal}
+                      canInsert={canInsert}
+                      isEditorReady={isEditorReady}
+                      encounterId={encounterId}
+                      onInsert={onInsertScore}
+                      onApproved={onScoreApproved}
+                      review={audioReview}
+                    />
+                  );
+                return (
+                  <RxReview
+                    key={current.proposal.proposalId}
+                    proposal={current.proposal}
+                    encounterId={encounterId}
+                    canPrescribe={canPrescribe}
+                    onApproved={onPrescriptionApproved}
+                    review={audioReview}
+                  />
+                );
+              }}
+            </ReviewedEncounterProposal>
+          ))}
+        </div>
+      </Panel>
+
+      <ReferenceRxSuggestions
+        canInsert={canInsert}
+        canPrescribe={canPrescribe}
+        onInsertConduct={onInsertScore}
+        {...(clinicalContext ? { clinicalContext } : {})}
+        {...(onApplyRxDraft ? { onApplyRxDraft } : {})}
+      />
+    </aside>
+  );
+}
+
+const emptyRxCatalog: readonly RxProtocol[] = [];
+
+function ReferenceRxSuggestions({
+  clinicalContext,
+  canInsert,
+  canPrescribe,
+  onInsertConduct,
+  onApplyRxDraft,
+}: {
+  clinicalContext?: RxSuggestionContext;
+  canInsert: boolean;
+  canPrescribe: boolean;
+  onInsertConduct: (summary: string) => boolean;
+  onApplyRxDraft?: (application: RxDraftApplication) => void;
+}) {
+  const catalog = useQuery({ queryKey: ["rx-catalog"], queryFn: listRxCatalog });
+  const [manualQuery, setManualQuery] = useState("");
+  const [toggledCards, setToggledCards] = useState<Readonly<Record<string, boolean>>>({});
+  const all = catalog.data?.protocols ?? emptyRxCatalog;
+
+  const contextual = clinicalContext
+    ? suggestReferenceProtocols(all, { ...clinicalContext, origin: "reference", maxResults: 4 })
+    : [];
+  const manualMatches = manualQuery.trim()
+    ? filterRxCatalog(all, {
+        setting: "",
+        specialty: "",
+        query: manualQuery,
+        drug: "",
+        origin: "reference",
+      })
+        .slice(0, 4)
+        .map((protocol) => ({ protocol, matchedTerms: [] as readonly string[] }))
+    : [];
+  const displayed = manualQuery.trim() ? manualMatches : contextual;
+
+  return (
+    <Panel className="mt-2 grid gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="grid gap-0.5">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-clinical-text">
+            <BookOpen size={15} aria-hidden="true" className="text-clinical-primary" />
+            Sugestões do acervo clínico
+          </h3>
+          <p className="text-xs text-clinical-muted">
+            Correspondência local com a evolução. Preenchimento em rascunho com revisão obrigatória.
+          </p>
+        </div>
+        {contextual.length > 0 && !manualQuery.trim() ? (
+          <Badge tone="blue">{contextual.length}</Badge>
+        ) : null}
+      </div>
+
+      <div className="relative">
+        <Search
+          size={14}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-clinical-muted"
+        />
+        <Input
+          aria-label="Buscar nos protocolos de referência"
+          className="pl-8 text-xs"
+          placeholder="Buscar nos 132 protocolos (ex.: gota, herpes, cólica)..."
+          value={manualQuery}
+          onChange={(event) => setManualQuery(event.target.value)}
+        />
+      </div>
+
+      {catalog.isPending ? (
+        <output className="block text-xs text-clinical-muted">Carregando acervo clínico…</output>
+      ) : displayed.length === 0 ? (
+        <p className="text-xs text-clinical-muted">
+          {manualQuery.trim()
+            ? "Nenhum protocolo encontrado para esta busca."
+            : "Descreva a queixa, hipótese ou evolução para ver sugestões do acervo clínico."}
+        </p>
+      ) : (
+        <div className="grid gap-2.5">
+          {displayed.map(({ protocol, matchedTerms }, index) => {
+            const options = extractProtocolDraftOptions(protocol);
+            const isOpen = toggledCards[protocol.protocolId] ?? index === 0;
+            return (
+              <details
+                key={protocol.protocolId}
+                open={isOpen}
+                className="rounded-lg border border-clinical-border bg-clinical-surface-subtle p-2.5 text-xs"
+              >
+                <summary
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setToggledCards((current) => ({
+                      ...current,
+                      [protocol.protocolId]: !isOpen,
+                    }));
+                  }}
+                  className="cursor-pointer list-none focus-visible:outline-2 focus-visible:outline-clinical-primary"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-semibold text-clinical-text">{protocol.name}</span>
+                    <Badge tone="slate">{rxSettingLabel(protocol.careSetting)}</Badge>
+                  </div>
+                  {matchedTerms.length > 0 ? (
+                    <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-clinical-muted">
+                      <Sparkles size={11} aria-hidden="true" className="text-clinical-primary" />
+                      <span>Relacionado a: {matchedTerms.slice(0, 3).join(", ")}</span>
+                    </div>
+                  ) : null}
+                </summary>
+
+                <div className="mt-2.5 grid gap-2 border-t border-clinical-border pt-2">
+                  <p className="text-clinical-muted">{protocol.indications}</p>
+                  {protocol.redFlags?.map((flag) => (
+                    <p
+                      key={flag}
+                      className="rounded border border-clinical-danger/35 bg-clinical-danger-surface p-2 text-clinical-danger-ink"
+                    >
+                      {flag}
+                    </p>
+                  ))}
+                  {options.length > 0 ? (
+                    <div className="grid gap-2">
+                      {options.slice(0, 5).map((option) => (
+                        <div
+                          key={option.id}
+                          className="grid gap-1.5 rounded border border-clinical-border bg-clinical-surface p-2"
+                        >
+                          <div className="font-medium text-clinical-text">
+                            {option.medicationName}
+                            {option.dosage ? ` · ${option.dosage}` : ""}
+                            {option.route ? ` · ${option.route}` : ""}
+                          </div>
+                          {option.frequency || option.duration ? (
+                            <div className="text-clinical-muted">
+                              {[option.frequency, option.duration].filter(Boolean).join(" · ")}
+                            </div>
+                          ) : null}
+                          {option.instructions ? (
+                            <p className="text-clinical-muted">{option.instructions}</p>
+                          ) : null}
+                          {option.caution ? (
+                            <p className="rounded border border-clinical-warning/35 bg-clinical-warning-surface px-2 py-1 text-clinical-warning-ink">
+                              {option.caution}
+                            </p>
+                          ) : null}
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            {canPrescribe && onApplyRxDraft ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={() =>
+                                  onApplyRxDraft({
+                                    protocolName: protocol.name,
+                                    isReference: true,
+                                    option,
+                                  })
+                                }
+                              >
+                                <FilePlus2 size={13} />
+                                Preencher rascunho
+                              </Button>
+                            ) : null}
+                            {canInsert ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  onInsertConduct(formatRxConductText(protocol, option))
+                                }
+                              >
+                                <Plus size={13} />
+                                Inserir na evolução
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-clinical-muted">
+                      Consulte o protocolo completo na Biblioteca clínica para detalhes adicionais.
+                    </p>
+                  )}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function displayValue(value: JsonValue) {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function ScribeReview({
+  draft,
+  review,
+  canInsert,
+  onApply,
+}: {
+  draft: ScribeDraftProposal;
+  review: EncounterAudioReview;
+  canInsert: boolean;
+  onApply: () => Promise<boolean | null>;
+}) {
+  const [result, setResult] = useState<"applied" | "empty" | null>(null);
+  return (
+    <section className="grid gap-3 rounded-lg border border-clinical-border p-3">
+      <h3 className="font-medium">Rascunho clínico para revisão</h3>
+      {draft.generation === "sources" && (
+        <p className="text-sm text-clinical-muted">
+          Organizado a partir das fontes registradas, sem geração por um modelo.
+        </p>
+      )}
+      <ScribeReviewDocument draft={draft} review={review} />
+      {keyedJsonItems(draft.conflicts).map(({ item: conflict, key }) => (
+        <div
+          key={key}
+          className="grid gap-1 rounded border border-clinical-warning p-2 text-sm break-words"
+          data-testid="source-conflict-badge"
+        >
+          <div>
+            <Badge tone="amber">Mantido texto manual</Badge> <strong>{conflict.field}</strong>
+          </div>
+          <p>
+            <strong>Texto manual</strong> · {displayValue(conflict.manualValue)}
+          </p>
+          <p>
+            <strong>
+              {conflict.competingSource === "structured_chart"
+                ? "Dados do prontuário"
+                : "Transcrição"}
+            </strong>{" "}
+            · {displayValue(conflict.competingValue)}
+          </p>
+        </div>
+      ))}
+      {result ? (
+        <output className="block text-sm">
+          {result === "applied"
+            ? "Seções inseridas na evolução."
+            : "Nenhuma seção disponível para acrescentar."}
+        </output>
+      ) : (
+        <Button
+          variant="secondary"
+          className="justify-self-start"
+          disabled={!canInsert || Boolean(draft.pendingReview?.length)}
+          onClick={async () => {
+            const applied = await onApply();
+            if (applied !== null) setResult(applied ? "applied" : "empty");
+          }}
+        >
+          Inserir seções sem conflito
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function ScoreReview({
+  card,
+  review,
+  encounterId,
+  canInsert,
+  isEditorReady,
+  onInsert,
+  onApproved,
+}: {
+  card: ScoreProposalCard;
+  review: EncounterAudioReview;
+  encounterId: string;
+  canInsert: boolean;
+  isEditorReady: () => boolean;
+  onInsert: (summary: string) => boolean;
+  onApproved: () => Promise<void>;
+}) {
+  const approve = useMutation({
+    mutationFn: async ({ proposalId, fields }: ComputableScoreCard) => {
+      if (!isEditorReady()) throw new Error("Aguarde a sincronização da evolução.");
+      const score = await clinicalApi.approveScore(encounterId, {
+        proposalId,
+        ...(card.kind === "partial" && { fields }),
+      });
+      const inserted = onInsert(scoreSummary(score));
+      await onApproved();
+      if (!inserted)
+        throw new Error("Escore aprovado. Reconecte o editor e tente inserir novamente.");
+    },
+  });
+  return (
+    <div className="grid gap-2">
+      <EmbeddedScoreCard
+        card={card}
+        renderFieldReview={(name) =>
+          card.pendingReview
+            ?.filter((item) => item.targetPath === "fields." + name)
+            .map((item) => <ReviewLink key={item.uncertaintyId} item={item} review={review} />)
+        }
+        approving={approve.isPending}
+        approved={approve.isSuccess}
+        {...(canInsert &&
+          !card.pendingReview?.length && {
+            onInsertIntoNote: (proposal: ComputableScoreCard) => approve.mutate(proposal),
+          })}
+      />
+      {approve.error ? (
+        <p role="alert" className="text-sm text-clinical-danger-ink">
+          {approve.error.message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function RxReview({
+  proposal,
+  review,
+  encounterId,
+  canPrescribe,
+  onApproved,
+}: {
+  proposal: PrescriptionProposal;
+  review: EncounterAudioReview;
+  encounterId: string;
+  canPrescribe: boolean;
+  onApproved: () => Promise<void>;
+}) {
+  const [selection, setSelection] = useState(() =>
+    proposal.medications.map((item) => ({ selected: !item.conditional, quantity: "" })),
+  );
+  const [chartWarnings, setChartWarnings] = useState<string[]>([]);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [reason, setReason] = useState("");
+  const reviewedWarnings = [
+    ...new Set([
+      ...chartWarnings,
+      ...proposal.alerts
+        .filter(({ severity }) => severity === "warning")
+        .map(({ message }) => message),
+    ]),
+  ];
+  const requiresOverride = reviewedWarnings.length > 0;
+  const selected = proposal.medications.flatMap((item, index) => {
+    const entry = selection[index];
+    return entry?.selected ? [{ item, quantity: entry.quantity.trim() }] : [];
+  });
+  const selectionValid =
+    selected.length > 0 &&
+    new Set(selected.map(({ item }) => item.dcb)).size === selected.length &&
+    selected.every(({ quantity }) => quantity.length > 0);
+  const ready =
+    selectionValid && (!requiresOverride || (acknowledged && reason.trim().length >= 5));
+  const blocked =
+    proposal.blocked || proposal.alerts.some(({ severity }) => severity === "blocking");
+  const approve = useMutation({
+    mutationFn: async () => {
+      if (blocked || !canPrescribe || !ready)
+        throw new Error("Revise os medicamentos e alertas antes de aprovar.");
+      const {
+        interactionWarnings,
+        alerts,
+        blocked: previewBlocked,
+      } = await previewPrescription({
+        patientId: proposal.patientId,
+        consultationId: encounterId,
+        outsideEncounterReason: null,
+        notes: "",
+        medications: selected.map(({ item, quantity }) => ({
+          medicationName: item.dcb,
+          dosage: `${item.dose.value} ${item.dose.unit}`,
+          route: item.route,
+          frequency: item.frequency,
+          duration: item.duration,
+          quantity,
+          instructions: item.instructions ?? "",
+        })),
+      });
+      if (previewBlocked)
+        throw new Error(
+          alerts
+            .filter(({ severity }) => severity === "blocking")
+            .map(({ message }) => message)
+            .join(" "),
+        );
+      if (
+        interactionWarnings.length !== chartWarnings.length ||
+        interactionWarnings.some((warning) => !chartWarnings.includes(warning))
+      ) {
+        setChartWarnings(interactionWarnings);
+        setAcknowledged(false);
+        setReason("");
+        throw new Error("Revise os alertas do prontuário antes de aprovar.");
+      }
+      await clinicalApi.approveRx(encounterId, {
+        proposalId: proposal.proposalId,
+        selectedMedications: selected.map(({ item }) => item.dcb),
+        quantities: selected.map(({ quantity }) => quantity),
+        ...(requiresOverride && {
+          warningOverride: { acknowledged: true, reviewedWarnings, reason: reason.trim() },
+        }),
+      });
+    },
+    onSuccess: onApproved,
+  });
+  return (
+    <div className="grid gap-2">
+      {!blocked && canPrescribe && !approve.isSuccess ? (
+        <fieldset className="grid gap-2" disabled={approve.isPending}>
+          <legend className="text-sm font-medium">Medicamentos e quantidades para emissão</legend>
+          {keyedJsonItems(proposal.medications).map(({ item, key }, index) => (
+            <div className="grid gap-2" key={key}>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={selection[index]?.selected ?? false}
+                  onChange={(event) => {
+                    setSelection((current) =>
+                      current.map((entry, i) =>
+                        i === index ? { ...entry, selected: event.target.checked } : entry,
+                      ),
+                    );
+                    setChartWarnings([]);
+                    setAcknowledged(false);
+                    setReason("");
+                    approve.reset();
+                  }}
+                />
+                Incluir {item.dcb}
+                {item.conditional ? " (condicional)" : ""}
+              </label>
+              {selection[index]?.selected ? (
+                <Field label={`Quantidade · ${item.dcb}`}>
+                  <Input
+                    value={selection[index]?.quantity ?? ""}
+                    maxLength={120}
+                    onChange={(event) =>
+                      setSelection((current) =>
+                        current.map((entry, i) =>
+                          i === index ? { ...entry, quantity: event.target.value } : entry,
+                        ),
+                      )
+                    }
+                  />
+                </Field>
+              ) : null}
+            </div>
+          ))}
+          {requiresOverride ? (
+            <div className="grid gap-2 rounded-md border border-clinical-warning p-3">
+              {chartWarnings.map((warning) => (
+                <p className="text-sm" key={warning}>
+                  {warning}
+                </p>
+              ))}
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={acknowledged}
+                  onChange={(event) => setAcknowledged(event.target.checked)}
+                />
+                Revisei os alertas e confirmo a decisão de prescrever.
+              </label>
+              <Field label="Motivo da decisão clínica">
+                <Input
+                  minLength={5}
+                  maxLength={1000}
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </Field>
+            </div>
+          ) : null}
+        </fieldset>
+      ) : null}
+      <RxProposalCard
+        proposal={proposal}
+        renderAudioReview={(path) =>
+          proposal.pendingReview
+            ?.filter((item) => item.targetPath === path)
+            .map((item) => <ReviewLink key={item.uncertaintyId} item={item} review={review} />)
+        }
+        approving={approve.isPending}
+        approved={approve.isSuccess}
+        {...(canPrescribe &&
+          !proposal.pendingReview?.length &&
+          !blocked &&
+          ready && { onApprove: () => approve.mutate() })}
+        errorMessage={
+          approve.error instanceof PrescriptionSafetyBlockedError
+            ? `Prescrição bloqueada por segurança. ${approve.error.message}`
+            : (approve.error?.message ?? null)
+        }
+      />
+    </div>
+  );
+}

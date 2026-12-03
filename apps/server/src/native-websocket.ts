@@ -1,0 +1,204 @@
+import { upgradeWebSocket } from "@hono/bun";
+import type { Hono } from "hono";
+import type { WSContext } from "hono/ws";
+import { Cause, Deferred, Effect, Exit, Fiber, Stream, Schema } from "effect";
+import { WebSocketTickets, type NativeRuntime } from "@medsuite/server-runtime/native-runtime";
+import { EventBusService } from "@medsuite/server-runtime/events";
+import type { PublishedServerEvent } from "@medsuite/server-runtime/events";
+import { WebSocketConnectionsService } from "@medsuite/server-runtime/websocket-connections";
+import { clientWebSocketMessageSchema, serverWebSocketMessageSchema } from "@medsuite/contracts/ws";
+import type { ServerWebSocketMessage, WebSocketTicketTarget } from "@medsuite/contracts/ws";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import { newId } from "@medsuite/shared/ids";
+import { AppError } from "@medsuite/shared/errors";
+import type { VaultSessionInfo } from "@medsuite/server-runtime/native-auth";
+
+const target: WebSocketTicketTarget = { purpose: "events" };
+
+const allowed = (event: PublishedServerEvent, session: VaultSessionInfo) => {
+  const audience = event.audience;
+  return (
+    audience.type === "broadcast" ||
+    (audience.type === "session" && audience.sessionId === session.sessionId) ||
+    (audience.type === "user" && audience.userId === session.user.id) ||
+    (audience.type === "permission" && roleHasPermission(session.user.role, audience.permission))
+  );
+};
+
+export function registerNativeWebSocket(
+  app: Hono,
+  input: {
+    runtime: NativeRuntime;
+    origins: ReadonlySet<string>;
+  },
+): void {
+  app.get(
+    "/ws",
+    upgradeWebSocket(async (c) => {
+      if (!input.origins.has(c.req.header("origin") ?? ""))
+        throw new AppError("Origem não autorizada.", 403);
+      const headers = new Headers(c.req.raw.headers);
+      const run = async <A, E>(program: Effect.Effect<A, E, WebSocketTickets>) => {
+        const result = await input.runtime.runPromiseExit(program);
+        if (Exit.isFailure(result)) throw Cause.squash(result.cause);
+        return result.value;
+      };
+      const initial = await run(
+        Effect.flatMap(WebSocketTickets, (tickets) => tickets.consume(headers, target)),
+      );
+      headers.delete("sec-websocket-protocol");
+      const id = newId();
+      let closed = false,
+        ready = false,
+        pending = false,
+        checking = false;
+      let subscription: Fiber.Fiber<void, unknown> | undefined;
+      let timer: ReturnType<typeof setInterval> | undefined;
+      const send = (socket: WSContext, message: ServerWebSocketMessage) => {
+        if (!closed)
+          socket.send(
+            JSON.stringify(Schema.decodeUnknownSync(serverWebSocketMessageSchema)(message)),
+          );
+      };
+      const current = async () => {
+        const session = await run(
+          Effect.flatMap(WebSocketTickets, (tickets) => tickets.current(headers)),
+        );
+        if (
+          session.sessionId !== initial.sessionId ||
+          session.vaultAccessId !== initial.vaultAccessId
+        )
+          throw new AppError("Sessão encerrada.", 401);
+        return session;
+      };
+
+      const subscribe = async (socket: WSContext) => {
+        const started = Deferred.makeUnsafe<void, unknown>();
+        subscription = input.runtime.runFork(
+          Effect.scoped(
+            Effect.gen(function* () {
+              const stream = yield* (yield* EventBusService).subscribe();
+              yield* Deferred.succeed(started, undefined);
+              yield* Stream.runForEach(stream, (message) =>
+                Effect.tryPromise({
+                  try: async () => {
+                    if (closed || !ready) return;
+                    const session = await current();
+                    if (allowed(message, session))
+                      send(socket, { type: "server.event", event: message.event });
+                  },
+                  catch: (error) => error,
+                }),
+              );
+            }),
+          ).pipe(
+            Effect.catchCause((cause) =>
+              Effect.gen(function* () {
+                yield* Deferred.failCause(started, cause);
+                yield* Effect.sync(() => {
+                  if (!closed) socket.close(1008, "Sessão indisponível");
+                });
+              }),
+            ),
+          ),
+        );
+        await input.runtime.runPromise(Deferred.await(started));
+      };
+      return {
+        onOpen: (_event, socket) => {
+          void input.runtime
+            .runPromise(
+              Effect.gen(function* () {
+                yield* (yield* WebSocketConnectionsService).register({
+                  connectionId: id,
+                  sessionId: initial.sessionId,
+                  userId: initial.user.id,
+                  connectedAt: new Date(),
+                  send: (message) => Effect.sync(() => send(socket, message)),
+                  close: (code, reason) => Effect.sync(() => socket.close(code, reason)),
+                });
+              }),
+            )
+            .then(async () => {
+              if (closed)
+                return input.runtime.runPromise(
+                  Effect.gen(function* () {
+                    yield* (yield* WebSocketConnectionsService).unregister(id);
+                  }),
+                );
+              await current();
+              return undefined;
+            })
+            .catch(() => socket.close(1008, "Sessão encerrada"));
+        },
+        onMessage: (event, socket) => {
+          if (pending || typeof event.data !== "string" || Buffer.byteLength(event.data) > 4096) {
+            socket.close(1008, "Mensagem inválida");
+            return;
+          }
+          let message;
+          try {
+            message = Schema.decodeUnknownSync(clientWebSocketMessageSchema)(
+              JSON.parse(event.data),
+            );
+          } catch {
+            send(socket, { type: "connection.error", message: "Protocolo incompatível." });
+            socket.close(1008, "Protocolo incompatível");
+            return;
+          }
+          pending = true;
+          void (async () => {
+            const session = await current();
+            if (message.type === "connection.hello") {
+              if (ready) throw new AppError("Protocolo incompatível.", 400);
+              await subscribe(socket);
+              ready = true;
+              send(socket, { type: "connection.ready", protocolVersion: 2 });
+              send(socket, {
+                type: "session.status",
+                session: { authenticated: true, user: session.user },
+              });
+              send(socket, {
+                type: "server.status",
+                status: { ok: true, databaseEncrypted: true, time: new Date().toISOString() },
+              });
+              timer = setInterval(() => {
+                if (checking || closed) return;
+                checking = true;
+                void current()
+                  .catch(() => socket.close(1008, "Sessão encerrada"))
+                  .finally(() => {
+                    checking = false;
+                  });
+              }, 15000);
+              timer.unref();
+            } else {
+              if (!ready) throw new AppError("Protocolo incompatível.", 400);
+              send(socket, { type: "pong", nonce: message.nonce });
+            }
+          })()
+            .catch(() => {
+              if (!closed) socket.close(1008, "Sessão indisponível");
+            })
+            .finally(() => {
+              pending = false;
+            });
+        },
+        onClose: () => {
+          closed = true;
+          headers.delete("cookie");
+          if (timer) clearInterval(timer);
+          if (subscription) Effect.runFork(Fiber.interrupt(subscription));
+          void input.runtime
+            .runPromise(
+              Effect.gen(function* () {
+                yield* (yield* WebSocketConnectionsService).unregister(id);
+              }),
+            )
+            .catch(() => undefined);
+        },
+        onError: (_event, socket) => socket.close(1011, "Conexão indisponível"),
+      };
+    }),
+  );
+}

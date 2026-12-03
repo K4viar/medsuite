@@ -1,0 +1,375 @@
+import { Schema } from "effect";
+import { consultationOutputSchema } from "@medsuite/contracts/consultation";
+import { ScribeDraftProposal } from "@medsuite/contracts/ai/scribe";
+import { ScoreProposalCard } from "@medsuite/contracts/medcalc/extraction";
+import { PrescriptionProposal } from "@medsuite/contracts/rx/proposal";
+import {
+  AcceptedEncounterScore,
+  EncounterCaptureSession,
+  EncounterTranscript,
+  PatientLongitudinalContext,
+} from "@medsuite/contracts/realtime/encounter-api";
+import { YjsSnapshotCommit } from "@medsuite/contracts/realtime/yjs-sync";
+import {
+  createPatientAndOpen,
+  openMainNavigation,
+  setupFirstAdmin,
+  signIn,
+  signInAsAdmin,
+  vaultRecoveryPassphrase,
+} from "./helpers";
+import { expect, test } from "./native-fixture";
+import { manualReason, startClinicalAiFixture, transcript } from "./clinical-ai-fixture";
+
+test("mobile and desktop share an encounter with live audio and clinician-controlled chart writes", async ({
+  browser,
+  native,
+}) => {
+  test.setTimeout(60_000);
+  const ai = await startClinicalAiFixture();
+  const context = await browser.newContext({
+    baseURL: native.webUrl,
+    viewport: { width: 1280, height: 800 },
+  });
+  const mobileContext = await browser.newContext({
+    baseURL: native.webUrl,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    context.setDefaultTimeout(10_000);
+    const desktop = await context.newPage();
+    const api = (path: string) => native.apiUrl + path;
+    const headers = { Origin: native.webUrl };
+    await setupFirstAdmin(desktop);
+    await signInAsAdmin(desktop);
+    await openMainNavigation(desktop, "Configurações");
+    await desktop.getByRole("button", { name: "Trancar cofre", exact: true }).click();
+    await desktop
+      .getByLabel("Senha mestra do cofre", { exact: true })
+      .fill(vaultRecoveryPassphrase);
+    await desktop.getByRole("button", { name: "Abrir cofre", exact: true }).click();
+    await expect(desktop.getByRole("heading", { name: "Configurações" })).toBeVisible();
+
+    const clinician = {
+      name: "Dra. Colaboração E2E",
+      email: "clinical-flow@example.invalid",
+      password: "synthetic-clinical-flow-password",
+      role: "clinician",
+    };
+    const invitation = await desktop.request.post(api("/api/users"), { headers, data: clinician });
+    expect(invitation.status(), await invitation.text()).toBe(201);
+    await desktop.getByRole("button", { name: "Bloquear sessão", exact: true }).click();
+    await expect(desktop).toHaveURL(/\/login$/u);
+    await signIn(desktop, clinician);
+
+    const localModel = (model: string) => ({ kind: "local", baseUrl: ai.baseUrl, model });
+    const settings = await desktop.request.put(api("/api/settings/ai"), {
+      headers,
+      data: {
+        stt: localModel("whisper"),
+        scribe: localModel("scribe"),
+        score_router: localModel("score"),
+        rx_selector: localModel("rx"),
+      },
+    });
+    expect(settings.status(), await settings.text()).toBe(200);
+
+    await createPatientAndOpen(desktop, {
+      name: "Paciente Colaboração E2E",
+      cpf: "529.982.247-25",
+      dateOfBirth: `${new Date().getUTCFullYear() - 70}-01-01`,
+    });
+    await desktop.getByRole("button", { name: "Adicionar segurança" }).click();
+    await desktop.getByLabel("Nome do item de segurança").fill("Penicilina");
+    await desktop.getByLabel("Detalhes do item de segurança").fill("Reação imediata documentada");
+    await desktop.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(desktop.getByText("Alergias: Penicilina")).toBeVisible();
+    const patientUrl = new URL(desktop.url());
+    patientUrl.searchParams.set("tab", "consulta");
+    await desktop.goto(patientUrl.href);
+    const [startResponse] = await Promise.all([
+      desktop.waitForResponse(api("/api/consultations/start")),
+      desktop.getByRole("button", { name: "Iniciar atendimento" }).click(),
+    ]);
+    expect(startResponse.status()).toBe(201);
+    const { consultation } = Schema.decodeUnknownSync(consultationOutputSchema)(
+      await startResponse.json(),
+    );
+    const { id: encounterId, patientId } = consultation;
+    const encounterApi = api(`/api/encounters/${encounterId}`);
+    const colleague = await context.newPage();
+    await colleague.setViewportSize({ width: 390, height: 844 });
+    await colleague.addInitScript(() => localStorage.setItem("theme", "dark"));
+    await colleague.goto(patientUrl.href);
+    const colleagueEditor = colleague
+      .getByTestId("clinical-editor-yjs")
+      .locator("[contenteditable=true]");
+    await expect(colleagueEditor).toBeEditable();
+    const readPatientRecord = async () => {
+      const response = await desktop.request.get(api(`/api/patients/${patientId}/longitudinal`));
+      expect(response.status()).toBe(200);
+      return Schema.decodeUnknownSync(PatientLongitudinalContext)(await response.json());
+    };
+
+    const issued = await desktop.request.post(encounterApi + "/capture-session", {
+      headers,
+      data: {},
+    });
+    expect(issued.status()).toBe(201);
+    const { token, expiresAt } = Schema.decodeUnknownSync(EncounterCaptureSession)(
+      await issued.json(),
+    );
+    const mobile = await mobileContext.newPage();
+    await mobile.addInitScript(() => {
+      Object.assign(window, {
+        medsuiteTestPcmCapture(push: (samples: Int16Array) => void, signal: AbortSignal) {
+          const pcm = Int16Array.from({ length: 4000 }, (_, index) =>
+            Math.round(1000 * Math.sin((index * Math.PI) / 40)),
+          );
+          const timer = window.setInterval(() => push(pcm), 250);
+          signal.addEventListener("abort", () => window.clearInterval(timer), { once: true });
+        },
+      });
+    });
+    await mobile.goto(`/capture/${encounterId}?captureToken=${token}`);
+
+    const quickNotes = mobile.getByTestId("mobile-quick-notes");
+    const editor = desktop.getByTestId("clinical-editor-yjs").locator("[contenteditable=true]");
+    await expect(quickNotes).toBeEditable();
+    await expect(editor).toBeEditable();
+    const mobileNote = "Sintomas registrados no celular.";
+    const desktopNote = "Exame registrado no computador.";
+    const manualAssessment = "Sem dispneia em repouso.";
+    const assessment = desktop.getByRole("textbox", { name: "Avaliação", exact: true });
+    await quickNotes.pressSequentially(mobileNote);
+    await mobile.keyboard.press("Enter");
+    const paragraphs = editor.locator("p");
+    await expect(paragraphs).toHaveCount(2);
+    await expect(paragraphs.first()).toHaveText(mobileNote);
+    await expect(paragraphs.last()).toBeEmpty();
+    await desktop.bringToFront();
+    await paragraphs.last().click({ position: { x: 3, y: 5 } });
+    await desktop.keyboard.type(desktopNote);
+    await expect(quickNotes).toContainText(desktopNote);
+    await expect(quickNotes).toContainText(mobileNote);
+    await desktop.getByLabel("Motivo do atendimento").fill(manualReason);
+    await assessment.fill(manualAssessment);
+
+    const recording = desktop.getByTestId("live-recording-indicator");
+    const feed = desktop.getByTestId("live-transcript-feed");
+    const toggle = mobile.getByTestId("mobile-audio-toggle");
+    await mobile.bringToFront();
+    await toggle.click();
+    await expect(recording).toHaveAttribute("data-recording", "true");
+    await expect(feed.getByText(`Prévia — ${transcript}`, { exact: false })).toBeVisible();
+    const mobileFeed = mobile.getByTestId("mobile-transcript-preview");
+    await expect(mobileFeed).toContainText(transcript);
+    await toggle.click();
+    await expect(feed.getByRole("listitem").getByText(transcript, { exact: true })).toBeVisible();
+    await expect(recording).toHaveAttribute("data-recording", "false");
+    const transcripts = await desktop.request.get(encounterApi + "/transcripts");
+    expect(transcripts.status()).toBe(200);
+    expect(
+      Schema.decodeUnknownSync(Schema.Array(EncounterTranscript))(await transcripts.json()),
+    ).toMatchObject([{ factType: "transcript_final", text: transcript, patientId, encounterId }]);
+
+    await desktop.bringToFront();
+    await desktop.getByRole("button", { name: "Propostas IA", exact: true }).click();
+    const [scribeResponse] = await Promise.all([
+      desktop.waitForResponse(encounterApi + "/scribe/propose"),
+      desktop.getByTestId("scribe-merge-button").click(),
+    ]);
+    expect(scribeResponse.status(), await scribeResponse.text()).toBe(200);
+    const scribe = Schema.decodeUnknownSync(ScribeDraftProposal)(await scribeResponse.json());
+    expect(scribe.conflicts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          field: "avaliação",
+          manualValue: manualAssessment,
+          competingValue: "Paciente relata dispneia em repouso.",
+          resolution: "kept_manual",
+          competingSource: "audio_transcript",
+        }),
+      ]),
+    );
+    await expect(
+      desktop.getByRole("heading", { name: "Rascunho clínico para revisão" }),
+    ).toBeVisible();
+    const conflict = desktop
+      .getByTestId("source-conflict-badge")
+      .filter({ hasText: manualAssessment });
+    await expect(conflict).toContainText("Mantido texto manual");
+    await expect(editor).not.toContainText("Apresenta tosse seca relatada durante a consulta.");
+    const scoreCard = desktop.getByTestId("embedded-score-card");
+    await expect(scoreCard).toHaveAttribute("data-card-kind", "computable");
+    await expect(scoreCard).toContainText("CURB-65");
+
+    await desktop.getByRole("button", { name: "Inserir seções sem conflito" }).click();
+    await expect(editor.getByRole("heading", { name: "exame" })).toBeVisible();
+    await expect(editor).toContainText("Apresenta tosse seca relatada durante a consulta.");
+    await expect(editor).not.toContainText("Paciente relata dispneia em repouso.");
+    await expect(assessment).toHaveValue(manualAssessment);
+    await expect(editor).toContainText(desktopNote);
+
+    const insert = scoreCard.getByTestId("score-insert-button");
+    await expect(insert).toHaveText("+ Inserir na evolução");
+    expect((await readPatientRecord()).acceptedScores).toEqual([]);
+    await expect(editor).not.toContainText("CURB-65");
+    await expect(colleagueEditor).toContainText(
+      "Apresenta tosse seca relatada durante a consulta.",
+    );
+    const [staleScore] = await Promise.all([
+      desktop.waitForResponse(encounterApi + "/scores/approve"),
+      insert.click(),
+    ]);
+    expect(staleScore.status(), await staleScore.text()).toBe(409);
+    expect((await readPatientRecord()).acceptedScores).toEqual([]);
+
+    const [freshProposal] = await Promise.all([
+      desktop.waitForResponse(encounterApi + "/scores/propose"),
+      desktop.getByRole("button", { name: "Sugerir escores" }).click(),
+    ]);
+    expect(freshProposal.status(), await freshProposal.text()).toBe(200);
+    const [freshScore] = Schema.decodeUnknownSync(Schema.Array(ScoreProposalCard))(
+      await freshProposal.json(),
+    );
+    if (!freshScore) throw new Error("Expected an updated score proposal");
+    await expect(desktop.getByRole("button", { name: "Sugerir escores" })).toBeEnabled();
+    const [scoreResponse] = await Promise.all([
+      desktop.waitForResponse(encounterApi + "/scores/approve"),
+      scoreCard.last().getByTestId("score-insert-button").click(),
+    ]);
+    expect(scoreResponse.status(), await scoreResponse.text()).toBe(201);
+    const accepted = Schema.decodeUnknownSync(AcceptedEncounterScore)(await scoreResponse.json());
+    expect(accepted).toMatchObject({
+      factType: "accepted_score",
+      proposalId: freshScore.proposalId,
+      numericScore: 1,
+      patientId,
+      encounterId,
+    });
+    expect((await readPatientRecord()).acceptedScores).toEqual([accepted]);
+    const scoreText = `${accepted.calculatorName}: ${accepted.scoreDisplay}`;
+    await expect(editor).toContainText(scoreText);
+
+    const [rxResponse] = await Promise.all([
+      desktop.waitForResponse(encounterApi + "/rx/propose"),
+      desktop.getByRole("button", { name: "Sugerir prescrições" }).click(),
+    ]);
+    expect(rxResponse.status(), await rxResponse.text()).toBe(200);
+    const [rx] = Schema.decodeUnknownSync(Schema.Array(PrescriptionProposal))(
+      await rxResponse.json(),
+    );
+    if (!rx) throw new Error("Expected a pneumonia prescription proposal");
+    expect(rx).toMatchObject({
+      protocolId: "pneumonia-comunitaria",
+      blocked: true,
+      alerts: expect.arrayContaining([
+        expect.objectContaining({ code: "cross_reactive_allergy", severity: "blocking" }),
+      ]),
+    });
+    const banner = desktop
+      .locator('[data-rx-blocked="true"]')
+      .getByTestId("rx-blocked-banner")
+      .last();
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText("Possível reação cruzada com amoxicilina");
+    await expect(desktop.getByTestId("rx-approve-button")).toHaveCount(0);
+    const refused = await desktop.request.post(encounterApi + "/rx/approve", {
+      headers,
+      data: { proposalId: rx.proposalId },
+    });
+    expect(refused.status()).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: "PrescriptionSafetyBlockedError" });
+    await expect(desktop.getByText("0 receitas", { exact: true })).toBeVisible();
+
+    await desktop.getByRole("tab", { name: "Informações", exact: true }).click();
+    const pregnancyReview = desktop.getByRole("combobox", { name: "Gestação", exact: true });
+    await expect(pregnancyReview).toHaveValue("unknown");
+    await pregnancyReview.focus();
+    await pregnancyReview.press("End");
+    await expect(pregnancyReview).toBeFocused();
+    await expect(pregnancyReview).toHaveValue("absent");
+    const [snapshotResponse] = await Promise.all([
+      desktop.waitForResponse(encounterApi + "/yjs/snapshot"),
+      desktop.getByRole("button", { name: "Salvar atendimento" }).click(),
+    ]);
+    expect(snapshotResponse.status(), await snapshotResponse.text()).toBe(201);
+    const committed = Schema.decodeUnknownSync(YjsSnapshotCommit)(await snapshotResponse.json());
+    await expect(desktop.getByText("Salvo no prontuário", { exact: true })).toBeVisible();
+    const saved = await desktop.request.get(api(`/api/consultations/${encounterId}`));
+    expect(saved.status()).toBe(200);
+    const persisted = Schema.decodeUnknownSync(consultationOutputSchema)(
+      await saved.json(),
+    ).consultation;
+    expect(persisted).toMatchObject({
+      assessment: manualAssessment,
+      clinicalReview: { pregnancy: "absent" },
+      yjsSnapshotBlobId: committed.snapshotBlobId,
+    });
+    for (const text of [
+      mobileNote,
+      desktopNote,
+      "<h2>exame</h2><p>Apresenta tosse seca relatada durante a consulta.</p>",
+      scoreText,
+    ])
+      expect(persisted.renderedHtml).toContain(text);
+
+    await colleague.getByRole("tab", { name: "Informações", exact: true }).click();
+    await expect(colleague.getByRole("combobox", { name: "Gestação", exact: true })).toHaveValue(
+      "absent",
+    );
+    expect(await colleague.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const dateField = colleague.getByLabel("Data clínica", { exact: true });
+    await dateField.fill("2025-05-04");
+    await expect(colleague.getByRole("combobox", { name: "Gestação", exact: true })).toHaveValue(
+      "unknown",
+    );
+    await dateField.fill(persisted.consultationDate);
+    await expect(colleague.getByRole("combobox", { name: "Gestação", exact: true })).toHaveValue(
+      "absent",
+    );
+    await colleague.getByRole("textbox", { name: "Título", exact: true }).fill("Rascunho pessoal");
+    await expect(colleague.locator("html")).toHaveClass(/\bdark\b/u);
+    const discard = colleague.getByRole("button", { name: "Descartar rascunho pessoal" });
+    await discard.scrollIntoViewIfNeeded();
+    await expect(discard).toBeInViewport();
+    await discard.focus();
+    await expect(discard).toBeFocused();
+    await discard.press("Enter");
+    const discardDialog = colleague.getByRole("dialog", { name: "Descartar rascunho pessoal?" });
+    await expect(discardDialog).toBeVisible();
+    await discardDialog.getByRole("button", { name: "Descartar rascunho", exact: true }).click();
+    await expect(colleague.getByRole("textbox", { name: "Título", exact: true })).toHaveValue(
+      persisted.title,
+    );
+    await colleague.getByRole("tab", { name: "Evolução principal", exact: true }).click();
+    await expect(colleagueEditor).toContainText(desktopNote);
+    await expect(editor).toContainText(desktopNote);
+    await expect(quickNotes).toContainText(mobileNote);
+    await expect(mobileFeed).toContainText(transcript);
+    await mobileContext.setOffline(true);
+    expect(await mobile.evaluate(() => navigator.onLine)).toBe(false);
+    await mobile.clock.setFixedTime(Date.parse(expiresAt) + 1);
+    await mobile.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(mobile.getByRole("alert")).toHaveText(
+      "Sessão de captura expirada — gere um novo QR Code no computador",
+    );
+    await expect(quickNotes).toHaveCount(0);
+    await expect(mobileFeed).toHaveCount(0);
+    await expect(toggle).toHaveCount(0);
+    await mobile.close();
+    await desktop.reload();
+    await expect(editor).toContainText(mobileNote);
+    await expect(editor).toContainText(desktopNote);
+    await expect(editor.getByRole("heading", { name: "exame" })).toBeVisible();
+    await expect(editor).toContainText("Apresenta tosse seca relatada durante a consulta.");
+    await expect(editor).toContainText(scoreText);
+    await expect(assessment).toHaveValue(manualAssessment);
+    await expect(feed.getByRole("listitem").getByText(transcript, { exact: true })).toBeVisible();
+  } finally {
+    await Promise.all([context.close(), mobileContext.close(), ai.close()]);
+  }
+});

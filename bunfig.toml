@@ -1,0 +1,82 @@
+[test]
+pathIgnorePatterns = ["quality/e2e", ".worktrees", "output", "**/dist"]
+
+[lint]
+reportUnusedDisableDirectives = "error"
+ignorePatterns = ["formal/medcalc-lean/.lake/**", "packages/medcalc-core/lean-engine/**"]
+
+[lint.categories]
+correctness = "warn"
+suspicious = "warn"
+perf = "warn"
+
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "error"
+"oxc/no-map-spread" = "off"
+"react/react-in-jsx-scope" = "off"
+"react-perf/jsx-no-new-function-as-prop" = ["warn", { nativeAllowList = "all" }]
+"react-perf/jsx-no-new-array-as-prop" = ["warn", { nativeAllowList = "all" }]
+"react-perf/jsx-no-new-object-as-prop" = ["warn", { nativeAllowList = "all" }]
+"react-perf/jsx-no-jsx-as-prop" = ["warn", { nativeAllowList = "all" }]
+"no-underscore-dangle" = ["warn", { allow = ["_tag"] }]
+"@typescript-eslint/no-base-to-string" = [
+  "warn",
+  { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "YText"] },
+]
+"import/no-unassigned-import" = [
+  "warn",
+  { allow = [
+    "**/*.css",
+    "**/apps/android/polyfills",
+    "react-native-get-random-values",
+    "react-native-url-polyfill/auto",
+  ] },
+]
+"jsx-a11y/no-noninteractive-element-interactions" = [
+  "warn",
+  { body = ["onLoad", "onError"], iframe = ["onLoad", "onError"], img = ["onLoad", "onError"], dialog = ["onKeyUp", "onKeyDown", "onKeyPress", "onClick", "onMouseDown", "onPointerDown", "onBlur"], fieldset = ["onFocus", "onBlur"], details = ["onKeyDown"] },
+]
+
+[[lint.overrides]]
+files = ["apps/android/polyfills.js"]
+rules = { "no-extend-native" = ["warn", { exceptions = ["Array"] }] }
+
+[[lint.overrides]]
+files = [
+  "apps/web/**/*.tsx",
+  "apps/android/**/*.tsx",
+  "packages/medcalc-ui/**/*.tsx",
+  "packages/ui/**/*.tsx",
+]
+rules = { "react-perf/jsx-no-new-function-as-prop" = "off", "react-perf/jsx-no-new-array-as-prop" = "off", "react-perf/jsx-no-new-object-as-prop" = "off", "react-perf/jsx-no-jsx-as-prop" = "off" }
+
+[[lint.overrides]]
+files = [
+  "**/*.test.ts",
+  "**/*.test.tsx",
+  "**/*.spec.ts",
+  "**/*.spec.tsx",
+  "**/bun-test/**/*.ts",
+  "quality/e2e/**/*.ts",
+  "quality/e2e-desktop/**/*.ts",
+  "formal/invariants/*.ts",
+]
+rules = { "no-await-in-loop" = "off" }
+
+[[lint.overrides]]
+files = ["apps/web/src/features/agenda/calendar-grid.tsx"]
+rules = { "jsx-a11y/no-noninteractive-tabindex" = ["warn", { tags = ["section"] }] }
+
+[fmt]
+printWidth = 100
+sortPackageJson = false
+ignorePatterns = [
+  "bun.lock",
+  "*.tsbuildinfo",
+  "AGENTS.md",
+  ".agents/",
+  "docs/architecture/",
+  "docs/clinical-references/**",
+  "formal/medcalc-lean/.lake/**",
+  "packages/medcalc-core/lean-engine/**",
+]

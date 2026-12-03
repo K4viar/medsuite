@@ -1,0 +1,72 @@
+import { Schema } from "effect";
+
+export const LocalResourceId = Schema.Literals(["assistant", "transcription", "ocr", "scores"]);
+export type LocalResourceId = typeof LocalResourceId.Type;
+
+export const LocalResourceAction = Schema.Literals([
+  "install",
+  "reinstall",
+  "update",
+  "rollback",
+  "remove",
+  "test",
+]);
+export type LocalResourceAction = typeof LocalResourceAction.Type;
+
+export const LocalResourceVerification = Schema.Struct({
+  at: Schema.String,
+  ready: Schema.Boolean,
+  message: Schema.String,
+});
+
+export const LocalResourceJob = Schema.Struct({
+  action: LocalResourceAction,
+  phase: Schema.Literals([
+    "preparing",
+    "downloading",
+    "installing",
+    "testing",
+    "removing",
+    "failed",
+  ]),
+  completedBytes: Schema.Number,
+  totalBytes: Schema.Number,
+  message: Schema.String,
+});
+export type LocalResourceJob = typeof LocalResourceJob.Type;
+
+export const LocalResourceStatus = Schema.Struct({
+  id: LocalResourceId,
+  installed: Schema.Boolean,
+  enabled: Schema.Boolean,
+  version: Schema.NullOr(Schema.String),
+  update: Schema.NullOr(Schema.String),
+  rollback: Schema.NullOr(Schema.String),
+  occupiedBytes: Schema.Number,
+  downloadBytes: Schema.Number,
+  hardwareWarning: Schema.NullOr(Schema.String),
+  verification: Schema.NullOr(LocalResourceVerification),
+  job: Schema.NullOr(LocalResourceJob),
+});
+export type LocalResourceStatus = typeof LocalResourceStatus.Type;
+
+export const LocalResourcesStatus = Schema.Struct({
+  directory: Schema.NullOr(Schema.String),
+  supported: Schema.Boolean,
+  resources: Schema.Array(LocalResourceStatus),
+});
+export type LocalResourcesStatus = typeof LocalResourcesStatus.Type;
+
+export const LocalResourceCommand = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("operation"),
+    id: LocalResourceId,
+    action: LocalResourceAction,
+  }),
+  Schema.Struct({ kind: Schema.Literal("enable"), id: LocalResourceId, enabled: Schema.Boolean }),
+  Schema.Struct({
+    kind: Schema.Literal("directory"),
+    directory: Schema.String.check(Schema.isMaxLength(200)),
+  }),
+]);
+export type LocalResourceCommand = typeof LocalResourceCommand.Type;

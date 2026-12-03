@@ -1,0 +1,258 @@
+import { Effect, Schema } from "effect";
+import type { Context, Hono } from "hono";
+import { getBunServer } from "@hono/bun";
+import {
+  VaultCreateInputSchema,
+  VaultLifecycleError,
+  VaultRecoveryChangeInputSchema,
+  VaultRegenerateRecoveryInputSchema,
+  VaultRotateMasterInputSchema,
+  VaultSecuritySettingsInputSchema,
+  VaultSetOsUnlockInputSchema,
+  VaultUnlockMasterInputSchema,
+  VaultUnlockRecoveryInputSchema,
+} from "@medsuite/contracts/vault";
+import { ClinicalAssistantService } from "@medsuite/server-runtime/clinical-assistant";
+import { EncounterAiService } from "@medsuite/server-runtime/encounter-ai";
+import { EncounterAudioService } from "@medsuite/server-runtime/encounter-audio";
+import { EncounterCollaboration } from "@medsuite/server-runtime/encounter-collaboration";
+import { EncounterFocusService } from "@medsuite/server-runtime/encounter-focus";
+import {
+  buildSessionCookie,
+  createInitialLocalAdmin,
+  createSessionForUser,
+} from "@medsuite/server-runtime/native-auth";
+import { NativeBackupService } from "@medsuite/server-runtime/native-backup";
+import { WebSocketTickets, type NativeRuntime } from "@medsuite/server-runtime/native-runtime";
+import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
+import { WebSocketConnectionsService } from "@medsuite/server-runtime/websocket-connections";
+import { AppError } from "@medsuite/shared/errors";
+import type { registerNativeRequestSecurity } from "./native-request-security";
+import {
+  authorize,
+  decodeNativeRequest,
+  requestSessionMetadata,
+  type NativeRouteAccess,
+} from "./native-route-access";
+
+function allowVaultVerification(c: Context) {
+  if (c.env) getBunServer<Bun.Server<unknown>>(c)?.timeout?.(c.req.raw, 0);
+}
+
+export function registerNativeVaultRoutes(
+  app: Hono,
+  runtime: NativeRuntime,
+  access: NativeRouteAccess,
+  security: ReturnType<typeof registerNativeRequestSecurity>,
+) {
+  const { execute, withVault, syncProfiles, actor } = access;
+  const { secureCookie, isLoopbackClient, resolveClientIp } = security;
+
+  app.get("/api/vault/status", async (c) => {
+    const status = await execute(
+      Effect.gen(function* () {
+        return yield* (yield* VaultLifecycleService).status;
+      }),
+    );
+    if (status.state !== "restoring" && !isLoopbackClient(c) && !status.exposeProfilesOnLan) {
+      return c.json({ ...status, publicProfiles: [] });
+    }
+    return c.json(status);
+  });
+
+  app.post("/api/vault/create", async (c) => {
+    const body = decodeNativeRequest(VaultCreateInputSchema, await c.req.json());
+    const masterPassword = body.masterPassword ?? body.passphrase;
+    if (!masterPassword) throw new AppError("Informe a senha mestra do cofre.", 400);
+    const created = await execute(
+      Effect.gen(function* () {
+        return yield* (yield* VaultLifecycleService).create({
+          masterPassword,
+          ...(body.enableOsUnlock !== undefined ? { enableOsUnlock: body.enableOsUnlock } : {}),
+          ...(body.inactivityTimeoutMinutes !== undefined
+            ? { inactivityTimeoutMinutes: body.inactivityTimeoutMinutes }
+            : {}),
+          ...(body.exposeProfilesOnLan !== undefined
+            ? { exposeProfilesOnLan: body.exposeProfilesOnLan }
+            : {}),
+        });
+      }),
+    );
+
+    if (body.profile) {
+      const profile = body.profile;
+      const accountPassword = profile.password ?? masterPassword.slice(0, 128);
+      const { user, token } = await withVault(async (vault) => {
+        const createdAdmin = await createInitialLocalAdmin(vault, {
+          name: profile.name,
+          email: profile.email,
+          crm: profile.crm,
+          specialty: profile.specialty,
+          password: accountPassword,
+          pin: profile.pin,
+        });
+        const started = createSessionForUser(
+          vault,
+          createdAdmin.id,
+          requestSessionMetadata(c, resolveClientIp),
+        );
+        return { user: started.user, token: started.token };
+      });
+      await syncProfiles();
+      const updatedStatus = await execute(
+        Effect.gen(function* () {
+          return yield* (yield* VaultLifecycleService).status;
+        }),
+      );
+      c.header("Set-Cookie", buildSessionCookie(token, { secure: secureCookie }));
+      return c.json({ status: updatedStatus, recoveryKey: created.recoveryKey, user }, 201);
+    }
+
+    return c.json({ status: created.status, recoveryKey: created.recoveryKey }, 201);
+  });
+
+  app.post("/api/vault/unlock", async (c) => {
+    const body = decodeNativeRequest(VaultUnlockMasterInputSchema, await c.req.json());
+    const secret = body.password ?? body.passphrase;
+    if (!secret) throw new AppError("Informe a senha mestra do cofre.", 400);
+    allowVaultVerification(c);
+    try {
+      return c.json(
+        await execute(
+          Effect.gen(function* () {
+            return yield* (yield* VaultLifecycleService).unlock(secret);
+          }),
+        ),
+      );
+    } catch (error) {
+      if (error instanceof VaultLifecycleError && error.code === "unavailable") {
+        throw new AppError("Não foi possível abrir o cofre.", 400);
+      }
+      throw error;
+    }
+  });
+
+  app.post("/api/vault/unlock/os", async (c) => {
+    await c.req.arrayBuffer();
+    allowVaultVerification(c);
+    return c.json(
+      await execute(
+        Effect.gen(function* () {
+          return yield* (yield* VaultLifecycleService).unlockWithOsKeyring;
+        }),
+      ),
+    );
+  });
+
+  app.post("/api/vault/unlock/recovery", async (c) => {
+    const body = decodeNativeRequest(VaultUnlockRecoveryInputSchema, await c.req.json());
+    allowVaultVerification(c);
+    return c.json(
+      await execute(
+        Effect.gen(function* () {
+          return yield* (yield* VaultLifecycleService).unlockWithRecoveryKey(
+            body.recoveryKey,
+            body.newMasterPassword,
+          );
+        }),
+      ),
+    );
+  });
+
+  app.post("/api/vault/lock", async (c) => {
+    decodeNativeRequest(Schema.Record(Schema.String, Schema.Never), await c.req.json());
+    await execute(
+      Effect.gen(function* () {
+        const lifecycle = yield* VaultLifecycleService;
+        yield* lifecycle.lock((vault) =>
+          Effect.try({
+            try: () => {
+              authorize(vault, c.req.raw.headers, "settings:manage");
+              allowVaultVerification(c);
+            },
+            catch: (error) => error,
+          }),
+        );
+      }),
+    );
+    await runtime.runPromise(
+      Effect.gen(function* () {
+        yield* (yield* WebSocketConnectionsService).closeAll(1008, "Cofre bloqueado");
+        yield* (yield* WebSocketTickets).clear;
+        yield* (yield* NativeBackupService).clearTransient;
+        yield* (yield* EncounterAudioService).clear;
+        yield* (yield* EncounterAiService).clear;
+        yield* (yield* ClinicalAssistantService).clear;
+        yield* (yield* EncounterCollaboration).clear;
+        yield* (yield* EncounterFocusService).clear;
+      }),
+    );
+    return c.json({ ok: true });
+  });
+
+  app.post("/api/vault/recovery", async (c) => {
+    const raw: unknown = await c.req.json();
+    const current = await actor(c, "settings:manage");
+    let currentPassword: string;
+    let newPassword: string;
+    if (raw && typeof raw === "object" && "currentPassword" in raw) {
+      const body = decodeNativeRequest(VaultRotateMasterInputSchema, raw);
+      currentPassword = body.currentPassword;
+      newPassword = body.newPassword;
+    } else {
+      const body = decodeNativeRequest(VaultRecoveryChangeInputSchema, raw);
+      currentPassword = body.currentPassphrase;
+      newPassword = body.newPassphrase;
+    }
+    const status = await execute(
+      Effect.gen(function* () {
+        return yield* (yield* VaultLifecycleService).rotateMasterPassword(
+          current,
+          currentPassword,
+          newPassword,
+        );
+      }),
+    );
+    return c.json({ ok: true, status });
+  });
+
+  app.post("/api/vault/recovery-key/regenerate", async (c) => {
+    const body = decodeNativeRequest(VaultRegenerateRecoveryInputSchema, await c.req.json());
+    const current = await actor(c, "settings:manage");
+    const result = await execute(
+      Effect.gen(function* () {
+        return yield* (yield* VaultLifecycleService).regenerateRecoveryKey(
+          current,
+          body.currentPassword,
+        );
+      }),
+    );
+    return c.json(result);
+  });
+
+  app.post("/api/vault/os-unlock", async (c) => {
+    const body = decodeNativeRequest(VaultSetOsUnlockInputSchema, await c.req.json());
+    const current = await actor(c, "settings:manage");
+    const status = await execute(
+      Effect.gen(function* () {
+        return yield* (yield* VaultLifecycleService).setOsUnlock(
+          current,
+          body.currentPassword,
+          body.enabled,
+        );
+      }),
+    );
+    return c.json({ ok: true, status });
+  });
+
+  app.patch("/api/vault/security", async (c) => {
+    const body = decodeNativeRequest(VaultSecuritySettingsInputSchema, await c.req.json());
+    const current = await actor(c, "settings:manage");
+    const status = await execute(
+      Effect.gen(function* () {
+        return yield* (yield* VaultLifecycleService).setSecuritySettings(current, body);
+      }),
+    );
+    return c.json({ ok: true, status });
+  });
+}

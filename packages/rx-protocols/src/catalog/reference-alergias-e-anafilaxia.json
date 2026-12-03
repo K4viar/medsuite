@@ -1,0 +1,725 @@
+[
+  {
+    "protocolId": "ref-alergias",
+    "name": "Alergias",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Alergias e anafilaxia"],
+    "keywords": [
+      "alergia",
+      "reação alérgica",
+      "rinite alérgica",
+      "prurido alérgico",
+      "urticária leve",
+      "anti-histamínico"
+    ],
+    "indications": "Manejo sintomático de reações alérgicas leves a moderadas sem sinais de anafilaxia.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 167,
+        "label": "Fonte p167",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 168,
+        "label": "Fonte p168",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 169,
+        "label": "Fonte p169",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0078"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0003",
+        "dcb": "Adrenalina"
+      },
+      {
+        "sourceId": "FRM-0028",
+        "dcb": "Cetirizina"
+      },
+      {
+        "sourceId": "FRM-0044",
+        "dcb": "Dexametasona"
+      },
+      {
+        "sourceId": "FRM-0071",
+        "dcb": "Hidroxizina"
+      },
+      {
+        "sourceId": "FRM-0070",
+        "dcb": "Hidrocortisona"
+      },
+      {
+        "sourceId": "FRM-0083",
+        "dcb": "Loratadina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0078:1",
+        "title": "Anti-histamínicos por via oral",
+        "text": "Loratadina 10 mg\n\n- Um comprimido à noite, por 5 a 7 dias.\n- O guia menciona a possibilidade de 10 mg duas vezes ao dia em pacientes muito sintomáticos, com cautela.\n\nDesloratadina 5 mg\n\n- Um comprimido uma ou duas vezes ao dia, segundo a fonte.\n\nHidroxizina 25 mg\n\n- Um comprimido à noite.",
+        "sourcePages": [
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 168,
+            "label": "Fonte p168",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 169,
+            "label": "Fonte p169",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0078:2",
+        "title": "Medicações intramusculares ou intravenosas citadas",
+        "text": "Prometazina 50 mg/2 mL\n\n- A fonte descreve 25 mg IM, repetível após duas horas.\n- Alerta expresso do guia: evitar administração EV pelo risco de lesão tecidual grave em caso de extravasamento.\n\nHidrocortisona — apresentação citada 50 mg/2 mL\n\n- Uma ampola IV diluída em 100 mL de SF 0,9%, ou IM direto.\n\nDexametasona 4 mg/mL\n\n- Uma ampola IV diluída em 100 mL de SF 0,9%, ou IM direto.",
+        "sourcePages": [
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 168,
+            "label": "Fonte p168",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 169,
+            "label": "Fonte p169",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0078:3",
+        "title": "Anti-histamínicos pediátricos citados",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 168,
+            "label": "Fonte p168",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 169,
+            "label": "Fonte p169",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-anafilaxia",
+    "name": "Anafilaxia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Alergias e anafilaxia"],
+    "keywords": [
+      "anafilaxia",
+      "choque anafilático",
+      "reação anafilática",
+      "edema de glote",
+      "angioedema grave",
+      "adrenalina IM"
+    ],
+    "indications": "Emergência alérgica sistêmica com comprometimento respiratório, hemodinâmico ou cutâneo-mucoso grave.",
+    "auditStatus": "partial",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [
+      "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+      "https://aaai-asbai.org.br/imageBank/pdf/v9n1a03.pdf"
+    ],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 165,
+        "label": "Fonte p165",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 166,
+        "label": "Fonte p166",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 167,
+        "label": "Fonte p167",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0077"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0003",
+        "dcb": "Adrenalina"
+      },
+      {
+        "sourceId": "FRM-0086",
+        "dcb": "Metilprednisolona"
+      },
+      {
+        "sourceId": "FRM-0108",
+        "dcb": "Prednisolona"
+      },
+      {
+        "sourceId": "FRM-0115",
+        "dcb": "Salbutamol"
+      },
+      {
+        "sourceId": "FRM-0119",
+        "dcb": "Sulfato de magnésio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0077:1",
+        "title": "Referência clínica — revisão pendente",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0077:2",
+        "title": "Adrenalina intramuscular descrita no guia",
+        "text": "Adrenalina IM — apresentação 1 mg/mL\n\n- Adultos acima de 50 kg: o guia descreve 0,5 mg IM, equivalente a 0,5 mL da apresentação indicada.\n- Pediatria: 0,01 mg/kg, com dose máxima citada de 0,3 mg.\n- Local indicado na fonte: face anterolateral da coxa (músculo vasto lateral).",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0077:3",
+        "title": "Adrenalina endovenosa descrita na fonte",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0077:4",
+        "title": "Bolus EV citado",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0077:5",
+        "title": "Infusão contínua citada",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0077:6",
+        "title": "Corticosteroides",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0077:7",
+        "title": "Anti-histamínico",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0077:8",
+        "title": "Tratamento de broncoespasmo citado",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 166,
+            "label": "Fonte p166",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 167,
+            "label": "Fonte p167",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      }
+    ],
+    "auditItems": [
+      {
+        "id": "ANA-11",
+        "name": "ANA-11 · Papel dos anti-histamínicos",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 166: difenidramina EV como adjuvante.",
+        "evidenceLocation": "F-01, seção 5.4, p. 32.",
+        "scope": "Dose, via e intervalo de difenidramina do guia continuam não verificados.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          }
+        ],
+        "decision": "Delimitar função sintomática cutânea; não deve atrasar adrenalina nem ser apresentado como tratamento do comprometimento vital."
+      },
+      {
+        "id": "ANA-12",
+        "name": "ANA-12 · Magnésio pediátrico na refratariedade",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 167: sulfato de magnésio pediátrico 25–50 mg/kg, sem teto ou tempo nesta seção.",
+        "evidenceLocation": "Guia p. 167. Fonte específica para esse regime ainda não estabelecida.",
+        "scope": "Não transferir automaticamente um regime de asma para toda anafilaxia.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Manter o regime bloqueado para uso até confirmar indicação, teto, preparo, tempo e monitorização em fonte pediátrica apropriada."
+      },
+      {
+        "id": "ANA-07",
+        "name": "ANA-07 · Conversão mL/min para mL/h",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 166: 0,5–2 mL/min descritos como equivalentes a 120 mL/h.",
+        "evidenceLocation": "Guia p. 166; testes_http://calculos.py, C03.",
+        "scope": "Conversão não valida o intervalo clínico nem a concentração à qual se aplica.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "O intervalo corresponde a 30–120 mL/h; 120 mL/h representa apenas a extremidade superior. A nota migrada já esclarecia parte desta discrepância."
+      },
+      {
+        "id": "ANA-03",
+        "name": "ANA-03 · Repetição da adrenalina IM",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 165–167: não explicita intervalo de repetição IM na seção.",
+        "evidenceLocation": "F-01, §5.1.1, p. 29; F-18, ASBAI/SBP 2025, tratamento da anafilaxia, páginas impressas 65–66.",
+        "scope": "Não considerar intervalo isolado um protocolo completo. Reconhecimento de persistência, suporte e critérios de escalonamento continuam necessários.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5", "4169cf091fae8108b448f637cc20008e"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          },
+          {
+            "code": "F-18",
+            "title": "ASBAI/SBP — Atualização em alergia alimentar 2025",
+            "url": "https://aaai-asbai.org.br/imageBank/pdf/v9n1a03.pdf",
+            "version": "Atualização em Alergia Alimentar 2025 — ASBAI/SBP, Arq Asma Alerg Imunol. 9(1):5–96. DOI versão portuguesa: 10.5935/2526-5393.20250003",
+            "limitations": "Seção de anafilaxia e Figura 8 (p. impressa 70) recuperadas do artigo ASBAI/SBP 2025, com IM como primeira linha; versão portuguesa do DOI: https://www.aaai-asbai.org.br/article/doi/10.5935/2526-5393.20250003. Aplicação delimitada à alergia alimentar, com ênfase pediátrica; não extrapolar à anafilaxia perioperatória nem usar como fonte para infusão EV. Arquivo PDF integral não inspecionado página a página."
+          }
+        ],
+        "decision": "O guia omite repetição. RCUK orienta reavaliar e repetir em 5 minutos quando indicado; ASBAI/SBP apresenta intervalo de 5–15 minutos. Registrar a fonte do intervalo selecionado, sem misturar esquemas."
+      },
+      {
+        "id": "ANA-08",
+        "name": "ANA-08 · Exemplo de 4 mL/h sem preparo vinculado",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P0",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 166: exemplo de 70 kg com 4 mL/h após duas diluições diferentes.",
+        "evidenceLocation": "Guia pp. 165–166; F-01 — RCUK 2021 §6.6 p. 37; testes C03-05 e C03-06 do pacote ciclo 03. Conferência anterior: testes C04–C06 do primeiro ciclo.",
+        "scope": "Não corrigir substituindo isoladamente uma concentração ou velocidade de outra fonte. Diferenciar volume final de volume adicionado e requerer conferência farmacêutica e humana. P0 permanece aberto.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          }
+        ],
+        "decision": "Decisão EDITORIAL 13/11/2026 (NÃO APROVAÇÃO): impedir exibição de taxa volumétrica de adrenalina sem produto, massa e concentração inequívocos. Fundamento: guia pp.165–166, testes C03-05/06, RCUK F-01 §6.6 p.37. Requer farmacêutico e revisor clínico."
+      },
+      {
+        "id": "ANA-01",
+        "name": "ANA-01 · Adrenalina IM no adulto",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 165: adulto >50 kg, 0,5 mg IM; solução 1 mg/mL.",
+        "evidenceLocation": "F-01, seção 5.1.1, p. 29, quadro Adrenaline IM dose.",
+        "scope": "Não valida produto comercial, todas as faixas pediátricas ou o protocolo completo.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          }
+        ],
+        "decision": "0,5 mg IM encontra respaldo para adultos. A fonte usa faixas etárias, não valida isoladamente o corte >50 kg do guia."
+      },
+      {
+        "id": "ANA-05",
+        "name": "ANA-05 · Concentração do preparo 1",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 165: 10 mg em 10 mL adicionados a 90 mL.",
+        "evidenceLocation": "Guia p. 165; testes_http://calculos.py, C01.",
+        "scope": "Não comprova indicação, diluente, estabilidade ou velocidade segura.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "10.000 mcg / (10+90) mL = 100 mcg/mL. Aritmética consistente."
+      },
+      {
+        "id": "ANA-04",
+        "name": "ANA-04 · Bolus EV sem contexto restrito",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P0",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 165: adrenalina 0,1 mg EV em bolus, sem delimitar especialista ou cenário.",
+        "evidenceLocation": "F-18 — ASBAI/SBP 2025, Atualização em Alergia Alimentar, figura 8, p. impressa 70 (abordagem IM). F-01 — RCUK maio/2021, §5.1.1 p. 28, §5.1.2 p. 30 e §6.6 p. 37; fonte oficial ainda declara esta edição como a mais recente disponibilizada.",
+        "scope": "A ASBAI/SBP 2025 trata especialmente de alergia alimentar; a RCUK distingue cenário geral, refratariedade e perioperatório. Nenhuma dose EV nova foi escolhida. Revisão clínica humana pendente; não encerrar P0.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5", "4169cf091fae8108b448f637cc20008e"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          },
+          {
+            "code": "F-18",
+            "title": "ASBAI/SBP — Atualização em alergia alimentar 2025",
+            "url": "https://aaai-asbai.org.br/imageBank/pdf/v9n1a03.pdf",
+            "version": "Atualização em Alergia Alimentar 2025 — ASBAI/SBP, Arq Asma Alerg Imunol. 9(1):5–96. DOI versão portuguesa: 10.5935/2526-5393.20250003",
+            "limitations": "Seção de anafilaxia e Figura 8 (p. impressa 70) recuperadas do artigo ASBAI/SBP 2025, com IM como primeira linha; versão portuguesa do DOI: https://www.aaai-asbai.org.br/article/doi/10.5935/2526-5393.20250003. Aplicação delimitada à alergia alimentar, com ênfase pediátrica; não extrapolar à anafilaxia perioperatória nem usar como fonte para infusão EV. Arquivo PDF integral não inspecionado página a página."
+          }
+        ],
+        "decision": "Decisão EDITORIAL 13/11/2026 (NÃO APROVAÇÃO): retirar do fluxo de consulta o bolus EV rotineiro de adrenalina, sem substituí-lo automaticamente por regime IV. Fundamento: F-01 RCUK 2021 §§5.1.2/6.6 pp.30/37 e F-18 ASBAI/SBP 2025 fig.8 p.70. Requer revisor de urgência/alergia e definição de cenário especializado."
+      },
+      {
+        "id": "ANA-09",
+        "name": "ANA-09 · Exigência universal de acesso central",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 166: infusão em acesso venoso central com pressão arterial invasiva.",
+        "evidenceLocation": "F-01, seção 6, p. 37, Peripheral IV adrenaline infusion.",
+        "scope": "Isso não autoriza usar qualquer concentração pela via periférica. Produto, preparo e protocolo local permanecem pendentes.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          }
+        ],
+        "decision": "Não tratar acesso central como requisito absoluto: RCUK descreve infusão periférica com bomba, linha dedicada e monitorização."
+      },
+      {
+        "id": "ANA-02",
+        "name": "ANA-02 · Teto pediátrico universal",
+        "result": "Conflito entre fontes",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 165: 0,01 mg/kg, máximo 0,3 mg, sem distinguir adolescentes.",
+        "evidenceLocation": "F-18, ASBAI/SBP 2025, tratamento da anafilaxia, páginas impressas 65–66; F-01, RCUK 2021, §5.1.1, p. 29.",
+        "scope": "Os recortes de criança/adolescente não são intercambiáveis. A versão revisada deverá escolher e declarar uma referência e população, preservando a divergência; não combinar automaticamente os esquemas. Texto brasileiro recuperado parcialmente; tabela não conferida visualmente.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5", "4169cf091fae8108b448f637cc20008e"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          },
+          {
+            "code": "F-18",
+            "title": "ASBAI/SBP — Atualização em alergia alimentar 2025",
+            "url": "https://aaai-asbai.org.br/imageBank/pdf/v9n1a03.pdf",
+            "version": "Atualização em Alergia Alimentar 2025 — ASBAI/SBP, Arq Asma Alerg Imunol. 9(1):5–96. DOI versão portuguesa: 10.5935/2526-5393.20250003",
+            "limitations": "Seção de anafilaxia e Figura 8 (p. impressa 70) recuperadas do artigo ASBAI/SBP 2025, com IM como primeira linha; versão portuguesa do DOI: https://www.aaai-asbai.org.br/article/doi/10.5935/2526-5393.20250003. Aplicação delimitada à alergia alimentar, com ênfase pediátrica; não extrapolar à anafilaxia perioperatória nem usar como fonte para infusão EV. Arquivo PDF integral não inspecionado página a página."
+          }
+        ],
+        "decision": "ASBAI/SBP 2025 apresenta teto de 0,3 mg para crianças; RCUK admite 0,5 mg acima de 12 anos, com ressalvas. O teto do guia encontra respaldo brasileiro e não deve ser classificado como erro isoladamente."
+      },
+      {
+        "id": "ANA-10",
+        "name": "ANA-10 · Corticoide como adjuvante rotineiro",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 166: corticoide listado com manutenção sem seleção de cenário.",
+        "evidenceLocation": "F-01, seção 5.5, p. 33; Steroids em anafilaxia refratária, p. 39.",
+        "scope": "As doses e manutenção do guia não foram verificadas e não foram substituídas por inferência.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          }
+        ],
+        "decision": "Não apresentar corticosteroides como rotina do tratamento inicial; contextualizar eventual indicação específica."
+      },
+      {
+        "id": "ANA-06",
+        "name": "ANA-06 · Volume final do preparo 2",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 166: uma ampola em 500 mL de SF, sem distinguir adição e volume final.",
+        "evidenceLocation": "Guia p. 166; testes_http://calculos.py, C02.",
+        "scope": "Diferença pequena de volume; não confundir com a diferença de concentração entre os dois preparos.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Se aditivo: 1000/501 = 1,996 mcg/mL. Se 500 mL finais: 2 mcg/mL. Explicitar volume final; não ocultar a premissa."
+      },
+      {
+        "id": "ANA-13",
+        "name": "ANA-13 · Volume nominal e volume final na receita alternativa",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Comparação das receitas do guia pp. 165–166 com opção RCUK; não confundir origens.",
+        "evidenceLocation": "RCUK 2021 §6.6 p. 37; teste C03-06",
+        "scope": "Não normalizar silenciosamente o texto da diretriz nem alterar sua velocidade. A padronização do volume deve ser validada clinicamente e pela farmácia.",
+        "sourceIds": ["4169cf091fae8116bd49f26fc03d19a5"],
+        "sourceReferences": [
+          {
+            "code": "F-01",
+            "title": "RCUK — Emergency treatment of anaphylaxis",
+            "url": "https://www.resus.org.uk/sites/default/files/2021-05/Emergency%20Treatment%20of%20Anaphylaxis%20May%202021_0.pdf",
+            "version": "Maio de 2021; revisão prevista maio de 2026. O pacote ciclo 03 registra declaração de edição mais recente disponibilizada na consulta de 12/11/2026.",
+            "limitations": "Seções pertinentes e imagens consultadas; não foi lido todo o documento. Integração do registro de pesquisa do ciclo 03, consulta de 12/11/2026: a página oficial RCUK identifica a edição de maio de 2021 como a mais recente disponibilizada. Essa declaração é distinta do prazo de revisão originalmente previsto para maio de 2026. Não houve nova verificação externa nesta integração. Não comprova registro de produtos no Brasil."
+          }
+        ],
+        "decision": "1 mg em volume final de 100 mL é 10 microgramas/mL; adicionar 1 mL a 100 mL resulta em aproximadamente 9,901 microgramas/mL. Registrar a premissa."
+      }
+    ]
+  }
+]

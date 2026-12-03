@@ -1,0 +1,559 @@
+[
+  {
+    "protocolId": "ref-manejo-da-broncorreia-e-hipersalivacao",
+    "name": "Manejo da broncorreia e hipersalivação",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "palliative",
+    "specialties": ["Cuidados paliativos"],
+    "keywords": [
+      "broncorreia",
+      "hipersalivação",
+      "sialorreia",
+      "sororoca",
+      "estertor da morte",
+      "cuidados paliativos"
+    ],
+    "indications": "Controle farmacológico de secreções respiratórias excessivas e sialorreia em cuidados paliativos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 203,
+        "label": "Fonte p203",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0128"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0013",
+        "dcb": "Atropina"
+      },
+      {
+        "sourceId": "FRM-0075",
+        "dcb": "Ipratrópio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0128:1",
+        "title": "Ipratrópio por nebulização",
+        "text": "Ipratrópio 0,25 mg/mL\n\n- O guia descreve 20 a 40 gotas por nebulização.\n- Intervalo citado: a cada 4, 6 ou 8 horas.",
+        "sourcePages": [
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0128:2",
+        "title": "Escopolamina",
+        "text": "Escopolamina (Buscopan®), apresentação de 10 mg mencionada\n\n- Dose registrada: 20 mg VO, EV ou SC a cada 6 horas.\n\nVerificar princípio ativo e formulação\n\nA identificação comercial citada pode corresponder a formulação de butilbrometo de escopolamina, que não é automaticamente intercambiável com outras apresentações de escopolamina. Conferir a substância antes da prescrição.",
+        "sourcePages": [
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0128:3",
+        "title": "Atropina para hipersalivação",
+        "text": "Atropina 1% (10 mg/mL)\n\n- A fonte descreve uma ou duas gotas por via sublingual ou na mucosa jugal a cada 6 horas.\n- Menciona possível uso para controle de secreções em pessoas traqueostomizadas.\n\nUso por mucosa requer avaliação específica\n\nO PDF não fornece documentação regulatória para essa via, quantidade em mg por gota ou critérios de monitorização. Verificar formulação, caráter off-label e protocolos paliativos atualizados antes de usar.",
+        "sourcePages": [
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-manejo-da-dispneia-em-cuidados-paliativos",
+    "name": "Manejo da dispneia em cuidados paliativos",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "palliative",
+    "specialties": ["Cuidados paliativos"],
+    "keywords": [
+      "dispneia paliativa",
+      "dispneia em cuidados paliativos",
+      "falta de ar paliativa",
+      "morfina para dispneia",
+      "cuidados paliativos"
+    ],
+    "indications": "Alívio escalonado da dispneia refratária em pacientes em cuidados paliativos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 201,
+        "label": "Fonte p201",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 202,
+        "label": "Fonte p202",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0126"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0041",
+        "dcb": "Codeína"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0126:1",
+        "title": "Dispneia leve, conforme a fonte",
+        "text": "Codeína 30 mg\n\n- Um comprimido VO a cada 4 ou 6 horas.\n- Dose máxima registrada no guia: 360 mg/dia.",
+        "sourcePages": [
+          {
+            "page": 201,
+            "label": "Fonte p201",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 202,
+            "label": "Fonte p202",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0126:2",
+        "title": "Dispneia moderada ou intensa, conforme a fonte",
+        "text": "Morfina 10 mg, apresentação oral\n\n- O documento descreve 5 mg VO a cada 4 horas.\n\nAlternativa EV mencionada\n\n- O texto cita 2 mg EV a cada 4 horas, com indicação entre parênteses de “1 ampola”, sem apresentação correspondente que permita confirmar a equivalência.\n\nVolume e apresentação não especificados\n\nNão assumir que uma ampola de morfina corresponda a 2 mg. Conferir concentração e dose total.",
+        "sourcePages": [
+          {
+            "page": 201,
+            "label": "Fonte p201",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 202,
+            "label": "Fonte p202",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0126:3",
+        "title": "Infusão contínua para sintomas refratários",
+        "text": "O guia descreve preparação com:\n\n- 10 ampolas de morfina 10 mg/mL em 90 mL de SF 0,9%.\n- Concentração declarada: 100 mg em 100 mL (1 mg/mL).\n\nA fonte orienta calcular a velocidade de bomba a partir da dose EV total utilizada em 24 horas.",
+        "sourcePages": [
+          {
+            "page": 201,
+            "label": "Fonte p201",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 202,
+            "label": "Fonte p202",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0126:4",
+        "title": "Exemplo do guia: erro matemático",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 201,
+            "label": "Fonte p201",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 202,
+            "label": "Fonte p202",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0126:5",
+        "title": "Uso prévio de opioides",
+        "text": "O material menciona:\n\n- Elevação da dose habitual em 25%, com titulação diária.\n- Dose de resgate entre 10% e 15% da dose diária, segundo a fonte.\n\nEsses são exemplos descritos no PDF e exigem avaliação de conversão de opioides, função renal, sedação e objetivos individuais.",
+        "sourcePages": [
+          {
+            "page": 201,
+            "label": "Fonte p201",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 202,
+            "label": "Fonte p202",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-manejo-da-dor-em-cuidados-paliativos",
+    "name": "Manejo da dor em cuidados paliativos",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "palliative",
+    "specialties": ["Cuidados paliativos"],
+    "keywords": [
+      "dor paliativa",
+      "dor em cuidados paliativos",
+      "dor oncológica",
+      "opioide paliativo",
+      "cuidados paliativos"
+    ],
+    "indications": "Analgesia escalonada com opioides e adjuvantes para dor moderada a intensa em cuidados paliativos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 200,
+        "label": "Fonte p200",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 201,
+        "label": "Fonte p201",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0125"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0125:1",
+        "title": "Exemplo 1: dor moderada a intensa com componente neuropático",
+        "text": "O guia apresenta:\n\nDieta livre, conforme tolerância.\n\nDipirona 500 mg\n\n- Dois comprimidos VO (1 g) a cada 4 horas se houver dor.\n\nAmitriptilina 25 mg\n\n- Um comprimido VO à noite.\n\nTramadol 50 mg\n\n- Um comprimido VO para dor intensa refratária, segundo a fonte.\n\nConferir exposição cumulativa\n\nA indicação de dipirona a cada 4 horas exige cálculo da dose diária total. Avaliar interações e riscos de combinação de tramadol com antidepressivos.",
+        "sourcePages": [
+          {
+            "page": 200,
+            "label": "Fonte p200",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 201,
+            "label": "Fonte p201",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0125:2",
+        "title": "Exemplo 2: dor intensa refratária",
+        "text": "O documento descreve:\n\nDieta livre, conforme tolerância.\n\nMorfina 10 mg/mL\n\n- Diluir 1 mL em 9 mL de SF 0,9%.\n- O PDF orienta administrar 4 mL da solução EV, sem detalhar todos os critérios de ajuste e monitorização.\n\nDipirona 500 mg\n\n- Dois comprimidos VO (1 g) a cada 6 horas, se houver dor.\n\nTramadol 50 mg\n\n- Um comprimido VO se dor intensa refratária à dipirona.\n\nNão copiar o volume de morfina diretamente\n\nA prescrição deve ser feita em mg, considerando o volume final, uso prévio de opioides, monitorização e necessidade de resgate. A via e o intervalo devem ser individualizados.",
+        "sourcePages": [
+          {
+            "page": 200,
+            "label": "Fonte p200",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 201,
+            "label": "Fonte p201",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-manejo-da-tosse-em-cuidados-paliativos",
+    "name": "Manejo da tosse em cuidados paliativos",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "palliative",
+    "specialties": ["Cuidados paliativos"],
+    "keywords": [
+      "tosse paliativa",
+      "tosse em cuidados paliativos",
+      "tosse refratária",
+      "codeína antitussígena",
+      "cuidados paliativos"
+    ],
+    "indications": "Controle sintomático da tosse persistente e desconfortável em cuidados paliativos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 202,
+        "label": "Fonte p202",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 203,
+        "label": "Fonte p203",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0127"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0041",
+        "dcb": "Codeína"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0127:1",
+        "title": "Codeína descrita",
+        "text": "Codeína, comprimido de 30 mg\n\n- O documento cita dose de 10 a 20 mg VO a cada 4 ou 6 horas, por 3 a 5 dias.\n\nIncompatibilidade entre dose e apresentação\n\nO guia apresenta comprimido de 30 mg, mas propõe doses de 10 a 20 mg. A apresentação disponível pode não permitir fracionamento adequado; não inferir equivalência ou forma de preparo.",
+        "sourcePages": [
+          {
+            "page": 202,
+            "label": "Fonte p202",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-manejo-de-nauseas-e-vomitos-em-cuidados-paliativos",
+    "name": "Manejo de náuseas e vômitos em cuidados paliativos",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "palliative",
+    "specialties": ["Cuidados paliativos"],
+    "keywords": [
+      "náuseas paliativas",
+      "vômitos em cuidados paliativos",
+      "antiemético paliativo",
+      "haloperidol antiemético",
+      "cuidados paliativos"
+    ],
+    "indications": "Seleção de antieméticos direcionados ao mecanismo fisiopatológico em cuidados paliativos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 203,
+        "label": "Fonte p203",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 204,
+        "label": "Fonte p204",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0129"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0044",
+        "dcb": "Dexametasona"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0068",
+        "dcb": "Haloperidol"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0129:1",
+        "title": "Ondansetrona",
+        "text": "Ondansetrona 8 mg\n\n- Um comprimido sublingual a cada 8 horas, segundo a fonte.\n- O guia também menciona a mesma dose EV, sem apresentar formulação e velocidade completas.",
+        "sourcePages": [
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 204,
+            "label": "Fonte p204",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0129:2",
+        "title": "Pró-cinéticos citados",
+        "text": "Domperidona 10 mg VO\n\n- Um comprimido antes de cada refeição, três vezes ao dia.\n\nA fonte afirma que reduz a velocidade de esvaziamento gástrico. Essa explicação é incoerente com o efeito pró-cinético atribuído ao medicamento e exige correção da fonte, sem alterar automaticamente o esquema.\n\nMetoclopramida 5 mg/mL, ampola de 2 mL\n\n- Uma ampola EV a cada 8 horas.\n\nBromoprida 10 mg/mL, ampola de 1 mL\n\n- Uma ampola EV a cada 8 horas.\n- O texto informa possível administração oral na mesma dose, sem detalhar a formulação correspondente.",
+        "sourcePages": [
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 204,
+            "label": "Fonte p204",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0129:3",
+        "title": "Haloperidol",
+        "text": "Haloperidol 5 mg/mL\n\n- O guia cita 0,5 a 1 mL EV à noite, uma vez ao dia.\n- Também menciona possíveis vias SC, hipodermóclise ou VO nas mesmas doses.\n\nNão extrapolar vias de administração\n\nHaloperidol EV/SC por determinada formulação pode configurar uso off-label e exige verificação da apresentação, compatibilidade, QTc e protocolo especializado. O texto não comprova segurança de todas as vias citadas.",
+        "sourcePages": [
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 204,
+            "label": "Fonte p204",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0129:4",
+        "title": "Dexametasona",
+        "text": "Dexametasona 4 mg/mL, ampola de 2,5 mL\n\n- Início citado de 1 a 2 mL uma vez ao dia.\n- A fonte menciona ajuste progressivo até 1 mL a cada 6 horas, se necessário.\n- Recomenda evitar uso prolongado, sem detalhar duração.",
+        "sourcePages": [
+          {
+            "page": 203,
+            "label": "Fonte p203",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 204,
+            "label": "Fonte p204",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

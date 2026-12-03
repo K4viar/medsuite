@@ -1,0 +1,432 @@
+import { AppError } from "@medsuite/shared/errors";
+import { Context, Deferred, Effect, Fiber, Layer, Scope, Semaphore } from "effect";
+
+export type GpuSlotId =
+  "nemotron" | "openmed_pii" | "d1_2b" | "heavy_llm" | "ocr" | "resource_test";
+
+export interface GpuSlotRegistration {
+  readonly id: GpuSlotId;
+  readonly vramMib: number;
+  readonly exclusive?: boolean;
+  readonly idleUnloadMs?: number;
+  readonly isResident?: () => boolean;
+  readonly load: () => Effect.Effect<void, unknown>;
+  readonly unload: () => Effect.Effect<void>;
+}
+
+export interface GpuVramSnapshot {
+  readonly freeMib: number;
+  readonly totalMib: number;
+}
+
+export interface GpuSlotStatus {
+  readonly id: GpuSlotId;
+  readonly loaded: boolean;
+  readonly activeLeases: number;
+  readonly vramMib: number;
+  readonly exclusive: boolean;
+  readonly lastUsedAt: number;
+}
+
+export interface GpuSchedulerSnapshot {
+  readonly vram: GpuVramSnapshot | null;
+  readonly swaps: number;
+  readonly evictions: number;
+  readonly slots: readonly GpuSlotStatus[];
+}
+
+export interface GpuSchedulerOptions {
+  readonly safetyMarginMib?: number;
+  readonly defaultIdleUnloadMs?: number;
+  readonly fallbackTotalVramMib?: number;
+  readonly handoffTimeoutMs?: number;
+  readonly readVram?: () => Effect.Effect<GpuVramSnapshot | null>;
+}
+
+type BeforeGpuLoad = (timeoutMs: number) => Effect.Effect<void, unknown>;
+
+export class GpuVramUnavailableError extends AppError {
+  constructor(requiredMib: number) {
+    super(
+      `GPU indisponível. Esta operação precisa de pelo menos ${requiredMib} MiB livres na GPU.`,
+      503,
+    );
+  }
+}
+
+export class GpuScheduler extends Context.Service<
+  GpuScheduler,
+  {
+    readonly register: (slot: GpuSlotRegistration) => Effect.Effect<void>;
+    readonly unregister: (id: GpuSlotId) => Effect.Effect<void>;
+    readonly acquire: (
+      id: GpuSlotId,
+      beforeLoad?: BeforeGpuLoad,
+    ) => Effect.Effect<void, unknown, Scope.Scope>;
+    readonly withLease: <A, E, R>(
+      id: GpuSlotId,
+      work: Effect.Effect<A, E, R>,
+      beforeLoad?: BeforeGpuLoad,
+    ) => Effect.Effect<A, unknown, R>;
+    readonly evictAllIdle: () => Effect.Effect<void>;
+    readonly evict: (id: GpuSlotId) => Effect.Effect<boolean>;
+    readonly status: () => Effect.Effect<GpuSchedulerSnapshot>;
+  }
+>()("@medsuite/server-runtime/GpuScheduler") {}
+
+interface SlotState {
+  registration: GpuSlotRegistration;
+  loaded: boolean;
+  activeLeases: number;
+  lastUsedAt: number;
+  idleFiber: Fiber.Fiber<void> | undefined;
+}
+
+function queryNvidiaSmiVram(): Effect.Effect<GpuVramSnapshot | null> {
+  return Effect.acquireUseRelease(
+    Effect.try(() =>
+      Bun.spawn(
+        ["nvidia-smi", "--query-gpu=memory.free,memory.total", "--format=csv,noheader,nounits"],
+        { stdout: "pipe", stderr: "ignore" },
+      ),
+    ),
+    (proc) =>
+      Effect.tryPromise(async () => {
+        const [output, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+        if (code !== 0) return null;
+        const firstLine = output.trim().split(/\r?\n/u)[0];
+        if (!firstLine) return null;
+        const [freeRaw, totalRaw] = firstLine.split(",").map((part) => Number(part.trim()));
+        if (
+          freeRaw === undefined ||
+          totalRaw === undefined ||
+          !Number.isFinite(freeRaw) ||
+          !Number.isFinite(totalRaw) ||
+          totalRaw <= 0
+        )
+          return null;
+        return { freeMib: freeRaw, totalMib: totalRaw } satisfies GpuVramSnapshot;
+      }),
+    (proc) =>
+      Effect.gen(function* () {
+        if (proc.exitCode !== null || proc.signalCode !== null) return;
+        yield* Effect.try(() => proc.kill("SIGKILL")).pipe(Effect.ignore);
+        const exited = yield* Effect.tryPromise(() => proc.exited).pipe(
+          Effect.ignore,
+          Effect.timeoutOption("1 second"),
+        );
+        if (exited._tag === "None") proc.unref();
+      }),
+  ).pipe(
+    Effect.timeout("2 seconds"),
+    Effect.catch(() => Effect.succeed(null)),
+  );
+}
+
+export function makeGpuScheduler(options: GpuSchedulerOptions = {}) {
+  return Effect.gen(function* () {
+    const scope = yield* Effect.scope;
+    const operations = yield* Scope.make("parallel");
+    const safetyMarginMib = options.safetyMarginMib ?? 768;
+    const defaultIdleUnloadMs = options.defaultIdleUnloadMs ?? 60_000;
+    const fallbackTotalVramMib = options.fallbackTotalVramMib ?? 11_200;
+    const configuredTimeoutMs = Number(process.env.PEP_LOCAL_GPU_HANDOFF_TIMEOUT_MS);
+    const handoffTimeoutMs =
+      options.handoffTimeoutMs ??
+      (Number.isInteger(configuredTimeoutMs) && configuredTimeoutMs > 0
+        ? Math.min(configuredTimeoutMs, 90_000)
+        : 30_000);
+    const readVram = options.readVram ?? queryNvidiaSmiVram;
+
+    const slots = new Map<GpuSlotId, SlotState>();
+    const gate = yield* Semaphore.make(1);
+    const exclusive = gate.withPermits(1);
+    let released = yield* Deferred.make<void>();
+    let closed = false;
+    let swaps = 0;
+    let evictions = 0;
+
+    const cancelIdleTimer = (state: SlotState) =>
+      Effect.gen(function* () {
+        const fiber = state.idleFiber;
+        state.idleFiber = undefined;
+        if (fiber) yield* Fiber.interrupt(fiber);
+      });
+
+    const unloadSlot = (state: SlotState) =>
+      Effect.gen(function* () {
+        yield* cancelIdleTimer(state);
+        if (!state.loaded) return;
+        yield* state.registration.unload();
+        state.loaded = false;
+        evictions += 1;
+      }).pipe(Effect.uninterruptible);
+
+    const scheduleIdleUnload = (state: SlotState) =>
+      Effect.gen(function* () {
+        yield* cancelIdleTimer(state);
+        const timeoutMs = state.registration.idleUnloadMs ?? defaultIdleUnloadMs;
+        if (timeoutMs === 0) {
+          yield* unloadSlot(state);
+          return;
+        }
+        const fiber = yield* Effect.sleep(`${timeoutMs} millis`).pipe(
+          Effect.andThen(
+            Effect.gen(function* () {
+              yield* exclusive(
+                Effect.gen(function* () {
+                  state.idleFiber = undefined;
+                  if (state.activeLeases === 0) yield* unloadSlot(state);
+                }),
+              );
+            }),
+          ),
+          Effect.forkIn(scope),
+        );
+        state.idleFiber = fiber;
+      });
+
+    const loadedVramMib = () => {
+      let total = 0;
+      for (const state of slots.values()) {
+        if (state.loaded) total += state.registration.vramMib;
+      }
+      return total;
+    };
+
+    const conflictingLoaded = (target: SlotState) => {
+      const conflicts: SlotState[] = [];
+      for (const other of slots.values()) {
+        if (other === target || !other.loaded) continue;
+        if (
+          target.registration.vramMib > 0 &&
+          other.registration.vramMib > 0 &&
+          (target.registration.exclusive || other.registration.exclusive)
+        ) {
+          conflicts.push(other);
+        }
+      }
+      return conflicts;
+    };
+
+    const waitForVram = (requiredMib: number, observed: GpuVramSnapshot | null) =>
+      Effect.gen(function* () {
+        while (true) {
+          const vram = yield* readVram();
+          if (vram) observed = vram;
+          const free = vram?.freeMib ?? (!observed ? fallbackTotalVramMib - loadedVramMib() : 0);
+          if (free >= requiredMib) return;
+          yield* Effect.sleep("100 millis");
+        }
+      });
+
+    const acquire = (
+      id: GpuSlotId,
+      beforeLoad?: BeforeGpuLoad,
+    ): Effect.Effect<void, unknown, Scope.Scope> =>
+      Effect.gen(function* () {
+        while (true) {
+          const pending = yield* exclusive(
+            Effect.uninterruptibleMask((restore) =>
+              Effect.gen(function* () {
+                if (closed) return yield* Effect.interrupt;
+                const target = slots.get(id);
+                if (!target) return undefined;
+                if (
+                  target.loaded &&
+                  target.activeLeases === 0 &&
+                  target.registration.isResident?.() === false
+                )
+                  yield* unloadSlot(target);
+                if (!target.loaded) {
+                  const conflicts = conflictingLoaded(target);
+                  if (conflicts.some((slot) => slot.activeLeases > 0)) return released;
+                  const toEvict = new Set(conflicts);
+                  const reservation = target.registration.vramMib;
+                  if (reservation > 0) {
+                    const vram = yield* restore(readVram());
+                    let free = vram?.freeMib ?? Math.max(0, fallbackTotalVramMib - loadedVramMib());
+                    for (const slot of conflicts) free += slot.registration.vramMib;
+                    const needed = reservation + safetyMarginMib;
+                    const candidates = [...slots.values()]
+                      .filter(
+                        (slot) =>
+                          slot.loaded &&
+                          slot.registration.vramMib > 0 &&
+                          slot.activeLeases === 0 &&
+                          !toEvict.has(slot),
+                      )
+                      .toSorted((a, b) => a.lastUsedAt - b.lastUsedAt);
+                    for (const slot of candidates) {
+                      if (free >= needed) break;
+                      toEvict.add(slot);
+                      free += slot.registration.vramMib;
+                    }
+                    if (
+                      free < needed &&
+                      [...slots.values()].some(
+                        (slot) => slot.registration.vramMib > 0 && slot.activeLeases > 0,
+                      )
+                    )
+                      return released;
+                    if (toEvict.size) {
+                      yield* Effect.forEach([...toEvict], unloadSlot, { concurrency: "unbounded" });
+                    }
+                    if (id === "nemotron" || beforeLoad) {
+                      yield* restore(
+                        Effect.suspend(() => beforeLoad?.(handoffTimeoutMs) ?? Effect.void).pipe(
+                          Effect.andThen(waitForVram(reservation, vram)),
+                          Effect.timeoutOrElse({
+                            duration: handoffTimeoutMs,
+                            orElse: () => Effect.fail(new GpuVramUnavailableError(reservation)),
+                          }),
+                        ),
+                      );
+                    } else if (toEvict.size) {
+                      yield* restore(Effect.sleep("150 millis"));
+                    }
+                  }
+                  yield* restore(Effect.suspend(target.registration.load)).pipe(
+                    Effect.onError(() => target.registration.unload()),
+                  );
+                  target.loaded = true;
+                  swaps++;
+                }
+                yield* cancelIdleTimer(target);
+                target.activeLeases++;
+                target.lastUsedAt = Date.now();
+                yield* Effect.addFinalizer(() => release(id));
+                return undefined;
+              }),
+            ),
+          );
+          if (!pending) return;
+          yield* Deferred.await(pending);
+        }
+      });
+
+    const release = (id: GpuSlotId) =>
+      exclusive(
+        Effect.gen(function* () {
+          const state = slots.get(id);
+          if (!state) return;
+          state.activeLeases = Math.max(0, state.activeLeases - 1);
+          state.lastUsedAt = Date.now();
+          if (state.activeLeases === 0 && state.loaded) {
+            yield* scheduleIdleUnload(state);
+          }
+          const previous = released;
+          released = yield* Deferred.make<void>();
+          yield* Deferred.succeed(previous, undefined);
+        }),
+      );
+
+    yield* Effect.addFinalizer((exit) =>
+      Effect.gen(function* () {
+        closed = true;
+        yield* Deferred.succeed(released, undefined);
+        yield* Scope.close(operations, exit);
+        yield* exclusive(
+          Effect.suspend(() =>
+            Effect.forEach([...slots.values()], unloadSlot, {
+              concurrency: "unbounded",
+              discard: true,
+            }),
+          ),
+        );
+      }),
+    );
+
+    return {
+      register: (registration: GpuSlotRegistration) =>
+        Effect.sync(() => {
+          const existing = slots.get(registration.id);
+          if (existing) {
+            existing.registration = registration;
+          } else {
+            slots.set(registration.id, {
+              registration,
+              loaded: false,
+              activeLeases: 0,
+              lastUsedAt: 0,
+              idleFiber: undefined,
+            });
+          }
+        }),
+      unregister: (id: GpuSlotId) =>
+        Effect.gen(function* () {
+          while (true) {
+            const wait = yield* exclusive(
+              Effect.gen(function* () {
+                const existing = slots.get(id);
+                if (!existing) return undefined;
+                if (existing.activeLeases) return released;
+                yield* unloadSlot(existing);
+                slots.delete(id);
+                return undefined;
+              }),
+            );
+            if (!wait) return;
+            yield* Deferred.await(wait);
+          }
+        }),
+      acquire,
+      withLease: <A, E, R>(
+        id: GpuSlotId,
+        work: Effect.Effect<A, E, R>,
+        beforeLoad?: BeforeGpuLoad,
+      ) =>
+        Effect.uninterruptibleMask((restore) =>
+          Effect.gen(function* () {
+            const fiber = yield* Effect.scoped(
+              acquire(id, beforeLoad).pipe(Effect.andThen(work)),
+            ).pipe(Effect.forkIn(operations));
+            return yield* restore(Fiber.join(fiber)).pipe(
+              Effect.onInterrupt(() => Fiber.interrupt(fiber)),
+            );
+          }),
+        ),
+      evictAllIdle: () =>
+        exclusive(
+          Effect.suspend(() =>
+            Effect.forEach(
+              [...slots.values()].filter((slot) => slot.loaded && slot.activeLeases === 0),
+              unloadSlot,
+              { discard: true },
+            ),
+          ),
+        ),
+      evict: (id: GpuSlotId) =>
+        exclusive(
+          Effect.gen(function* () {
+            const slot = slots.get(id);
+            if (!slot) return true;
+            if (slot.activeLeases) return false;
+            yield* unloadSlot(slot);
+            return true;
+          }),
+        ),
+      status: () =>
+        Effect.gen(function* () {
+          const vram = yield* readVram();
+          return {
+            vram,
+            swaps,
+            evictions,
+            slots: [...slots.values()].map((state) => ({
+              id: state.registration.id,
+              loaded: state.loaded,
+              activeLeases: state.activeLeases,
+              vramMib: state.registration.vramMib,
+              exclusive: Boolean(state.registration.exclusive),
+              lastUsedAt: state.lastUsedAt,
+            })),
+          } satisfies GpuSchedulerSnapshot;
+        }),
+    };
+  });
+}
+
+export function makeGpuSchedulerLayer(options: GpuSchedulerOptions = {}) {
+  return Layer.effect(GpuScheduler, makeGpuScheduler(options));
+}

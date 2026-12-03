@@ -1,0 +1,329 @@
+import {
+  LocalResourceId,
+  LocalResourceVerification,
+  type LocalResourceAction,
+  type LocalResourceCommand,
+  type LocalResourceJob,
+  type LocalResourcesStatus,
+} from "@medsuite/contracts/ai/local-resources";
+import { AppError } from "@medsuite/shared/errors";
+import { Schema } from "effect";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { realpath, rm } from "node:fs/promises";
+import { isAbsolute, join, relative } from "node:path";
+import { totalmem } from "node:os";
+import { catalog, type ResourceRelease } from "./catalog";
+import { inOrder } from "./artifacts";
+import {
+  dataDirectory,
+  downloadBytes,
+  installPaths,
+  occupiedBytes,
+  stageInstallation,
+  verifyInstallation,
+  type ResourceFiles,
+  type ResourceHost,
+} from "./installation";
+
+const stored = Schema.Struct({
+  version: Schema.String,
+  enabled: Schema.Boolean,
+  occupiedBytes: Schema.Number,
+  verification: Schema.NullOr(LocalResourceVerification),
+});
+const document = Schema.Struct({
+  directory: Schema.String,
+  entries: Schema.Struct({
+    assistant: Schema.optionalKey(stored),
+    transcription: Schema.optionalKey(stored),
+    ocr: Schema.optionalKey(stored),
+    scores: Schema.optionalKey(stored),
+  }),
+});
+type Entry = typeof stored.Type;
+
+export type ResourceProbe = (
+  id: LocalResourceId,
+  files: ResourceFiles,
+  signal: AbortSignal,
+) => Promise<string>;
+
+function releaseFor(id: LocalResourceId, version: string | undefined) {
+  const { stable, previous } = catalog[id];
+  return stable.version === version ? stable : previous?.version === version ? previous : undefined;
+}
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message.slice(0, 700) : "A operação foi interrompida.";
+}
+
+export class LocalResources {
+  readonly host: ResourceHost;
+  private readonly statePath: string;
+  private directory: string;
+  private entries: Partial<Record<LocalResourceId, Entry>> = {};
+  private readonly jobs = new Map<LocalResourceId, LocalResourceJob>();
+  private working: Promise<void> | undefined;
+  private accepting = false;
+  private readonly controller = new AbortController();
+  private vramMib: number | null = null;
+
+  constructor(host: ResourceHost) {
+    this.host = host;
+    this.statePath = join(host.configDirectory, "local-resources.json");
+    if (existsSync(this.statePath)) {
+      const saved = Schema.decodeUnknownSync(document)(
+        JSON.parse(readFileSync(this.statePath, "utf8")),
+      );
+      this.directory = saved.directory;
+      this.entries = saved.entries;
+    } else {
+      this.directory = host.defaultDirectory;
+    }
+    const smi = join(process.env.SYSTEMROOT ?? "C:\\Windows", "System32", "nvidia-smi.exe");
+    if (existsSync(smi)) {
+      const child = Bun.spawn([smi, "--query-gpu=memory.total", "--format=csv,noheader,nounits"], {
+        stdout: "pipe",
+        stderr: "ignore",
+        windowsHide: true,
+      });
+      void new Response(child.stdout)
+        .text()
+        .then((data) => {
+          const max = Math.max(0, ...data.split("\n").map((row) => Number(row.trim()) || 0));
+          if (max) this.vramMib = max;
+          return undefined;
+        })
+        .catch(() => {});
+    }
+  }
+
+  private save() {
+    mkdirSync(this.host.configDirectory, { recursive: true });
+    const tmp = this.statePath + ".tmp";
+    writeFileSync(tmp, JSON.stringify({ directory: this.directory, entries: this.entries }));
+    renameSync(tmp, this.statePath);
+  }
+
+  installation(id: LocalResourceId, allowDisabled = false): ResourceFiles | undefined {
+    const entry = this.entries[id];
+    const release = releaseFor(id, entry?.version);
+    if (!release || (!allowDisabled && !entry?.enabled)) return undefined;
+    const paths = installPaths(this.directory, id, release);
+    return existsSync(paths.runtime) && existsSync(paths.model) ? paths : undefined;
+  }
+
+  status(): LocalResourcesStatus {
+    return {
+      directory: this.directory,
+      supported: true,
+      resources: LocalResourceId.literals.map((id) => {
+        const entry = this.entries[id];
+        const { stable, previous } = catalog[id];
+        const installed = Boolean(this.installation(id, true));
+        const release = releaseFor(id, entry?.version) ?? stable;
+        const lowRam = totalmem() < release.ramGib * 1024 ** 3;
+        const lowVram = (this.vramMib ?? 0) < release.vramMib;
+        return {
+          id,
+          installed,
+          enabled: installed && Boolean(entry?.enabled),
+          version: entry?.version ?? null,
+          update: installed && entry?.version !== stable.version ? stable.version : null,
+          rollback:
+            installed && entry?.version === stable.version ? (previous?.version ?? null) : null,
+          occupiedBytes: installed ? (entry?.occupiedBytes ?? 0) : 0,
+          downloadBytes: downloadBytes(id, stable),
+          hardwareWarning: lowRam
+            ? "RAM recomendada: " + String(release.ramGib) + " GiB."
+            : lowVram
+              ? "GPU NVIDIA com " + String(release.vramMib) + " MiB de VRAM recomendada."
+              : null,
+          verification: installed ? (entry?.verification ?? null) : null,
+          job: this.jobs.get(id) ?? null,
+        };
+      }),
+    };
+  }
+
+  async command(
+    input: LocalResourceCommand,
+    probe: ResourceProbe,
+    deactivate: (id: LocalResourceId) => Promise<void>,
+  ) {
+    if (this.working || this.accepting)
+      throw new AppError("Aguarde a operação de recursos em andamento.", 409);
+    this.accepting = true;
+    try {
+      return await this.applyCommand(input, probe, deactivate);
+    } finally {
+      this.accepting = false;
+    }
+  }
+
+  private async applyCommand(
+    input: LocalResourceCommand,
+    probe: ResourceProbe,
+    deactivate: (id: LocalResourceId) => Promise<void>,
+  ) {
+    if (input.kind === "directory") {
+      if (Object.keys(this.entries).length)
+        throw new AppError("Remova os recursos instalados antes de trocar a pasta.", 409);
+      const directory = await dataDirectory(input.directory).catch((error: unknown) => {
+        throw new AppError(message(error), 400);
+      });
+      if (directory !== this.directory) {
+        this.directory = directory;
+        this.entries = {};
+        this.jobs.clear();
+        this.save();
+      }
+      return this.status();
+    }
+    const { id } = input;
+    if (input.kind === "enable") {
+      const entry = this.entries[id];
+      if (!entry || !this.installation(id, true) || (input.enabled && !entry.verification?.ready))
+        throw new AppError("Teste o recurso antes de ativá-lo.", 409);
+      this.entries[id] = { ...entry, enabled: input.enabled };
+      try {
+        if (!input.enabled) await deactivate(id);
+      } catch (error) {
+        this.entries[id] = entry;
+        throw error;
+      }
+      this.save();
+      return this.status();
+    }
+    const action = input.action;
+    const entry = this.entries[id];
+    const { stable, previous } = catalog[id];
+    const current = releaseFor(id, entry?.version);
+    const target =
+      action === "rollback"
+        ? previous
+        : action === "install" || action === "update"
+          ? stable
+          : current;
+    if (
+      !target ||
+      (action === "install" && current && this.installation(id, true)) ||
+      ((action === "reinstall" ||
+        action === "remove" ||
+        action === "rollback" ||
+        action === "update") &&
+        entry?.enabled) ||
+      ((action === "rollback" || action === "update") &&
+        (!current || current.version === target.version))
+    ) {
+      throw new AppError(
+        "A ação requer um recurso instalado, desativado ou com outra versão disponível.",
+        409,
+      );
+    }
+    this.setJob(id, action, "preparing", 0, 0);
+    this.working = this.execute(id, action, target, current, probe, deactivate)
+      .catch((error: unknown) => {
+        this.setJob(id, action, "failed", 0, 0, message(error));
+      })
+      .finally(() => {
+        this.working = undefined;
+      });
+    return this.status();
+  }
+
+  async stop() {
+    this.controller.abort();
+    await this.working;
+  }
+
+  private setJob(
+    id: LocalResourceId,
+    action: LocalResourceAction,
+    phase: LocalResourceJob["phase"],
+    completedBytes: number,
+    totalBytes: number,
+    diagnostic = "",
+  ) {
+    this.jobs.set(id, { action, phase, completedBytes, totalBytes, message: diagnostic });
+  }
+
+  private async remove(root: string, paths: ResourceFiles, preserved?: ResourceFiles) {
+    await inOrder([paths.runtime, paths.model], async (path) => {
+      if (path === preserved?.runtime || path === preserved?.model || !existsSync(path)) return;
+      const target = await realpath(path);
+      const descendant = relative(root, target);
+      if (
+        descendant.startsWith("..") ||
+        isAbsolute(descendant) ||
+        !/^(runtimes|models)[\\/]/u.test(descendant)
+      )
+        throw new Error("A pasta do recurso está fora do diretório gerenciado.");
+      await rm(target, { recursive: true, force: true });
+    });
+  }
+
+  private async execute(
+    id: LocalResourceId,
+    action: LocalResourceAction,
+    target: ResourceRelease,
+    current: ResourceRelease | undefined,
+    probe: ResourceProbe,
+    deactivate: (id: LocalResourceId) => Promise<void>,
+  ) {
+    const root = await dataDirectory(this.directory);
+    const signal = this.controller.signal;
+    const prior = this.entries[id];
+    const paths = installPaths(root, id, target);
+    if (action === "remove") {
+      this.setJob(id, action, "removing", 0, 0);
+      await deactivate(id);
+      await this.remove(root, paths);
+      delete this.entries[id];
+      this.save();
+      if (
+        (id === "ocr" || id === "transcription") &&
+        !this.entries.ocr &&
+        !this.entries.transcription
+      ) {
+        const cache = join(root, ".uv-cache");
+        if (existsSync(cache) && (await realpath(cache)) === cache)
+          await rm(cache, { recursive: true, force: true });
+      }
+      this.jobs.delete(id);
+      return;
+    }
+    if (action === "reinstall") {
+      await deactivate(id);
+      await this.remove(root, paths);
+    }
+    if (action !== "test") {
+      await stageInstallation(this.host, id, target, root, signal, (phase, bytes, total) =>
+        this.setJob(id, action, phase, bytes, total),
+      );
+    }
+    this.setJob(id, action, "testing", 0, 0);
+    let ready = false;
+    let diagnostic: string;
+    try {
+      await verifyInstallation(root, id, target, signal);
+      diagnostic = await probe(id, paths, signal);
+      ready = true;
+    } catch (error) {
+      diagnostic = message(error);
+      if (action === "update" || action === "rollback") throw error;
+    }
+    signal.throwIfAborted();
+    this.entries[id] = {
+      version: target.version,
+      enabled: ready && Boolean(prior?.enabled),
+      occupiedBytes: (await occupiedBytes(paths.runtime)) + (await occupiedBytes(paths.model)),
+      verification: { at: new Date().toISOString(), ready, message: diagnostic },
+    };
+    this.directory = root;
+    this.save();
+    if (current && current.version !== target.version)
+      await this.remove(root, installPaths(root, id, current), paths);
+    this.jobs.delete(id);
+  }
+}
