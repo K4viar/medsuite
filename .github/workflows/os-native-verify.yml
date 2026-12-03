@@ -154,9 +154,16 @@ jobs:
         run: bun x playwright install-deps chromium
       - name: Verify Electron Desktop on Linux
         if: runner.os == 'Linux'
-        env:
-          CHROME_DEVEL_SANDBOX: /opt/google/chrome/chrome-sandbox
-        run: xvfb-run --auto-servernum bun run test:e2e:desktop
+        shell: bash
+        run: |
+          bun -e 'import { createRequire } from "node:module"; import { resolve } from "node:path"; createRequire(resolve("apps/desktop/package.json"))("electron");'
+          electron_bin=$(bun -e 'import { createRequire } from "node:module"; import { resolve } from "node:path"; console.log(createRequire(resolve("apps/desktop/package.json"))("electron"));')
+          sandbox_bin="$(dirname "$electron_bin")/chrome-sandbox"
+          test -f "$sandbox_bin"
+          sudo chown root:root "$sandbox_bin"
+          sudo chmod 4755 "$sandbox_bin"
+          trap 'sudo chown "$(id -u):$(id -g)" "$sandbox_bin" && sudo chmod 0755 "$sandbox_bin"' EXIT
+          CHROME_DEVEL_SANDBOX="$sandbox_bin" xvfb-run --auto-servernum bun run test:e2e:desktop
       - name: Verify Electron Desktop on Windows and macOS
         if: runner.os != 'Linux'
         run: bun run test:e2e:desktop

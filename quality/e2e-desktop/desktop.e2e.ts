@@ -2,7 +2,7 @@ import { _electron as electron, expect, test } from "@playwright/test";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { Database } from "bun:sqlite";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -263,7 +263,7 @@ function expectCleanVault(vault: string) {
 }
 
 test("Electron serves its clinical workspace and stops its whole host when the main window closes", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "medsuite-desktop-e2e-"));
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), "medsuite-desktop-e2e-")));
   const vault = join(directory, "clinical.pepvault");
   const userData = join(directory, "profile");
   const localFile = join(directory, "local.html");
