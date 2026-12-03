@@ -213,8 +213,9 @@ function VaultOnboardingForm({
   const passwordsMatch = masterPassword === confirmation;
 
   const createMutation = useMutation({
-    mutationKey: nativeKeys.session,
+    mutationKey: nativeKeys.unlock,
     gcTime: 0,
+    onMutate: () => client.cancelQueries({ queryKey: nativeKeys.status }),
     mutationFn: () =>
       nativeVault.create({
         masterPassword,

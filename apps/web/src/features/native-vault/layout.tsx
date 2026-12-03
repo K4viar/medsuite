@@ -51,7 +51,11 @@ export function NativeVaultLayout() {
     refetchInterval: 1500,
   });
   const open =
-    online && !status.isError && pendingRecoveryKey === null && status.data?.state === "unlocked";
+    online &&
+    !opening &&
+    !status.isError &&
+    pendingRecoveryKey === null &&
+    status.data?.state === "unlocked";
   const setup = useQuery({
     queryKey: nativeKeys.setup,
     queryFn: ({ signal }) => nativeVault.setupStatus(signal),
