@@ -1,0 +1,86 @@
+name: Relato de bug
+description: Reporte falhas, regressões, travamentos ou problemas de confiabilidade usando apenas dados sintéticos.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use este formulário para reportar falhas reproduzíveis no MedSuite.
+        **Não publique vulnerabilidades de segurança aqui** — use o [relato privado de segurança](https://github.com/K4viar/medsuite/security/advisories/new).
+        **Nunca inclua dados reais de pacientes, CPFs reais, logs com prontuários, chaves ou senhas.**
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: Pesquisei as issues abertas e não encontrei duplicata.
+          required: true
+        - label: Confirmo que este relato não descreve uma vulnerabilidade de segurança.
+          required: true
+        - label: Confirmo que todos os dados, capturas de tela e logs anexados são sintéticos e sem credenciais.
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afetada
+      options:
+        - apps/desktop (Electron)
+        - apps/web
+        - apps/android
+        - apps/server / cofre SQLite
+        - MedCalc / Lean
+        - IA local / OCR / transcrição
+        - Build, CI ou empacotamento
+        - Documentação
+        - Não tenho certeza
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Informe um passo a passo mínimo e determinístico usando dados sintéticos.
+      placeholder: |
+        1. Inicie o aplicativo com um cofre temporário...
+        2. Abra o atendimento...
+        3. Execute a ação...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento esperado
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Comportamento observado
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versão ou commit
+      placeholder: main @ 45342c8
+
+  - type: input
+    id: environment
+    attributes:
+      label: Ambiente
+      description: Sistema operacional, versão do navegador/Electron/Android e versão do Bun (se aplicável).
+      placeholder: Linux x64, MedSuite Desktop 0.1.0, Bun 1.4.5
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs ou stack trace (sem dados reais nem segredos)
+      render: shell

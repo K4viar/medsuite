@@ -60,8 +60,10 @@ jobs:
         run: |
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
             stage=$(mktemp -d)
-            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz" |
-              tar -xz -C "$stage"
+            archive="$stage/elan.tar.gz"
+            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz" -o "$archive"
+            echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $archive" | sha256sum -c -
+            tar -xz -f "$archive" -C "$stage"
             "$stage/elan-init" -y --no-modify-path --default-toolchain none
           fi
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
