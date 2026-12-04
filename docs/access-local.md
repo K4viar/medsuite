@@ -85,7 +85,8 @@ continua aberto.
 
 O Electron fornece o `uv.exe`. O primeiro uso baixa o CPython portátil e instala as dependências
 fixadas no `uv.lock`. O OCR usa as bibliotecas nativas distribuídas com `tesserocr` e `pypdfium2`.
-O Liquid d1-2B e o OCR usam CPU. O Nemotron usa PyTorch CUDA em modo eager, com
+O Liquid d1-2B e o OCR usam CPU. O Nemotron usa PyTorch CUDA BF16 em modo eager quando
+disponível ou CPU FP32, com
 identificação de falantes ao vivo e refinamento dos segmentos. Ao clicar em **Iniciar gravação**,
 aguarde **Motor pronto · Gravando** para começar a falar. A preparação pode levar até quatro minutos
 e pode ser cancelada. Ao encerrar a última gravação ativa, o Pluma Health persiste os refinamentos,
@@ -144,19 +145,20 @@ e indique o executável com `PEP_LOCAL_LLAMA_SERVER_BIN`. Reinicie o Pluma Healt
 **Liquid d1-2B** na função correspondente em **Preparar IA**.
 
 Para instalar também o OpenMed PII, execute o instalador sem `--ocr-only` ou `--d1-only`.
-O OpenMed PII exige uma GPU NVIDIA compatível com CUDA 13.2. O instalador verifica se o
-PyTorch consegue acessar a GPU.
+O OpenMed PII usa CUDA quando disponível ou CPU FP32, mantendo o mesmo modelo e a
+desidentificação local. A execução em CPU pode ser mais lenta. Para atualizar uma instalação
+existente do sidecar, execute o instalador novamente.
 
-Para transcrição com separação de vozes em um computador com GPU NVIDIA que suporta CUDA
-BF16, execute `uv run --no-project --python 3.13.16 apps/nemotron/install.py`. Em Provedores de IA, selecione
+Para transcrição com separação de vozes (CUDA BF16 quando disponível ou CPU FP32), execute
+`uv run --no-project --python 3.13.16 apps/nemotron/install.py`. Em Provedores de IA, selecione
 **NVIDIA Nemotron** em **Transcrição de áudio**. O servidor abre o processo auxiliar ao iniciar a
-primeira captura e o encerra junto com o Pluma Health Desktop. O instalador verifica a GPU e extrai
+primeira captura e o encerra junto com o Pluma Health Desktop. O instalador verifica o ambiente PyTorch e extrai
 os pesos antes do uso. Execute o instalador novamente se você só tem os arquivos `.nemo`.
 A instalação pode usar
 `PEP_LOCAL_NEMOTRON_DIR` para trocar o diretório padrão. Ao iniciar o aplicativo, use a mesma
 variável ou `--nemotron-directory` para indicar esse diretório.
 
-Ao iniciar uma nova captura com o Nemotron descarregado, o servidor aguarda as tarefas de
+Em hosts com GPU, ao iniciar uma nova captura com o Nemotron descarregado, o servidor aguarda as tarefas de
 inferência que usam a GPU, solicita o descarregamento do Strata configurado e verifica a
 disponibilidade da reserva de VRAM antes de iniciar o processo auxiliar. A variável
 `PEP_LOCAL_GPU_HANDOFF_TIMEOUT_MS` ajusta o prazo para a troca, de 30 segundos por padrão
@@ -168,7 +170,7 @@ O refinamento reutiliza o áudio já processado pelo encoder. Para manter apenas
 greedy, inicie o servidor com `PEP_LOCAL_REFINEMENT_ENABLED=0`. A variável
 `PEP_LOCAL_FUNNEL1_CONFIG` aceita um objeto JSON com os limiares que deseja ajustar, por exemplo
 `{"dTie":0.06}`. Uma configuração inválida registra um erro local e mantém a captura greedy.
-O tempo limite de cada decodificação B1 começa quando ela recebe a GPU. Ao parar a captura, um
+O tempo limite de cada decodificação B1 começa quando recebe a reserva de execução. Ao parar a captura, um
 limite independente encerra a espera por todos os refinamentos pendentes e conserva os finais
 greedy correspondentes.
 

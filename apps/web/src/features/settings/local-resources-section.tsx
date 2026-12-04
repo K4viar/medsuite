@@ -283,7 +283,8 @@ function ResourceDetail({
       )}
       {item.id === "transcription" && !item.installed && (
         <p className="text-xs text-clinical-muted">
-          A instalação também baixa PyTorch CUDA e as dependências do Nemotron.
+          A instalação baixa PyTorch e as dependências do Nemotron. Sem CUDA BF16, a transcrição usa
+          CPU e pode ficar mais lenta.
         </p>
       )}
       <div className="flex flex-wrap gap-2">

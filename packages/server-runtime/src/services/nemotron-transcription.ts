@@ -13,7 +13,7 @@ import { Cause, Context, Effect, Queue, Schema, Semaphore, Stream } from "effect
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { stopChild } from "./local-ai-backends";
+import { probeTorchVram, stopChild } from "./local-ai-backends";
 import type { GpuScheduler } from "./gpu-scheduler";
 
 export const nemotronVramMib = 3500;
@@ -86,6 +86,7 @@ const SidecarEvent = Schema.Union([
 ]);
 const Ready = Schema.Struct({
   type: Schema.Literal("nemotron.ready"),
+  device: Schema.optionalKey(Schema.Literals(["cpu", "cuda"])),
   port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 })),
 });
 const decodeEvent = Schema.decodeUnknownSync(SidecarEvent);
@@ -193,6 +194,7 @@ function launch(installation: NemotronInstallation, sidecarPath: string) {
             JSON.stringify({
               type: "nemotron.ready",
               startupMs: Math.round(performance.now() - startedAt),
+              device: event.success.device,
             }) + "\n",
           );
           ready.resolve(event.success);
@@ -395,6 +397,12 @@ export const makeNemotronBackend = (
       yield* scheduler.register({
         id: "nemotron",
         vramMib: nemotronVramMib,
+        resolveVramMib: () => {
+          const installation = resolveInstallation();
+          return hasNemotronInstallation(installation)
+            ? probeTorchVram(installation.python, nemotronVramMib, true)
+            : Effect.succeed(0);
+        },
         exclusive: false,
         idleUnloadMs: 0,
         isResident: () => engine?.child.exitCode === null && engine.child.signalCode === null,

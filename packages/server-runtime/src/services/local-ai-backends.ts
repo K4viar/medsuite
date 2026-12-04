@@ -20,8 +20,30 @@ import type { ManagedResources } from "./local-resources";
 
 type SchedulerShape = Context.Service.Shape<typeof GpuScheduler>;
 
+export function probeTorchVram(python: string, vramMib: number, requireBf16 = false) {
+  return Effect.tryPromise(async (signal) => {
+    const condition = requireBf16
+      ? "torch.cuda.is_available() and torch.cuda.is_bf16_supported()"
+      : "torch.cuda.is_available()";
+    const child = Bun.spawn([python, "-I", "-c", `import torch; print(int(${condition}))`], {
+      stdout: "pipe",
+      stderr: "ignore",
+      windowsHide: true,
+      signal,
+      timeout: 30_000,
+      killSignal: "SIGKILL",
+    });
+    const [output, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+    const result = output.trim();
+    if (code !== 0 || (result !== "0" && result !== "1"))
+      throw new Error("Não foi possível verificar o dispositivo PyTorch local.");
+    return result === "1" ? vramMib : 0;
+  });
+}
+
 const OpenMedReady = Schema.Struct({
   type: Schema.Literal("openmed_pii.ready"),
+  device: Schema.optionalKey(Schema.Literals(["cpu", "cuda"])),
   port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 })),
 });
 const OpenMedResponse = Schema.Struct({
@@ -153,6 +175,7 @@ export function makeOpenMedPiiBackend(
           readonly child: Bun.Subprocess<"pipe", "pipe", "ignore">;
           readonly port: number;
           readonly token: string;
+          readonly device: "cpu" | "cuda" | undefined;
         }
       | undefined;
 
@@ -206,12 +229,13 @@ export function makeOpenMedPiiBackend(
           Effect.timeout("60 seconds"),
           Effect.onError(() => stopChild(child)),
         );
-        active = { child, port: info.port, token };
+        active = { child, port: info.port, token, device: info.device };
       });
 
     yield* scheduler.register({
       id: "openmed_pii",
       vramMib: 1350,
+      resolveVramMib: () => probeTorchVram(python, 1350),
       exclusive: false,
       idleUnloadMs: options.idleUnloadMs ?? 60_000,
       load,
@@ -235,7 +259,10 @@ export function makeOpenMedPiiBackend(
                 },
                 body: JSON.stringify({ texts, contextPii }),
                 redirect: "error",
-                signal: AbortSignal.any([abortSignal, AbortSignal.timeout(25_000)]),
+                signal: AbortSignal.any([
+                  abortSignal,
+                  AbortSignal.timeout(current.device === "cpu" ? 120_000 : 25_000),
+                ]),
               });
               if (!response.ok) {
                 await response.body?.cancel();

@@ -239,7 +239,9 @@ export async function inspectAiServicesStatus(
           label: "Transcrição (STT)",
           state: files.nemotronAsr ? "connected" : "disconnected",
           providerLabel: "NVIDIA Nemotron ASR",
-          detail: files.nemotronAsr ? "GPU local pronta" : "Arquivos não instalados",
+          detail: files.nemotronAsr
+            ? "Arquivos locais encontrados · CPU ou GPU"
+            : "Arquivos não instalados",
         }
       : resolveLocalProviderItem("stt", "Transcrição (STT)", config.stt, probes, false);
 
@@ -367,7 +369,9 @@ export async function inspectAiServicesStatus(
           label: "Desidentificação (PII)",
           state: files.openmed_pii ? "connected" : "disconnected",
           providerLabel: "OpenMed PII 568M",
-          detail: files.openmed_pii ? "GPU local pronta" : "Arquivos não instalados",
+          detail: files.openmed_pii
+            ? "Arquivos locais encontrados · CPU ou GPU"
+            : "Arquivos não instalados",
         }
       : config.deidentifier.kind === "local"
         ? resolveLocalProviderItem(

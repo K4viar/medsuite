@@ -25,11 +25,15 @@ SPEAKERS = 4
 ATTENTION_CONTEXT = [56, 13]
 
 
+def inference_device(torch):
+    return "cuda" if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else "cpu"
+
+
 def load_models(asr_path, diar_path):
     import torch
 
-    if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
-        raise RuntimeError("CUDA BF16 indisponível.")
+    device = inference_device(torch)
+    use_amp = device == "cuda"
 
     from nemo.collections.asr.models import ASRModel, SortformerEncLabelModel
     from nemo.collections.asr.parts.utils.multispk_transcribe_utils import (
@@ -67,7 +71,7 @@ def load_models(asr_path, diar_path):
         "masked_asr": True,
         "max_num_of_spks": SPEAKERS,
         "parallel_speaker_strategy": True,
-        "precision": "bf16",
+        "precision": "bf16" if use_amp else "32",
         "sent_break_sec": 1.0,
         "single_speaker_mode": False,
         "spkcache_len": None,
@@ -75,7 +79,7 @@ def load_models(asr_path, diar_path):
         "streaming_mode": True,
         "target_lang": "pt-BR",
         "update_prev_words_sentence": 5,
-        "use_amp": True,
+        "use_amp": use_amp,
     })
     geometry = asr.encoder.streaming_cfg
     configure_diar_streaming(
@@ -84,7 +88,7 @@ def load_models(asr_path, diar_path):
         output_subsampling_factor=asr.encoder.subsampling_factor,
         diar_chunk_len=geometry.valid_out_len + geometry.cache_drop_size,
     )
-    return asr.to(device="cuda"), diar.to(device="cuda", dtype=torch.bfloat16), config
+    return asr.to(device=device), diar.to(device=device, dtype=torch.bfloat16 if use_amp else torch.float32), config
 
 
 class SegmentEvents:
@@ -146,6 +150,7 @@ class LiveSession:
         from nemo.collections.asr.parts.utils.multispk_transcribe_utils import SpeakerTaggedASR
         from nemo.collections.asr.parts.utils.streaming_utils import CacheAwareStreamingAudioBuffer
 
+        self.use_amp = config.use_amp
         self.streamer = SpeakerTaggedASR(config, asr, diar)
         self.buffer = CacheAwareStreamingAudioBuffer(asr, online_normalization=False, pad_and_drop_preencoded=True)
         geometry = asr.encoder.streaming_cfg
@@ -217,7 +222,8 @@ class LiveSession:
                     frame_samples = SAMPLE_RATE * FRAME_MS // 1000
                     valid = max(0, (work.samples + frame_samples - 1) // frame_samples - origin)
                     capture = capture_encoder(self.streamer, bank, origin, valid) if bank is not None else nullcontext()
-                    with capture, torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                    amp = torch.amp.autocast("cuda", dtype=torch.bfloat16) if self.use_amp else nullcontext()
+                    with capture, amp:
                         self.streamer.perform_parallel_streaming_stt_spk(
                             step_num=self.step,
                             chunk_audio=features,
@@ -380,7 +386,7 @@ async def run_server(token, models):
         max_queue=16,
         close_timeout=2,
     ) as server:
-        write_status("nemotron.ready", port=server.sockets[0].getsockname()[1])
+        write_status("nemotron.ready", port=server.sockets[0].getsockname()[1], device=models[0].device.type)
         await server.serve_forever()
 
 

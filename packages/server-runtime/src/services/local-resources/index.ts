@@ -7,6 +7,7 @@ import { AppError } from "@medsuite/shared/errors";
 import { GpuScheduler } from "../gpu-scheduler";
 import { NativeOcr } from "../ocr-backend";
 import { nemotronVramMib, testNemotronInstallation } from "../nemotron-transcription";
+import { probeTorchVram } from "../local-ai-backends";
 import { LocalResources } from "./manager";
 import { PortableProcesses } from "./processes";
 import type { ResourceFiles, ResourceHost } from "./installation";
@@ -81,6 +82,9 @@ export class ManagedResources {
         id: "resource_test",
         exclusive: true,
         vramMib: id === "transcription" ? nemotronVramMib : 9600,
+        ...(id === "transcription" && {
+          resolveVramMib: () => probeTorchVram(files.python, nemotronVramMib, true),
+        }),
         idleUnloadMs: 0,
         load: () => Effect.void,
         unload: () => Effect.void,

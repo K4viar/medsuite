@@ -137,7 +137,11 @@ export class LocalResources {
           hardwareWarning: lowRam
             ? "RAM recomendada: " + String(release.ramGib) + " GiB."
             : lowVram
-              ? "GPU NVIDIA com " + String(release.vramMib) + " MiB de VRAM recomendada."
+              ? id === "transcription"
+                ? "GPU NVIDIA com " +
+                  String(release.vramMib) +
+                  " MiB de VRAM recomendada; sem CUDA BF16, use CPU (mais lento)."
+                : "GPU NVIDIA com " + String(release.vramMib) + " MiB de VRAM recomendada."
               : null,
           verification: installed ? (entry?.verification ?? null) : null,
           job: this.jobs.get(id) ?? null,

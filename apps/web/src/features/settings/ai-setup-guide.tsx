@@ -135,7 +135,10 @@ function LocalResources({ status }: { status: AiSetupStatus | undefined }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3">Nemotron e OpenMed PII exigem GPU NVIDIA com CUDA.</p>
+      <p className="mt-3">
+        Nemotron e OpenMed PII usam GPU NVIDIA compatível quando disponível ou CPU, com desempenho
+        reduzido.
+      </p>
       <a
         className="mt-3 inline-block underline"
         href="/docs/access-local.md"
