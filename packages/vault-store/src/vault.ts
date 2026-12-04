@@ -2,17 +2,18 @@ import { AudioReviewTelemetry } from "@medsuite/contracts/realtime/audio-stream"
 import { UuidString } from "@medsuite/contracts/schema";
 import { NativeJobEventTypeSchema } from "@medsuite/contracts/vault-jobs";
 import type { NativeActor } from "@medsuite/contracts/native-patient";
-import { Database, constants } from "bun:sqlite";
+import { Database, SQLiteError, constants } from "bun:sqlite";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
+  chmodSync,
   closeSync,
   fsyncSync,
   linkSync,
+  mkdtempSync,
   openSync,
   readSync,
   rmSync,
   statSync,
-  unlinkSync,
 } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
@@ -423,9 +424,9 @@ class UnlockedVault {
     let master: Buffer | undefined = Buffer.from(masterKey);
     let candidate: UnlockedVault | undefined;
     try {
-      sqlite = new Database(path, { readonly: true, create: false, strict: true });
-      configure(sqlite, true);
-      const descriptor = readDescriptor(sqlite);
+      const reader = openVaultReader(path);
+      sqlite = reader.sqlite;
+      const { descriptor } = reader;
       candidate = new UnlockedVault(sqlite, master, descriptor, path, true);
       if (!readonly && !repair) {
         const opened = UnlockedVault.openCleanFile(candidate, checkpoint);
@@ -476,9 +477,9 @@ class UnlockedVault {
     let master: Buffer | undefined;
     let candidate: UnlockedVault | undefined;
     try {
-      sqlite = new Database(path, { readonly: true, create: false, strict: true });
-      configure(sqlite, true);
-      const descriptor = readDescriptor(sqlite);
+      const reader = openVaultReader(path);
+      sqlite = reader.sqlite;
+      const { descriptor } = reader;
       master = await unlockRecovery(descriptor.recovery, passphrase);
       const recoveryId = Schema.decodeUnknownSync(Schema.Struct({ vaultId: UuidString }))(
         descriptor.recovery,
@@ -1653,17 +1654,16 @@ class UnlockedVault {
     options: { snapshot?: boolean; expectedSnapshotHash?: string } = {},
   ): { path: string; sha256: string; checkpoint: SignedCheckpoint; snapshotHash?: string } {
     this.ensureOpen();
-    if (this.sqlite.inTransaction || !statSync(directory).isDirectory())
+    const destination = resolve(directory);
+    if (this.sqlite.inTransaction || !statSync(destination).isDirectory())
       throw new VaultError("input");
     this.verify();
     const id = newId();
-    const partial = join(resolve(directory), id + ".partial");
-    let claimed = false;
+    const staging = mkdtempSync(join(destination, ".vault-copy-"));
+    const partial = join(staging, "vault.partial");
     try {
-      const file = openSync(partial, "wx", 0o600);
-      claimed = true;
-      closeSync(file);
       this.sqlite.query("VACUUM INTO ?").run(partial);
+      chmodSync(partial, 0o600);
       let snapshotHash: string | undefined;
       const check = (
         readonly: boolean,
@@ -1735,7 +1735,7 @@ class UnlockedVault {
       }
       const sha256 = fileHash(partial);
       const path = join(
-        resolve(directory),
+        destination,
         this.vaultId +
           "-g" +
           verification.facts +
@@ -1746,7 +1746,6 @@ class UnlockedVault {
           ".pepvault",
       );
       linkSync(partial, path);
-      unlinkSync(partial);
       return {
         path,
         sha256,
@@ -1754,9 +1753,7 @@ class UnlockedVault {
         ...(snapshotHash && { snapshotHash }),
       };
     } finally {
-      if (claimed)
-        for (const suffix of ["", "-wal", "-shm", "-journal"])
-          rmSync(partial + suffix, { force: true });
+      rmSync(staging, { recursive: true, force: true });
     }
   }
 
@@ -1967,8 +1964,9 @@ class UnlockedVault {
     const { deviceId: signerDeviceId, vaultId } = this.descriptor;
     const publicKey = this.publicKey;
     return (path: string): void => {
-      using sqlite = new Database(path, { readonly: true, create: false, strict: true });
-      const descriptor = readDescriptor(sqlite);
+      const reader = openVaultReader(path);
+      using sqlite = reader.sqlite;
+      const { descriptor } = reader;
       if (
         descriptor.vaultId !== vaultId ||
         descriptor.deviceId !== signerDeviceId ||
@@ -3002,6 +3000,37 @@ export async function repairProjections(
     vault.verify();
   } finally {
     vault.close();
+  }
+}
+
+function openVaultReader(path: string) {
+  const openReader = () => {
+    const sqlite = new Database(path, { readonly: true, create: false, strict: true });
+    try {
+      configure(sqlite, true);
+      return { sqlite, descriptor: readDescriptor(sqlite) };
+    } catch (error) {
+      sqlite.close(true);
+      throw error;
+    }
+  };
+
+  try {
+    return openReader();
+  } catch (error) {
+    if (
+      process.platform !== "darwin" ||
+      !(error instanceof SQLiteError) ||
+      error.code !== "SQLITE_CANTOPEN" ||
+      !VerifiedImage.canReadCleanFile(path)
+    )
+      throw error;
+
+    // Apple's SQLite needs a writable handle to initialize the sidecars of a clean WAL database.
+    using initializer = new Database(path, { create: false, strict: true });
+    initializer.exec("PRAGMA query_only=ON");
+    initializer.query("PRAGMA user_version").get();
+    return openReader();
   }
 }
 
