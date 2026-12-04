@@ -40,6 +40,12 @@ def load_models(asr_path, diar_path):
         configure_diar_streaming,
         validate_feature_frame_strides,
     )
+    from nemo.collections.asr.modules import transformer_encoder_utils
+    from torch.nn.attention.flex_attention import flex_attention
+    # The pinned NeMo revision compiles CUDA attention through Inductor by default.
+    # Use its eager FlexAttention path on every device; PyTorch's internal Dynamo
+    # eager tracing must remain enabled, but no system C/CUDA compiler is needed.
+    transformer_encoder_utils._get_flex_attention = lambda _tensor: flex_attention
     from nemo.core.connectors.save_restore_connector import SaveRestoreConnector
     from omegaconf import OmegaConf
 
@@ -386,7 +392,7 @@ async def run_server(token, models):
         max_queue=16,
         close_timeout=2,
     ) as server:
-        write_status("nemotron.ready", port=server.sockets[0].getsockname()[1], device=models[0].device.type)
+        write_status("nemotron.ready", port=server.sockets[0].getsockname()[1], device=models[0].device.type, dtype="bfloat16" if models[0].device.type == "cuda" else "float32")
         await server.serve_forever()
 
 
@@ -410,7 +416,7 @@ def main():
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     os.environ["WANDB_MODE"] = "disabled"
     stop_on_eof = Thread(target=stop_at_stdin_end, daemon=True)
-    os.environ["TORCH_COMPILE_DISABLE"] = "1"
+    os.environ.pop("TORCH_COMPILE_DISABLE", None)
     if os.name != "nt":
         stop_on_eof.start()
     logging.disable(logging.CRITICAL)

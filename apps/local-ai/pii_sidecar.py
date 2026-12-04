@@ -347,7 +347,17 @@ def run_server(engine, token):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, type=Path)
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        engine = OpenMedPiiEngine(args.model)
+        entities = engine.predict_text("A paciente fictícia Maria Silva usa o e-mail exemplo@example.com.", {})
+        if not any(item["category"] == "name" and "Maria" in item["text"] for item in entities):
+            raise RuntimeError("OpenMed PII não identificou o nome fictício.")
+        if not any(item["category"] == "email" and item["text"] == "exemplo@example.com" for item in entities):
+            raise RuntimeError("OpenMed PII não identificou o e-mail fictício.")
+        print(f"{engine.device.upper()} {engine.dtype_name}", flush=True)
+        return
     token = os.environ.get("MEDSUITE_LOCAL_AI_TOKEN")
     if not token:
         raise RuntimeError("Token do sidecar OpenMed PII ausente.")

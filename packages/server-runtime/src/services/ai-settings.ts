@@ -10,6 +10,8 @@ import {
 import type { NativeActor } from "@medsuite/contracts/native-patient";
 import { ZdrPolicyViolationError } from "@medsuite/contracts/primitives/errors";
 import { Context, Effect, Layer } from "effect";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { NativeClinicalService } from "./native-clinical";
 import type { ClinicalContext } from "../native-clinical/context";
 import { stableId } from "./encounter-identity";
@@ -17,6 +19,8 @@ import { readLocalAuthState } from "../auth/local-auth";
 import { GpuScheduler } from "./gpu-scheduler";
 import { inspectAiServicesStatus, inspectAiSetup } from "./ai-setup";
 import {
+  defaultLocalAiDirectory,
+  findPythonBinary,
   makeD1DecisionBackend,
   makeHeavyLlmWrapper,
   makeOpenMedPiiBackend,
@@ -235,6 +239,23 @@ export function makeAiSettingsLayer(
         )
           throw new ZdrPolicyViolationError({
             message: "Cloud ZDR exige um modelo local de desidentificação configurado.",
+          });
+        const managed = localAiOptions?.managedResources;
+        const dir = localAiOptions?.localAiDirectory ?? defaultLocalAiDirectory();
+        const externalOpenMed = Boolean(
+          options.openMedPiiDetector ||
+          (findPythonBinary(dir) &&
+            existsSync(join(dir, "pii_sidecar.py")) &&
+            existsSync(join(dir, "models", "openmed-pii-pt", "model.safetensors"))),
+        );
+        if (
+          input.deidentifier?.kind === "openmed_pii" &&
+          managed &&
+          !managed.resolveOpenMed() &&
+          !externalOpenMed
+        )
+          throw new ZdrPolicyViolationError({
+            message: "Instale, teste e ative OpenMed PII em Recursos locais antes de salvar.",
           });
         return makeModelRegistry(input, resolvedOptions);
       };

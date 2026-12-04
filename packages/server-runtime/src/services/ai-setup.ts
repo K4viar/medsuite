@@ -116,9 +116,10 @@ function inspectLocalInstallations(options: LocalAiRuntimeOptions) {
       findLlamaServerBinary(dir, options.llamaServerBinary)),
   );
   const openmed_pii = Boolean(
-    findPythonBinary(dir) &&
-    existsSync(join(dir, "pii_sidecar.py")) &&
-    existsSync(join(dir, "models", "openmed-pii-pt", "model.safetensors")),
+    managed?.resolveOpenMed() ||
+    (findPythonBinary(dir) &&
+      existsSync(join(dir, "pii_sidecar.py")) &&
+      existsSync(join(dir, "models", "openmed-pii-pt", "model.safetensors"))),
   );
   const ocr = Boolean(
     managed?.resolveOcr() ||
@@ -452,6 +453,7 @@ export async function inspectAiSetup(
   const dir = options.localAiDirectory ?? defaultLocalAiDirectory();
   const python =
     process.platform === "win32" ? join("Scripts", "python.exe") : join("bin", "python");
+  const managedFiles = inspectLocalInstallations(options);
   const nemotron = options.nemotronDirectory;
   const found = await Promise.all(developmentEndpoints.map((url) => inspectModels(url, signal)));
   return {
@@ -462,22 +464,27 @@ export async function inspectAiSetup(
       found.find((item) => item.kind === "no_model") ?? { kind: "offline" },
     files: {
       nemotron: Boolean(
-        nemotron && hasNemotronModels(nemotron) && existsSync(join(nemotron, "venv", python)),
+        (managedFiles.nemotronAsr && managedFiles.nemotronDiar) ||
+        (nemotron && hasNemotronModels(nemotron) && existsSync(join(nemotron, "venv", python))),
       ),
       d1_2b: Boolean(
-        existsSync(join(dir, "models", "d1-2b", "d1-2B-Q8_0.gguf")) &&
-        findLlamaServerBinary(dir, options.llamaServerBinary),
+        managedFiles.d1_2b ||
+        (existsSync(join(dir, "models", "d1-2b", "d1-2B-Q8_0.gguf")) &&
+          findLlamaServerBinary(dir, options.llamaServerBinary)),
       ),
       openmed_pii: Boolean(
-        findPythonBinary(dir) &&
-        existsSync(join(dir, "pii_sidecar.py")) &&
-        existsSync(join(dir, "models", "openmed-pii-pt", "model.safetensors")),
+        managedFiles.openmed_pii ||
+        (findPythonBinary(dir) &&
+          existsSync(join(dir, "pii_sidecar.py")) &&
+          existsSync(join(dir, "models", "openmed-pii-pt", "model.safetensors"))),
       ),
-      ocr: [
-        options.ocrPython ?? join(dir, "ocr-venv", python),
-        join(dir, "ocr_sidecar.py"),
-        join(dir, "models", "ocr-por", "por.traineddata"),
-      ].every(existsSync),
+      ocr:
+        managedFiles.ocr ||
+        [
+          options.ocrPython ?? join(dir, "ocr-venv", python),
+          join(dir, "ocr_sidecar.py"),
+          join(dir, "models", "ocr-por", "por.traineddata"),
+        ].every(existsSync),
     },
   };
 }

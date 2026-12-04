@@ -87,6 +87,7 @@ const SidecarEvent = Schema.Union([
 const Ready = Schema.Struct({
   type: Schema.Literal("nemotron.ready"),
   device: Schema.optionalKey(Schema.Literals(["cpu", "cuda"])),
+  dtype: Schema.optionalKey(Schema.Literals(["float32", "bfloat16"])),
   port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 })),
 });
 const decodeEvent = Schema.decodeUnknownSync(SidecarEvent);
@@ -348,6 +349,7 @@ export const makeNemotronBackend = (
   resolveVramMib: (installation: NemotronInstallation) => Effect.Effect<number, unknown> = (
     installation,
   ) => probeTorchVram(installation.python, nemotronVramMib, true),
+  onReady?: (device: typeof Ready.Type) => void,
 ) =>
   Effect.gen(function* () {
     const gate = yield* Semaphore.make(1);
@@ -384,7 +386,7 @@ export const makeNemotronBackend = (
           });
         }
         const current = engine;
-        const { port } = yield* Effect.tryPromise({
+        const ready = yield* Effect.tryPromise({
           try: () => current.ready,
           catch: () => failure("O motor Nemotron não iniciou."),
         }).pipe(
@@ -392,8 +394,9 @@ export const makeNemotronBackend = (
           Effect.mapError(() => failure("O motor Nemotron não iniciou.")),
           Effect.tapError(() => shutdown(current)),
         );
+        onReady?.(ready);
         activeSessions += 1;
-        return { port, token: current.token, child: current.child };
+        return { port: ready.port, token: current.token, child: current.child };
       }),
     );
     if (scheduler) {
@@ -442,10 +445,20 @@ export function testNemotronInstallation(
 ) {
   return Effect.scoped(
     Effect.gen(function* () {
-      const backend = yield* makeNemotronBackend(() => installation, sidecarPath);
+      let device: typeof Ready.Type | undefined;
+      const backend = yield* makeNemotronBackend(
+        () => installation,
+        sidecarPath,
+        undefined,
+        undefined,
+        (ready) => {
+          device = ready;
+        },
+      );
       const turns = yield* Stream.runCollect(backend.recognize(input));
       if (!turns.some((turn) => turn.kind === "final" && turn.text.trim()))
         yield* failure("O teste do Nemotron não produziu uma transcrição final.");
+      return device;
     }),
   );
 }

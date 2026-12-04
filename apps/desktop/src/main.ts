@@ -8,10 +8,13 @@ import {
   nativeTheme,
   screen,
   shell,
+  type DownloadItem,
+  type Event,
+  type WebContents,
   type MenuItemConstructorOptions,
   type MessageBoxOptions,
 } from "electron";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import {
   isAllowedSameOriginNavigation,
@@ -35,7 +38,11 @@ let relaunchRequested = false;
 let stopPromise: Promise<void> | null = null;
 let stopCompleted = false;
 
-const ALLOWED_PERMISSIONS = new Set(["media", "audioCapture", "display-capture"]);
+const ALLOWED_PERMISSIONS = new Set([
+  "media",
+  "audioCapture",
+  "display-capture",
+]);
 const sandboxedRenderer = {
   contextIsolation: true,
   nodeIntegration: false,
@@ -43,7 +50,10 @@ const sandboxedRenderer = {
   webSecurity: true,
 };
 
-function restrictNavigation({ webContents }: BrowserWindow, trustedOrigin: string): void {
+function restrictNavigation(
+  { webContents }: BrowserWindow,
+  trustedOrigin: string,
+): void {
   webContents.setWindowOpenHandler(({ url }) => {
     if (isAllowedSameOriginPopup(url, trustedOrigin))
       return {
@@ -53,14 +63,19 @@ function restrictNavigation({ webContents }: BrowserWindow, trustedOrigin: strin
     if (isExternalHttpsUrl(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
-  webContents.on("did-create-window", (popup) => restrictNavigation(popup, trustedOrigin));
+  webContents.on("did-create-window", (popup) =>
+    restrictNavigation(popup, trustedOrigin),
+  );
   webContents.on("will-navigate", (event) => {
     if (isAllowedSameOriginNavigation(event.url, trustedOrigin)) return;
     event.preventDefault();
     if (isExternalHttpsUrl(event.url)) void shell.openExternal(event.url);
   });
   webContents.on("will-redirect", (event) => {
-    if (event.isMainFrame && !isAllowedSameOriginNavigation(event.url, trustedOrigin))
+    if (
+      event.isMainFrame &&
+      !isAllowedSameOriginNavigation(event.url, trustedOrigin)
+    )
       event.preventDefault();
   });
 }
@@ -121,7 +136,12 @@ function buildApplicationMenu(origin: string): Menu {
         { type: "separator" },
         { label: "Tela cheia", role: "togglefullscreen" },
         ...(!app.isPackaged
-          ? [{ label: "Ferramentas de desenvolvedor", role: "toggleDevTools" as const }]
+          ? [
+              {
+                label: "Ferramentas de desenvolvedor",
+                role: "toggleDevTools" as const,
+              },
+            ]
           : []),
       ],
     },
@@ -186,11 +206,19 @@ function configureContextMenu(window: BrowserWindow): void {
   }
 
   webContents.on("context-menu", (_event, params) => {
-    const { dictionarySuggestions, editFlags, isEditable, misspelledWord, selectionText } = params;
-    const items: MenuItemConstructorOptions[] = dictionarySuggestions.map((suggestion) => ({
-      label: suggestion,
-      click: () => webContents.replaceMisspelling(suggestion),
-    }));
+    const {
+      dictionarySuggestions,
+      editFlags,
+      isEditable,
+      misspelledWord,
+      selectionText,
+    } = params;
+    const items: MenuItemConstructorOptions[] = dictionarySuggestions.map(
+      (suggestion) => ({
+        label: suggestion,
+        click: () => webContents.replaceMisspelling(suggestion),
+      }),
+    );
     if (misspelledWord) {
       items.push({
         label: "Adicionar ao dicionário",
@@ -203,20 +231,29 @@ function configureContextMenu(window: BrowserWindow): void {
         { label: "Recortar", role: "cut", enabled: editFlags.canCut },
         { label: "Copiar", role: "copy", enabled: editFlags.canCopy },
         { label: "Colar", role: "paste", enabled: editFlags.canPaste },
-        { label: "Selecionar tudo", role: "selectAll", enabled: editFlags.canSelectAll },
+        {
+          label: "Selecionar tudo",
+          role: "selectAll",
+          enabled: editFlags.canSelectAll,
+        },
       );
     }
     if (items.length) Menu.buildFromTemplate(items).popup({ window });
   });
 }
 
-function loadMainWindow(window: BrowserWindow, targetUrl: string, trustedOrigin: string): void {
+function loadMainWindow(
+  window: BrowserWindow,
+  targetUrl: string,
+  trustedOrigin: string,
+): void {
   const load = (url: string) => void window.loadURL(url).catch(() => undefined);
   let showingFailure = false;
   window.webContents.on(
     "did-fail-load",
     async (_event, errorCode, _description, failedUrl, isMainFrame) => {
-      if (!isMainFrame || errorCode === -3 || showingFailure || isQuitting) return;
+      if (!isMainFrame || errorCode === -3 || showingFailure || isQuitting)
+        return;
 
       const options: MessageBoxOptions = {
         type: "error",
@@ -233,7 +270,11 @@ function loadMainWindow(window: BrowserWindow, targetUrl: string, trustedOrigin:
           : dialog.showMessageBox(options));
         if (window.isDestroyed() || isQuitting) return;
         if (response === 0) {
-          load(isAllowedSameOriginNavigation(failedUrl, trustedOrigin) ? failedUrl : targetUrl);
+          load(
+            isAllowedSameOriginNavigation(failedUrl, trustedOrigin)
+              ? failedUrl
+              : targetUrl,
+          );
         } else {
           window.close();
         }
@@ -249,7 +290,10 @@ function createMainWindow(targetUrl: string, userData: string): BrowserWindow {
   const trustedOrigin = new URL(targetUrl).origin;
   const statePath = join(userData, "window-state.json");
   const primary = screen.getPrimaryDisplay();
-  const displays = [primary, ...screen.getAllDisplays().filter(({ id }) => id !== primary.id)];
+  const displays = [
+    primary,
+    ...screen.getAllDisplays().filter(({ id }) => id !== primary.id),
+  ];
   const { isMaximized, ...bounds } = clampWindowStateToDisplays(
     readWindowState(statePath),
     displays,
@@ -281,6 +325,23 @@ function createMainWindow(targetUrl: string, userData: string): BrowserWindow {
       ALLOWED_PERMISSIONS.has(permission) &&
       isAllowedSameOriginNavigation(requestingOrigin, trustedOrigin),
   );
+
+  const session = window.webContents.session;
+  const onDownload = (
+    _event: Event,
+    item: DownloadItem,
+    contents: WebContents,
+  ) => {
+    if (
+      contents !== window.webContents ||
+      !isAllowedSameOriginNavigation(item.getURL(), trustedOrigin)
+    )
+      return;
+    const filename = basename(item.getFilename());
+    if (filename) item.setSaveDialogOptions({ title: `Salvar ${filename}` });
+  };
+  session.on("will-download", onDownload);
+  window.once("closed", () => session.off("will-download", onDownload));
 
   restrictNavigation(window, trustedOrigin);
 
@@ -336,7 +397,9 @@ async function bootstrap(): Promise<void> {
   const config = {
     ...baseConfig,
     ...(devWebUrl &&
-      baseConfig.webOrigin === undefined && { webOrigin: new URL(devWebUrl).origin }),
+      baseConfig.webOrigin === undefined && {
+        webOrigin: new URL(devWebUrl).origin,
+      }),
     ...(process.platform === "win32" &&
       baseConfig.vaultPath === undefined && {
         vaultPath: join(userData, "clinic.pepvault"),
@@ -376,7 +439,10 @@ async function bootstrap(): Promise<void> {
   mainWindow = createMainWindow(devWebUrl ?? serverOrigin, userData);
 }
 
-if (process.platform === "win32" && !app.commandLine.hasSwitch("user-data-dir")) {
+if (
+  process.platform === "win32" &&
+  !app.commandLine.hasSwitch("user-data-dir")
+) {
   const profile = join(app.getPath("appData"), "MedSuite");
   mkdirSync(profile, { recursive: true });
   app.setPath("userData", profile);
@@ -428,7 +494,9 @@ if (!hasSingleInstanceLock) {
     .catch((error: unknown) => {
       isQuitting = true;
       const message =
-        error instanceof Error ? error.message : "Erro desconhecido ao iniciar o servidor local.";
+        error instanceof Error
+          ? error.message
+          : "Erro desconhecido ao iniciar o servidor local.";
       dialog.showErrorBox("Falha ao iniciar o Pluma Health", message);
       void stopEmbeddedServer().finally(() => {
         app.exit(1);

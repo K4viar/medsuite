@@ -24,8 +24,20 @@ import {
 } from "@medsuite/medcalc-ui";
 import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button, EmptyState, Field, Input, Select } from "../../components/ui/primitives";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  Select,
+} from "../../components/ui/primitives";
 import { CalculatorFavoriteButton } from "./calculator-favorite-button";
 
 const route = getRouteApi("/calculators");
@@ -49,18 +61,25 @@ export function MedCalcHubPage() {
     if (wantsFuzzy && !fuzzyReady) void loadFuzzySearch().catch(() => {});
   }, [wantsFuzzy, fuzzyReady]);
 
-  const favorites = useMemo(() => new Set(preferences.favorites), [preferences.favorites]);
+  const favorites = useMemo(
+    () => new Set(preferences.favorites),
+    [preferences.favorites],
+  );
   const recentOrder = useMemo(
     () => new Map(preferences.recent.map(({ key }, index) => [key, index])),
     [preferences.recent],
   );
   const candidates = useMemo(() => {
-    if (view === "favorites") return CATALOG.filter(({ key }) => favorites.has(key));
-    if (view === "recent") return CATALOG.filter(({ key }) => recentOrder.has(key));
+    if (view === "favorites")
+      return CATALOG.filter(({ key }) => favorites.has(key));
+    if (view === "recent")
+      return CATALOG.filter(({ key }) => recentOrder.has(key));
     return CATALOG;
   }, [view, favorites, recentOrder]);
   const results = useMemo(() => {
-    const matches = prepareCatalogSearch(candidates, query, { allowsFuzzy: fuzzyReady })({
+    const matches = prepareCatalogSearch(candidates, query, {
+      allowsFuzzy: fuzzyReady,
+    })({
       category: search.category ?? null,
       intent: search.intent ?? null,
       includeGroups: view !== "all",
@@ -71,7 +90,15 @@ export function MedCalcHubPage() {
         (recentOrder.get(first.entry.key) ?? Infinity) -
         (recentOrder.get(second.entry.key) ?? Infinity),
     );
-  }, [candidates, query, search.category, search.intent, view, recentOrder, fuzzyReady]);
+  }, [
+    candidates,
+    query,
+    search.category,
+    search.intent,
+    view,
+    recentOrder,
+    fuzzyReady,
+  ]);
 
   const hubReturn = parseHubReturn(state.hubReturn);
   const [recalledFocusId] = useState(() => {
@@ -97,7 +124,9 @@ export function MedCalcHubPage() {
     inputRef.current?.focus();
   }
 
-  const hasFilters = Boolean(query || search.category || search.intent || view !== "all");
+  const hasFilters = Boolean(
+    query || search.category || search.intent || view !== "all",
+  );
   const aboutState = { hubAboutSearch: search, hubReturn, hubFocusId: focusId };
 
   return (
@@ -107,7 +136,10 @@ export function MedCalcHubPage() {
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 id="medcalc-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1
+            id="medcalc-title"
+            className="text-2xl font-bold tracking-tight sm:text-3xl"
+          >
             MedCalc Hub
           </h1>
           <p className="mt-1 text-sm text-clinical-muted">
@@ -138,7 +170,9 @@ export function MedCalcHubPage() {
                 maxLength={200}
                 value={query}
                 className="pl-9"
-                onChange={(event) => setFilters({ q: event.target.value || undefined })}
+                onChange={(event) =>
+                  setFilters({ q: event.target.value || undefined })
+                }
               />
             </span>
           </Field>
@@ -147,22 +181,29 @@ export function MedCalcHubPage() {
           <Select
             value={search.category ?? ""}
             onChange={(event) =>
-              setFilters({ category: parseHubSearch({ category: event.target.value }).category })
+              setFilters({
+                category: parseHubSearch({ category: event.target.value })
+                  .category,
+              })
             }
           >
             <option value="">Todas as categorias</option>
-            {Object.entries(NAVIGATION_CATEGORY_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(NAVIGATION_CATEGORY_LABELS).map(
+              ([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ),
+            )}
           </Select>
         </Field>
         <Field label="Finalidade clínica">
           <Select
             value={search.intent ?? ""}
             onChange={(event) =>
-              setFilters({ intent: parseHubSearch({ intent: event.target.value }).intent })
+              setFilters({
+                intent: parseHubSearch({ intent: event.target.value }).intent,
+              })
             }
           >
             <option value="">Todas as finalidades</option>
@@ -200,7 +241,11 @@ export function MedCalcHubPage() {
         </output>
         <div className="flex flex-wrap gap-1">
           {view === "recent" && preferences.recent.length > 0 ? (
-            <Button type="button" variant="ghost" onClick={() => void clearRecentCalculators()}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => void clearRecentCalculators()}
+            >
               Limpar histórico
             </Button>
           ) : null}
@@ -240,23 +285,29 @@ export function MedCalcHubPage() {
                   onMouseEnter={prefetch}
                   onFocus={prefetch}
                   onClick={(event) => {
-                    if (isUnmodifiedPrimaryClick(event)) rememberHubResult(search, entry.key);
+                    if (isUnmodifiedPrimaryClick(event))
+                      rememberHubResult(search, entry.key);
                   }}
-                  className="mr-10 w-fit rounded-sm text-base font-semibold text-sage-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 dark:text-sage-200"
+                  className="mr-10 block rounded-sm after:absolute after:inset-0 after:rounded-xl text-base font-semibold text-sage-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 dark:text-sage-200"
                 >
                   {entry.name}
                   {approximate ? (
-                    <span className="ml-2 text-xs font-normal text-clinical-muted"> Sugestão</span>
+                    <span className="ml-2 text-xs font-normal text-clinical-muted">
+                      {" "}
+                      Sugestão
+                    </span>
                   ) : null}
                 </Link>
-                <div className="absolute top-1 right-1">
+                <div className="absolute top-1 right-1 z-10">
                   <CalculatorFavoriteButton
                     entryKey={entry.key}
                     name={entry.name}
                     favorite={favorites.has(entry.key)}
                   />
                 </div>
-                <p className="text-sm leading-relaxed text-clinical-muted">{entry.description}</p>
+                <p className="text-sm leading-relaxed text-clinical-muted">
+                  {entry.description}
+                </p>
                 <div className="mt-auto flex flex-wrap gap-1.5 text-xs font-medium">
                   {entry.categories.map((category) => (
                     <span

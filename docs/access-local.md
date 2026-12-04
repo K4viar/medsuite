@@ -76,14 +76,17 @@ revisa propostas de IA. Um alerta de bloqueio impede a emissão.
 
 ## IA local e Cloud ZDR
 
-### Recursos portáteis no Windows Desktop
+### Recursos portáteis no Desktop
 
 Abra **Configurações → Recursos locais** com o perfil administrador. Selecione a função clínica,
 clique em **Instalar** e aguarde o teste de prontidão. Quando aparecer **Pronto para uso**, ative
 a função na lista. O teste usa uma amostra fictícia e a instalação roda enquanto o prontuário
 continua aberto.
 
-O Electron fornece o `uv.exe`. O primeiro uso baixa o CPython portátil e instala as dependências
+O Electron fornece o `uv` nativo (`uv.exe` no Windows). No Windows x64, o instalador
+também contém as DLLs redistribuíveis do Microsoft Visual C++, copiadas para os motores locais
+sem exigir instalação global ou privilégios administrativos. Não é necessário instalar Python,
+Git, CUDA Toolkit ou uv manualmente para os recursos gerenciados. O primeiro uso baixa o CPython portátil e instala as dependências
 fixadas no `uv.lock`. O OCR usa as bibliotecas nativas distribuídas com `tesserocr` e `pypdfium2`.
 O Liquid d1-2B e o OCR usam CPU. O Nemotron usa PyTorch CUDA BF16 em modo eager quando
 disponível ou CPU FP32, com
@@ -92,7 +95,16 @@ aguarde **Motor pronto · Gravando** para começar a falar. A preparação pode 
 e pode ser cancelada. Ao encerrar a última gravação ativa, o Pluma Health persiste os refinamentos,
 encerra o Nemotron e libera a GPU antes de gerar texto com o Strata.
 
-O perfil do app, o cofre padrão e os logs ficam em `%APPDATA%\MedSuite`. A pasta padrão dos
+O catálogo gerenciado oferece OCR, Liquid, Nemotron e OpenMed PII em Windows x64, Linux x64
+(glibc) e macOS Apple Silicon (macOS 15+). No Mac Intel (macOS 15+), oferece OCR e Liquid;
+o PyTorch fixado não publica wheel oficial para essa arquitetura. O Inkling gerenciado requer
+Windows x64 com GPU NVIDIA compatível. Em máquinas sem CUDA, os recursos compatíveis usam
+PyTorch CPU, sem baixar o pacote CUDA. A disponibilidade de binários não substitui o teste de
+prontidão no computador. A primeira instalação requer internet e espaço livre para os pesos,
+as dependências e arquivos temporários. No Linux e macOS, a pasta padrão dos recursos fica
+no perfil do aplicativo, em `resources`.
+
+No Windows, o perfil do app, o cofre padrão e os logs ficam em `%APPDATA%\MedSuite`. A pasta padrão dos
 artefatos é `%LOCALAPPDATA%\MedSuite\data`. É possível escolher uma pasta curta e local antes
 de instalar. A seleção rejeita OneDrive e outras pastas sincronizadas. As versões do motor e
 dos pesos são fixadas pelo catálogo do app. Atualizar, reinstalar, voltar à versão anterior e

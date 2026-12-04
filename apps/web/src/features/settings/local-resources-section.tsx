@@ -5,8 +5,9 @@ import type {
   LocalResourcesStatus,
 } from "@medsuite/contracts/ai/local-resources";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSearch, Mic, Sparkles, Calculator, Trash2 } from "lucide-react";
+import { FileSearch, Mic, Sparkles, Calculator, Trash2, Shield } from "lucide-react";
 import { useState } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { Badge, Button, Field, Input, Panel, SectionHeader } from "../../components/ui/primitives";
 import { clinicalApi, queryKeys } from "../../lib/api";
 
@@ -21,6 +22,11 @@ const functions = {
     label: "Leitura de laudos",
     model: "Python portátil · Tesseract e PDFium",
     icon: FileSearch,
+  },
+  deidentification: {
+    label: "Desidentificação local",
+    model: "OpenMed PII Português · CPU ou GPU",
+    icon: Shield,
   },
   scores: {
     label: "Sugestão de escores",
@@ -60,13 +66,15 @@ function busy(status: LocalResourcesStatus | undefined) {
 
 function label(item: LocalResourceStatus) {
   if (item.job) return phases[item.job.phase];
-  if (item.verification?.ready) return "Pronto para uso";
+  if (item.verification?.ready) return item.enabled ? "Ativo" : "Pronto para uso";
+  if (item.verification) return "Falha no teste";
   return item.installed ? "Instalado · teste pendente" : "Disponível para instalar";
 }
 
 export function LocalResourcesSection() {
   const cache = useQueryClient();
-  const [selected, select] = useState<LocalResourceId>("assistant");
+  const { resource } = useSearch({ from: "/settings" });
+  const [selected, select] = useState<LocalResourceId>(resource ?? "assistant");
   const [folder, editFolder] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const status = useQuery({
@@ -83,10 +91,11 @@ export function LocalResourcesSection() {
     },
   });
   const wait = busy(status.data) || command.isPending;
-  const active = status.data?.resources.find((item) => item.id === selected);
+  const active =
+    status.data?.resources.find((item) => item.id === selected) ?? status.data?.resources[0];
   const run = (action: LocalResourceAction) => {
     setConfirmRemove(false);
-    command.mutate({ kind: "operation", id: selected, action });
+    command.mutate({ kind: "operation", id: active?.id ?? selected, action });
   };
 
   return (
@@ -103,11 +112,17 @@ export function LocalResourcesSection() {
       )}
       {status.data?.supported === false && (
         <p className="text-sm text-clinical-muted">
-          Abra esta seção no Pluma Health Desktop para Windows, no computador da clínica.
+          Abra esta seção no Pluma Health Desktop, no computador da clínica. Os recursos disponíveis
+          dependem do sistema e do hardware.
         </p>
       )}
       {status.data?.supported && (
         <div className="grid gap-4">
+          <p className="text-sm text-clinical-muted">
+            A lista exibe os motores disponíveis para este sistema. Alguns modelos requerem GPU
+            compatível; outros funcionam na CPU. Recursos não listados não têm instalação gerenciada
+            nesta plataforma.
+          </p>
           <form
             className="flex flex-wrap items-end gap-2"
             onSubmit={(event) => {
@@ -148,11 +163,11 @@ export function LocalResourcesSection() {
                 return (
                   <div
                     key={item.id}
-                    className={`flex items-center gap-2 px-2 ${item.id === selected ? "bg-clinical-primary/10" : ""}`}
+                    className={`flex items-center gap-2 px-2 ${item.id === active?.id ? "bg-clinical-primary/10" : ""}`}
                   >
                     <button
                       type="button"
-                      aria-current={item.id === selected ? "true" : undefined}
+                      aria-current={item.id === active?.id ? "true" : undefined}
                       className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left focus-visible:outline-2 focus-visible:outline-clinical-primary"
                       onClick={() => {
                         select(item.id);
@@ -166,20 +181,23 @@ export function LocalResourcesSection() {
                         <span className="block text-xs text-clinical-muted">{label(item)}</span>
                       </span>
                     </button>
-                    <input
-                      type="checkbox"
-                      aria-label={`Ativar ${name}`}
-                      className="size-4 shrink-0 accent-clinical-primary"
-                      checked={item.enabled}
-                      disabled={wait || (!item.enabled && !item.verification?.ready)}
-                      onChange={(event) =>
-                        command.mutate({
-                          kind: "enable",
-                          id: item.id,
-                          enabled: event.target.checked,
-                        })
-                      }
-                    />
+                    <label className="flex items-center gap-1 text-xs">
+                      {item.enabled ? "Ativo" : "Ativar"}
+                      <input
+                        type="checkbox"
+                        aria-label={`Ativar ${name}`}
+                        className="size-4 shrink-0 accent-clinical-primary"
+                        checked={item.enabled}
+                        disabled={wait || (!item.enabled && !item.verification?.ready)}
+                        onChange={(event) =>
+                          command.mutate({
+                            kind: "enable",
+                            id: item.id,
+                            enabled: event.target.checked,
+                          })
+                        }
+                      />
+                    </label>
                   </div>
                 );
               })}
@@ -189,6 +207,8 @@ export function LocalResourcesSection() {
                 item={active}
                 run={run}
                 wait={wait}
+                cancelDownload={() => command.mutate({ kind: "cancel", id: active.id })}
+                cancelling={command.isPending}
                 confirmRemove={confirmRemove}
                 setConfirmRemove={setConfirmRemove}
               />
@@ -204,12 +224,16 @@ function ResourceDetail({
   item,
   run,
   wait,
+  cancelDownload,
+  cancelling,
   confirmRemove,
   setConfirmRemove,
 }: {
   item: LocalResourceStatus;
   run: (action: LocalResourceAction) => void;
   wait: boolean;
+  cancelDownload: () => void;
+  cancelling: boolean;
   confirmRemove: boolean;
   setConfirmRemove: (confirm: boolean) => void;
 }) {
@@ -226,16 +250,20 @@ function ResourceDetail({
       </header>
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{item.installed ? "Instalado" : "Não instalado"}</Badge>
-        {item.installed && (
-          <Badge>{item.verification?.ready ? "Pronto para uso" : "Aguardando teste válido"}</Badge>
-        )}
+        {item.installed && <Badge>{label(item)}</Badge>}
         {item.update && <Badge>Atualização disponível</Badge>}
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-clinical-muted">Versão ativa</dt>
         <dd>{item.version ?? "Nenhuma"}</dd>
-        <dt className="text-clinical-muted">Espaço em disco</dt>
+        <dt className="text-clinical-muted">Espaço instalado (sem cache compartilhado)</dt>
         <dd>{dataSize(item.occupiedBytes)}</dd>
+        <dt className="text-clinical-muted">Download dos arquivos do catálogo</dt>
+        <dd>{dataSize(item.downloadBytes)} + dependências, quando aplicável</dd>
+        <dt className="text-clinical-muted">
+          Espaço livre estimado (inclui dependências e temporários)
+        </dt>
+        <dd>{dataSize(item.requiredFreeBytes)}</dd>
         <dt className="text-clinical-muted">Última checagem</dt>
         <dd>
           {item.verification ? (
@@ -262,12 +290,23 @@ function ResourceDetail({
         <div className="grid gap-1 text-sm">
           <output>{phases[item.job.phase]}</output>
           {item.job.phase === "downloading" && item.job.totalBytes > 0 && (
-            <progress
-              aria-label="Progresso do download"
-              className="w-full accent-clinical-primary"
-              max={item.job.totalBytes}
-              value={item.job.completedBytes}
-            />
+            <>
+              <progress
+                aria-label="Progresso do download"
+                className="w-full accent-clinical-primary"
+                max={item.job.totalBytes}
+                value={item.job.completedBytes}
+              />
+              <Button variant="secondary" disabled={cancelling} onClick={cancelDownload}>
+                Cancelar download
+              </Button>
+            </>
+          )}
+          {item.job.phase === "installing" && (
+            <p>
+              Preparando dependências; o volume e o tempo variam. Esta etapa não pode ser cancelada
+              pelo botão de download. Aguarde a conclusão.
+            </p>
           )}
           {item.job.message && (
             <p role="alert" className="whitespace-pre-wrap break-words">
@@ -281,10 +320,10 @@ function ResourceDetail({
           Desative este recurso para trocar ou remover a versão.
         </p>
       )}
-      {item.id === "transcription" && !item.installed && (
+      {(item.id === "transcription" || item.id === "deidentification") && !item.installed && (
         <p className="text-xs text-clinical-muted">
-          A instalação baixa PyTorch e as dependências do Nemotron. Sem CUDA BF16, a transcrição usa
-          CPU e pode ficar mais lenta.
+          A instalação baixa PyTorch e outras dependências. Sem GPU compatível, o modelo usa CPU e
+          pode ficar mais lento.
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -317,7 +356,7 @@ function ResourceDetail({
           </>
         ) : (
           <Button disabled={wait} onClick={() => run("install")}>
-            Instalar · {dataSize(item.downloadBytes)}
+            Instalar
           </Button>
         )}
       </div>
