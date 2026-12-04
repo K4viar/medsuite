@@ -1,0 +1,387 @@
+import { roleSchema, type Role } from "@medsuite/contracts/permissions";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Schema } from "effect";
+import { useState } from "react";
+import { Button, Field, Input, Panel } from "../../components/ui/primitives";
+import {
+  createUser,
+  listUserSessions,
+  listUsers,
+  queryKeys,
+  resetUserPassword,
+  revokeUserSession,
+  updateUserRole,
+} from "../../lib/api";
+
+export const settingsRoles: { value: Role; label: string }[] = [
+  { value: "clinician", label: "Médico/Clínico" },
+  { value: "viewer", label: "Leitura" },
+  { value: "admin", label: "Administrador" },
+];
+
+export function UsersPanel({ ownId }: { ownId: string | undefined }) {
+  if (ownId !== undefined) return <UserManagement ownId={ownId} />;
+
+  return (
+    <Panel>
+      <h2 className="text-lg font-semibold">Usuários e sessões</h2>
+      <p className="mt-2 text-sm text-clinical-muted">
+        Somente administradores podem gerenciar perfis e sessões.
+      </p>
+    </Panel>
+  );
+}
+
+function UserManagement({ ownId }: { ownId: string }) {
+  const [notice, setNotice] = useState("");
+  const client = useQueryClient();
+  const users = useQuery({ queryKey: queryKeys.users, queryFn: listUsers });
+  const [name, setName] = useState("");
+  const [crm, setCrm] = useState("");
+  const [specialty, setSpecialty] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [pin, setPin] = useState("");
+  const [role, setRole] = useState<Role>("clinician");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [reset, setReset] = useState<string | null>(null);
+
+  const sessions = useQuery({
+    queryKey: queryKeys.userSessions(selected ?? ""),
+    queryFn: () => listUserSessions(selected!),
+    enabled: Boolean(selected),
+  });
+
+  const pinValid = pin.length === 0 || /^\d{4,6}$/u.test(pin);
+
+  const create = useMutation({
+    gcTime: 0,
+    mutationFn: () =>
+      createUser({
+        name: name.trim(),
+        ...(crm.trim() ? { crm: crm.trim() } : {}),
+        ...(specialty.trim() ? { specialty: specialty.trim() } : {}),
+        ...(email.trim() ? { email: email.trim() } : {}),
+        password,
+        ...(pin.length > 0 ? { pin } : {}),
+        role,
+      }),
+    onSuccess: () => {
+      setName("");
+      setCrm("");
+      setSpecialty("");
+      setEmail("");
+      setPin("");
+      setNotice("Perfil criado");
+      void client.invalidateQueries({ queryKey: queryKeys.users });
+      void client.invalidateQueries({ queryKey: queryKeys.authProfiles });
+    },
+    onSettled: () => {
+      setPassword("");
+      setConfirmation("");
+    },
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: Role }) => updateUserRole(id, { role: value }),
+    onSuccess: () => {
+      setNotice("Perfil atualizado");
+      return client.invalidateQueries({ queryKey: queryKeys.users });
+    },
+  });
+
+  const revoke = useMutation({
+    mutationFn: revokeUserSession,
+    onSuccess: () =>
+      selected
+        ? client.invalidateQueries({ queryKey: queryKeys.userSessions(selected) })
+        : Promise.resolve(),
+  });
+
+  const failure = users.error ?? sessions.error ?? create.error ?? update.error ?? revoke.error;
+
+  return (
+    <Panel>
+      <h2 className="text-lg font-semibold">Usuários e sessões</h2>
+      <form
+        className="mt-4 grid gap-4 md:grid-cols-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (password === confirmation && pinValid) create.mutate();
+        }}
+      >
+        <Field label="Nome">
+          <Input
+            required
+            minLength={2}
+            maxLength={120}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+        <Field label="CRM / UF (opcional)">
+          <Input
+            maxLength={120}
+            placeholder="CRM/SP 123456"
+            value={crm}
+            onChange={(event) => setCrm(event.target.value)}
+          />
+        </Field>
+        <Field label="Especialidade (opcional)">
+          <Input
+            maxLength={120}
+            placeholder="Clínica Médica"
+            value={specialty}
+            onChange={(event) => setSpecialty(event.target.value)}
+          />
+        </Field>
+        <Field label="E-mail (opcional)">
+          <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        </Field>
+        <Field label="Senha inicial">
+          <Input
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </Field>
+        <Field label="Confirmar senha inicial">
+          <Input
+            type="password"
+            autoComplete="new-password"
+            required
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+        </Field>
+        <Field label="PIN rápido opcional (4 a 6 dígitos)">
+          <Input
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            value={pin}
+            onChange={(event) => setPin(event.target.value.replaceAll(/\D/gu, "").slice(0, 6))}
+          />
+        </Field>
+        <Field label="Perfil">
+          <select
+            className="min-h-11 rounded-lg border border-clinical-border bg-clinical-surface p-2 text-sm text-clinical-text"
+            value={role}
+            onChange={(event) => setRole(Schema.decodeUnknownSync(roleSchema)(event.target.value))}
+          >
+            {settingsRoles.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="md:col-span-2">
+          <Button
+            disabled={
+              create.isPending || password.length < 8 || password !== confirmation || !pinValid
+            }
+          >
+            Criar usuário
+          </Button>
+        </div>
+      </form>
+      {notice ? (
+        <output className="block mt-3 text-sm text-teal-800 dark:text-sage-300">{notice}</output>
+      ) : null}
+      {failure ? (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          {failure.message}
+        </p>
+      ) : null}
+      <ul className="mt-5 grid gap-3">
+        {users.data?.users.map((user) => (
+          <li key={user.id} className="rounded-lg border border-clinical-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-medium">{user.name}</p>
+                <p className="break-all text-sm text-clinical-muted">
+                  {[user.crm, user.specialty, user.email || null].filter(Boolean).join(" · ") ||
+                    "Perfil local"}
+                  {" · "}
+                  {user.pinLocked ? "PIN bloqueado" : user.hasPin ? "PIN ativo" : "Sem PIN"}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label={"Perfil de " + user.name}
+                  className="rounded-lg border border-clinical-border bg-clinical-surface p-2 text-sm text-clinical-text"
+                  value={user.role}
+                  disabled={user.id === ownId || update.isPending}
+                  onChange={(event) =>
+                    update.mutate({
+                      id: user.id,
+                      value: Schema.decodeUnknownSync(roleSchema)(event.target.value),
+                    })
+                  }
+                >
+                  {settingsRoles.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  variant="secondary"
+                  onClick={() => setSelected(selected === user.id ? null : user.id)}
+                >
+                  {selected === user.id ? "Ocultar sessões" : "Gerenciar sessões"}
+                </Button>
+                {user.id !== ownId ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => setReset(reset === user.id ? null : user.id)}
+                  >
+                    Redefinir senha
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+            {selected === user.id ? (
+              <div className="mt-3 grid gap-2">
+                {sessions.isLoading ? (
+                  <output className="block">Carregando sessões...</output>
+                ) : sessions.data?.sessions.length ? (
+                  sessions.data.sessions.map((session) => (
+                    <div
+                      key={session.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 p-2 text-sm dark:bg-slate-900"
+                    >
+                      <span>
+                        {new Date(session.createdAt).toLocaleString("pt-BR")} ·{" "}
+                        {session.userAgent ?? "Dispositivo local"}
+                      </span>
+                      <Button
+                        variant="secondary"
+                        disabled={revoke.isPending}
+                        onClick={() => revoke.mutate(session.id)}
+                      >
+                        Revogar sessão
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-clinical-muted">Nenhuma sessão ativa.</p>
+                )}
+              </div>
+            ) : null}
+            {reset === user.id ? (
+              <PasswordResetForm
+                userId={user.id}
+                onClose={() => setReset(null)}
+                onSaved={() => setNotice("Senha redefinida")}
+              />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function PasswordResetForm({
+  userId,
+  onClose,
+  onSaved,
+}: {
+  userId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const client = useQueryClient();
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [reason, setReason] = useState("");
+
+  const mutation = useMutation({
+    gcTime: 0,
+    mutationFn: () =>
+      resetUserPassword(userId, { newPassword: password, reason, clearPinLock: true }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.userSessions(userId) });
+      void client.invalidateQueries({ queryKey: queryKeys.users });
+      onSaved();
+      onClose();
+    },
+    onSettled: () => {
+      setPassword("");
+      setConfirmation("");
+      setReason("");
+    },
+  });
+
+  return (
+    <form
+      autoComplete="off"
+      className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-900"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (password === confirmation) mutation.mutate();
+      }}
+    >
+      <p className="text-sm text-clinical-muted">
+        A redefinição encerra todas as sessões desta conta, limpa eventual bloqueio de PIN e
+        registra o motivo na auditoria.
+      </p>
+      <Field label="Nova senha temporária">
+        <Input
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          maxLength={128}
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+      </Field>
+      <Field label="Confirmar nova senha">
+        <Input
+          type="password"
+          autoComplete="new-password"
+          required
+          value={confirmation}
+          onChange={(event) => setConfirmation(event.target.value)}
+        />
+      </Field>
+      <Field label="Motivo auditável">
+        <Input
+          minLength={5}
+          maxLength={500}
+          required
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </Field>
+      {mutation.error ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {mutation.error.message}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          disabled={
+            mutation.isPending ||
+            password !== confirmation ||
+            password.length < 8 ||
+            reason.trim().length < 5
+          }
+        >
+          Confirmar redefinição
+        </Button>
+        <Button type="button" variant="secondary" onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}

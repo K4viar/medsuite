@@ -1,0 +1,45 @@
+lean-check.log
+Verified 5735 MedCalc theorems automatically: zero sorryAx, zero custom axioms.
+Checked 491 evidence links across 151 calculators; source-review states remain explicit.
+
+system-verified.log
+INV-01 PASS (architecture scans=1, reachable states=1035, transitions=67936, live traces=1, live transitions=39, counterexamples=0)
+INV-02 PASS (merge states=64, live merge states=64, resolution schema cases=8, counterexamples=0)
+INV-03 PASS (evidence schema cases=9, 3^4 matrices=81, 3^5 matrices=243, live CAGE matrices=81, counterexamples=0)
+INV-04 PASS (de-identification schema cases=7, transport cases=352, live transport cases=352, deidentifier failure cases=4, live deidentifier failure cases=4, counterexamples=0)
+INV-05 PASS (alert subsets=16, prescription schema cases=192, issuance cases=48, live protocol cases=9, counterexamples=0)
+
+audit-order.log
+(pass) signed audit order for same-time commits 123 and a retry [1277.32ms]
+(pass) signed audit order for same-time commits 132 and a retry [1292.65ms]
+(pass) signed audit order for same-time commits 213 and a retry [1395.80ms]
+(pass) signed audit order for same-time commits 231 and a retry [1359.00ms]
+(pass) signed audit order for same-time commits 312 and a retry [1365.82ms]
+(pass) signed audit order for same-time commits 321 and a retry [1378.30ms]
+ 6 pass
+ 0 fail
+ 276 expect() calls
+Ran 6 tests across 1 file. [8.79s]
+
+component-verified.log
+(skip) a stalled nvidia-smi process is reaped after cancellation and the probe deadline
+ 110 pass
+ 1 skip
+ 0 fail
+ 2028 expect() calls
+Ran 111 tests across 23 files. [47.15s]
+
+rx-sync.log
+ 19 pass
+ 0 fail
+ 553 expect() calls
+Ran 19 tests across 7 files. [1.59s]
+
+sidecar-verified.log
+Ran 14 tests in 0.933s
+OK
+
+architecture.log
+Boundary check passed.
+Web and Android routes and clinical sections match the parity matrix.
+Design token generation --check exited 0.

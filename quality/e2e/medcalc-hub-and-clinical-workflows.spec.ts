@@ -1,0 +1,456 @@
+import type { Locator } from "@playwright/test";
+import { Schema } from "effect";
+import { consultationOutputSchema } from "@medsuite/contracts/consultation";
+import { startClinicalAiFixture } from "./clinical-ai-fixture";
+import {
+  createPatientAndOpen,
+  expectNoSeriousAccessibilityViolations,
+  openMainNavigation,
+  setupFirstAdmin,
+  signIn,
+  signInAsAdmin,
+} from "./helpers";
+import { freePort } from "./local-process";
+import { expect, test as nativeTest } from "./native-fixture";
+
+const test = nativeTest.extend<{ checkPageErrors: void }>({
+  baseURL: async ({ native }, use) => {
+    await use(native.webUrl);
+  },
+  checkPageErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await use();
+      expect(errors, "Uncaught browser errors").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+test.beforeEach(async ({ page }) => {
+  await setupFirstAdmin(page);
+});
+
+test("Bhutani keeps the confirmed predischarge serum sample when the trend changes", async ({
+  page,
+  context,
+}) => {
+  await signInAsAdmin(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.goto("/calculators/neonatal-bilirubin?tool=bhutani");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/u);
+  await page.locator("#bhutani-ga").fill("38");
+  await page.locator("#bhutani-weight").fill("3200");
+  const add = async (days: string, hours: string, value: string) => {
+    await page.getByTestId("days-input").fill(days);
+    await page.getByTestId("hours-input").fill(hours);
+    await page.getByTestId("bilirubin-value-input").fill(value);
+    await page.getByTestId("add-measurement-button").click();
+  };
+  const confirm = page.locator("#bhutani-cohort");
+  await add("0", "12", "3");
+  await page.getByRole("button", { name: "BTc (Bilirrubina Transcutânea)" }).click();
+  await add("1", "0", "4");
+  await expect(confirm).toBeDisabled();
+  await page.getByRole("button", { name: "BST (Bilirrubina Sérica Total)" }).click();
+  await add("1", "12", "14");
+  await confirm.focus();
+  await expect(confirm).toBeFocused();
+  await confirm.press("Space");
+  const result = page.locator("#bhutani-result");
+  await expect(result).toContainText("Zona de Alto Risco");
+  await add("2", "0", "5");
+  await expect(confirm).toBeChecked();
+  await expect(result).toContainText("Zona de Alto Risco");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copiar Resumo" }).click();
+  const summary = await page.evaluate(() => navigator.clipboard.readText());
+  expect(summary).toContain("Primeira BST pré-alta: 14 mg/dL");
+  expect(summary).toContain("14 (36h) → 5 (48h)");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.getByRole("button", { name: "Remover medição 14.0 mg/dL em 36 horas" }).click();
+  await expect(confirm).not.toBeChecked();
+  await expect(result).toHaveAttribute("data-calculator-result", "incomplete");
+});
+
+test("MedCalc Hub finds and favorites CAGE, evaluates via native Lean API, and disconnects offline", async ({
+  page,
+  context,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+
+  await signInAsAdmin(page);
+  const localStatus = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Estado local" }),
+  });
+  await expect(localStatus.getByText("Conectado", { exact: true })).toBeVisible();
+  await expect(localStatus.getByText("connected", { exact: true })).toHaveCount(0);
+
+  const root = page.locator("html");
+  await expect(
+    page.locator("#app-header").getByRole("button", { name: "Escuro", exact: true }),
+  ).toHaveCount(0);
+  await openMainNavigation(page, "Configurações");
+  const appearance = page.getByTestId("appearance-settings-panel");
+  await expect(appearance).toBeVisible();
+  await appearance.getByRole("button", { name: "Escuro", exact: true }).click();
+  await expect(root).toHaveClass(/\bdark\b/u);
+
+  await openMainNavigation(page, "Calculadoras");
+  await expect(page).toHaveURL(/\/calculators$/u);
+  await expect(
+    page.locator("header").getByRole("button", { name: "Escuro", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("status").filter({ hasText: /^[1-9]\d* resultados$/u }),
+  ).toBeVisible();
+  await page.getByRole("searchbox", { name: "Buscar calculadoras" }).fill("CAGE");
+
+  const favorite = page.getByRole("button", { name: "Favoritar CAGE", exact: true });
+  await expect(favorite).toHaveAttribute("aria-pressed", "false");
+  await favorite.click();
+  await expect(favorite).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("combobox", { name: "Exibir", exact: true }).selectOption("favorites");
+  const cage = page.getByRole("link", { name: "CAGE", exact: true });
+  await expect(cage).toBeVisible();
+
+  await expect(root).toHaveClass(/\bdark\b/u);
+  await expectNoSeriousAccessibilityViolations(page);
+
+  await cage.click();
+  await expect(page).toHaveURL(/\/calculators\/cage$/u);
+  await expect(page.getByRole("heading", { name: "CAGE", exact: true, level: 1 })).toBeVisible();
+  await expect(favorite).toHaveAttribute("aria-pressed", "true");
+
+  const answers = page.getByRole("button", { name: "Sim", exact: true });
+  await expect(answers).toHaveCount(4);
+  for (const answer of await answers.all()) await answer.click();
+  const evaluateResponsePromise = context.waitForEvent("response", {
+    predicate: (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === "/api/medcalc/calculators/cage/evaluate",
+  });
+  await page.getByRole("button", { name: "Confirmar respostas", exact: true }).click();
+  const evaluateResponse = await evaluateResponsePromise;
+  expect(evaluateResponse.ok()).toBe(true);
+  expect(await evaluateResponse.json()).toMatchObject({
+    ok: true,
+    calculatorId: "cage",
+    engineRuntime: "lean-native",
+  });
+  const result = page.getByRole("status", { name: "CAGE", exact: true });
+  await expect(result).toContainText(/4\s*pontos/u);
+  await expect(result).toContainText("CAGE positivo (≥2/4)");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(root).toHaveClass(/\bdark\b/u);
+  await expectNoSeriousAccessibilityViolations(page);
+  await page.getByRole("link", { name: "Voltar ao prontuário", exact: true }).click();
+  await openMainNavigation(page, "Configurações");
+  await page
+    .getByTestId("appearance-settings-panel")
+    .getByRole("button", { name: "Claro", exact: true })
+    .click();
+  await expect(root).not.toHaveClass(/\bdark\b/u);
+  expect(consoleErrors, "Browser console errors").toEqual([]);
+
+  await openMainNavigation(page, "Calculadoras");
+  await expect(page).toHaveURL(/\/calculators$/u);
+
+  await context.setOffline(true);
+  try {
+    await expect(
+      page.getByRole("heading", { name: "Conexão protegida interrompida" }),
+    ).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("Login recovery, local deidentifier settings, and Audit use the Brazilian Portuguese UI", async ({
+  page,
+}) => {
+  await expect(page).toHaveURL(/\/login$/u);
+  await page.getByText("Esqueci minha senha", { exact: true }).click();
+  const recovery = page.locator("details").locator("code");
+  await expect(recovery).toBeVisible();
+  await expect(recovery).toContainText("bun run recover:admin");
+  await expect(recovery).not.toContainText("pnpm");
+
+  await signInAsAdmin(page);
+  await openMainNavigation(page, "Configurações");
+  await expect(page).toHaveURL(/\/settings$/u);
+  await page.getByRole("button", { name: "Preparar IA", exact: true }).click();
+  const providers = page.getByTestId("ai-settings-section");
+  const deidentifier = providers.getByRole("group", { name: "Desidentificação local (Cloud ZDR)" });
+  await expect(deidentifier).toBeVisible();
+  await expect(deidentifier.getByRole("option", { name: "Cloud ZDR" })).toHaveAttribute(
+    "disabled",
+    "",
+  );
+  const scribe = providers.getByRole("group", { name: "Rascunho clínico" });
+  const scribeProvider = scribe.getByLabel("Provedor", { exact: true });
+  await scribeProvider.selectOption("cloud_zdr");
+  await scribe.getByLabel("URL do provedor").fill("https://zdr.example.invalid/v1");
+  await scribe.getByLabel("Modelo").fill("test-scribe");
+  await scribe.getByLabel("Identificador do provedor").fill("test-provider");
+  await scribe.getByLabel("Referência da chave no servidor").fill("TEST_ZDR_KEY");
+  await scribe.getByLabel("Identificador da lista autorizada").fill("test-allowlist");
+  const save = providers.getByRole("button", { name: "Salvar provedores de IA" });
+  await save.click();
+  await expect(providers.getByRole("alert")).toHaveText(
+    "Cloud ZDR exige um modelo local de desidentificação configurado.",
+  );
+
+  await scribeProvider.selectOption("disabled");
+  const localUrl = `http://127.0.0.1:${await freePort()}/v1`;
+  await setLocalModel(deidentifier, localUrl, "test-deidentifier");
+  await save.click();
+  await expect(providers.getByRole("status")).toHaveText("Provedores de IA salvos.");
+  await expect(providers.getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(deidentifier.getByLabel("Provedor", { exact: true })).toHaveValue("local");
+  await expect(deidentifier.getByLabel("URL do provedor")).toHaveValue(localUrl);
+  await expect(deidentifier.getByLabel("Modelo")).toHaveValue("test-deidentifier");
+
+  await openMainNavigation(page, "Auditoria");
+  await expect(page).toHaveURL(/\/audit$/u);
+  const recentEvents = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Eventos recentes" }),
+  });
+  await expect(recentEvents.getByText("Cofre inicializado", { exact: true })).toBeVisible();
+  await expect(recentEvents.getByText("Entrada no sistema", { exact: true }).first()).toBeVisible();
+  await expect(recentEvents).not.toContainText(/\b(?:user\.created|[A-Za-z][\w.]*\.v1)\b/u);
+});
+
+test("Admin pairs mobile capture and approves Rx after labs, while viewer can read and calculate", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signInAsAdmin(page);
+  await openMainNavigation(page, "Configurações");
+  await page.getByRole("button", { name: "Preparar IA", exact: true }).click();
+  const providers = page.getByTestId("ai-settings-section");
+  const rxProvider = providers.getByRole("group", { name: "Seleção de prescrições" });
+  const saveProviders = providers.getByRole("button", { name: "Salvar provedores de IA" });
+  const savedProviders = providers.getByRole("status");
+  await setLocalModel(rxProvider, `http://127.0.0.1:${await freePort()}/v1`, "rx");
+  await saveProviders.click();
+  await expect(savedProviders).toHaveText("Provedores de IA salvos.");
+
+  const patientName = "Paciente Renal E2E";
+  await createPatientAndOpen(page, {
+    name: patientName,
+    cpf: "529.982.247-25",
+    sex: "male",
+  });
+  await page.getByRole("tab", { name: "Consulta", exact: true }).click();
+  const [started] = await Promise.all([
+    page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/consultations/start",
+    ),
+    page.getByRole("button", { name: "Iniciar atendimento", exact: true }).click(),
+  ]);
+  expect(started.status()).toBe(201);
+  const { consultation } = Schema.decodeUnknownSync(consultationOutputSchema)(await started.json());
+  const encounterUrl = page.url();
+  await page.getByLabel("Motivo do atendimento").fill("Pneumonia adquirida na comunidade.");
+  await page.getByRole("tab", { name: "Informações", exact: true }).click();
+  for (const label of [
+    "Gestação",
+    "Creatinina instável ou lesão renal aguda",
+    "Diálise ou terapia renal substitutiva",
+  ]) {
+    await page.getByRole("combobox", { name: label, exact: true }).selectOption("absent");
+  }
+  const [saved] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        new URL(response.url()).pathname === `/api/consultations/${consultation.id}`,
+    ),
+    page.getByRole("button", { name: "Salvar atendimento", exact: true }).click(),
+  ]);
+  expect(saved.status(), await saved.text()).toBe(200);
+  const encounterTools = page.getByRole("complementary", { name: "Ferramentas do atendimento" });
+  await encounterTools.getByRole("button", { name: "Condutas rápidas", exact: true }).click();
+  await page.getByLabel("PA", { exact: true }).fill("120/80");
+  await page.getByLabel("FC", { exact: true }).fill("78");
+  await page.getByLabel("FR (irpm)", { exact: true }).fill("22");
+  await page.getByLabel("Peso kg", { exact: true }).fill("70");
+  await page.getByLabel("Altura cm", { exact: true }).fill("170");
+  await page.getByRole("button", { name: "Salvar sinais" }).click();
+  await expect(page.getByText("1 sinais", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Parear celular (QR Code)" }).click();
+  const qr = page.getByTestId("mobile-capture-qr").and(page.locator("svg"));
+  await expect(qr).toBeVisible();
+  await expect(qr.locator("path")).toHaveAttribute("d", /\S/u);
+  const captureLink = page.getByLabel("Link de captura", { exact: true });
+  await expect(captureLink).toHaveValue(/\?captureToken=[^&\s]+/u);
+  const capture = new URL(await captureLink.inputValue());
+  expect(capture.pathname).toBe(`/capture/${consultation.id}`);
+  expect(capture.searchParams.get("captureToken")).toBeTruthy();
+
+  await encounterTools.getByRole("button", { name: "Propostas IA", exact: true }).click();
+  const aiSidebar = page.getByRole("complementary", { name: "Propostas de IA" });
+  const suggest = aiSidebar.getByRole("button", { name: "Sugerir prescrições" });
+  await suggest.click();
+  await expect(aiSidebar.getByRole("alert")).toHaveText(/\S/u);
+  await expect(suggest).toBeEnabled();
+  await expect(page.getByText("Conexão protegida interrompida")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Bloquear sessão", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(encounterUrl);
+
+  const ai = await startClinicalAiFixture();
+  try {
+    await openMainNavigation(page, "Configurações");
+    await page.getByRole("button", { name: "Preparar IA", exact: true }).click();
+    await setLocalModel(rxProvider, ai.baseUrl, "rx");
+    await saveProviders.click();
+    await expect(savedProviders).toHaveText("Provedores de IA salvos.");
+    await page.goto(encounterUrl);
+    await expect(page.getByLabel("Motivo do atendimento")).toHaveValue(/Pneumonia/u);
+
+    await encounterTools.getByRole("button", { name: "Propostas IA", exact: true }).click();
+    await suggest.click();
+    await expect(aiSidebar.getByTestId("rx-blocked-banner")).toContainText(
+      "Confirme TFG absoluta em mL/min atual para amoxicilina.",
+    );
+    await expect(aiSidebar.getByRole("button", { name: "Aprovar prescrição" })).toHaveCount(0);
+
+    await encounterTools.getByRole("button", { name: "Condutas rápidas", exact: true }).click();
+    await encounterTools.getByRole("button", { name: "Labs", exact: true }).click();
+    const labs = page
+      .locator("section")
+      .filter({
+        has: page.getByRole("heading", { name: "Exames laboratoriais" }),
+      })
+      .filter({ has: page.getByRole("button", { name: "Creatinina sérica", exact: true }) });
+    await labs.getByRole("button", { name: "Creatinina sérica", exact: true }).click();
+    await expect(labs.getByLabel("Unidade", { exact: true })).toHaveValue("mg/dL");
+    await labs.getByLabel("Valor", { exact: true }).fill("1.0");
+    await labs.getByRole("button", { name: "Registrar resultado" }).click();
+    const creatinine = labs.getByRole("listitem").filter({ hasText: "Creatinina sérica" });
+    await expect(creatinine).toContainText("1 mg/dL");
+    await expect(creatinine).toContainText("Creatinina mais recente");
+    await labs.getByRole("button", { name: "TFGe", exact: true }).click();
+    await labs.getByLabel("Valor", { exact: true }).fill("90");
+    await labs.getByRole("button", { name: "Registrar resultado" }).click();
+    await expect(labs.getByRole("listitem").filter({ hasText: "TFGe" })).toContainText("90 mL/min");
+
+    await encounterTools.getByRole("button", { name: "Propostas IA", exact: true }).click();
+    await suggest.click();
+    const readyProposal = aiSidebar.getByRole("article").filter({
+      has: page.getByRole("button", { name: "Aprovar prescrição" }),
+    });
+    await expect(readyProposal.getByRole("heading", { name: /pneumonia/iu })).toBeVisible();
+    await expect(
+      readyProposal.getByText(/TFG absoluta \(superfície corporal\) estimada em/u),
+    ).toBeVisible();
+    await expect(readyProposal.getByTestId("rx-blocked-banner")).toHaveCount(0);
+
+    const conditional = aiSidebar.getByRole("checkbox", { name: /\(condicional\)/u });
+    for (const medication of await conditional.all()) await expect(medication).not.toBeChecked();
+    await expect(aiSidebar.getByLabel("Quantidade · azitromicina")).toHaveCount(0);
+    await expect(aiSidebar.getByRole("checkbox", { name: "Incluir amoxicilina" })).toBeChecked();
+    await aiSidebar.getByLabel("Quantidade · amoxicilina").fill("15 cápsulas");
+    await aiSidebar.getByRole("checkbox", { name: /Revisei os alertas/u }).check();
+    await aiSidebar
+      .getByLabel("Motivo da decisão clínica")
+      .fill("Função renal revisada no caso sintético E2E.");
+    await readyProposal.getByRole("button", { name: "Aprovar prescrição" }).click();
+
+    const count = page.getByText("1 receitas", { exact: true });
+    await expect(count).toBeVisible();
+    await page.reload();
+    await expect(count).toBeVisible();
+    await page.getByRole("tab", { name: "Receitas", exact: true }).click();
+    const prescription = page.getByRole("article").filter({ hasText: "amoxicilina" });
+    await expect(prescription).toContainText("15 cápsulas");
+    await expect(
+      prescription.getByRole("heading", { level: 4, name: "amoxicilina", exact: true }),
+    ).toBeVisible();
+    await expect(prescription).toContainText("Decisão registrada: Função renal revisada");
+  } finally {
+    await ai.close();
+  }
+
+  await openMainNavigation(page, "Painel");
+  await page.getByLabel("Paciente cadastrado").fill(patientName);
+  await page.getByRole("button", { name: new RegExp(patientName, "u") }).click();
+  await page.getByRole("button", { name: "Agendar", exact: true }).click();
+  const appointment = page.getByRole("article", { name: `Agendamento de ${patientName}` });
+  await expect(appointment.getByRole("button", { name: "Atender", exact: true })).toBeVisible();
+
+  await openMainNavigation(page, "Configurações");
+  const users = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Usuários e sessões" }),
+  });
+  const viewer = {
+    name: "Leitor E2E",
+    email: "viewer-e2e@example.invalid",
+    password: "synthetic-viewer-password",
+  };
+  await users.getByLabel("Nome", { exact: true }).fill(viewer.name);
+  await users.getByLabel("E-mail (opcional)", { exact: true }).fill(viewer.email);
+  await users.getByRole("combobox", { name: "Perfil", exact: true }).selectOption("viewer");
+  await users.getByLabel("Senha inicial", { exact: true }).fill(viewer.password);
+  await users.getByLabel("Confirmar senha inicial").fill(viewer.password);
+  await users.getByRole("button", { name: "Criar usuário" }).click();
+  await expect(users.getByLabel(`Perfil de ${viewer.name}`)).toHaveValue("viewer");
+
+  const unauthorizedConsoleErrors: string[] = [];
+  const unauthorizedResponses: string[] = [];
+  const forbiddenResponses: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /\b401\b/u.test(message.text())) {
+      unauthorizedConsoleErrors.push(message.text());
+    }
+  });
+  page.on("response", (response) => {
+    if (response.status() === 401) unauthorizedResponses.push(response.url());
+    if (response.status() === 403) forbiddenResponses.push(response.url());
+  });
+  await page.getByRole("button", { name: "Bloquear sessão", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/u);
+  await signIn(page, viewer);
+  await expect(page.getByText("Somente leitura", { exact: true })).toBeVisible();
+  await expect(appointment).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Novo horário" })).toHaveCount(0);
+  await expect(appointment.getByRole("button", { name: "Atender", exact: true })).toHaveCount(0);
+
+  await openMainNavigation(page, "Pacientes");
+  const patient = page.getByRole("link", { name: new RegExp(patientName, "u") });
+  await expect(patient).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cadastrar paciente" })).toHaveCount(0);
+  await patient.click();
+  await expect(page.getByRole("heading", { name: patientName, exact: true })).toBeVisible();
+  for (const name of ["Atender", "Retomar", "Adicionar segurança"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+  }
+  await page.getByRole("tab", { name: "Receitas", exact: true }).click();
+  await expect(page.getByRole("article").filter({ hasText: "amoxicilina" })).toBeVisible();
+
+  await openMainNavigation(page, "Calculadoras");
+  await expect(page.getByRole("heading", { name: "MedCalc Hub" })).toBeVisible();
+  await page.getByRole("link", { name: "CAGE", exact: true }).click();
+  await expect(page).toHaveURL(/\/calculators\/cage$/u);
+  await expect(page.getByRole("button", { name: "Sim", exact: true })).toHaveCount(4);
+  expect(unauthorizedResponses, "HTTP 401 responses after logout").toEqual([]);
+  expect(unauthorizedConsoleErrors, "HTTP 401 console errors after logout").toEqual([]);
+  expect(forbiddenResponses, "HTTP 403 responses after switching to viewer").toEqual([]);
+});
+
+async function setLocalModel(provider: Locator, url: string, model: string) {
+  await provider.getByLabel("Provedor", { exact: true }).selectOption("local");
+  await provider.getByLabel("URL do provedor").fill(url);
+  await provider.getByLabel("Modelo").fill(model);
+}

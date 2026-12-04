@@ -1,0 +1,570 @@
+import { useQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Star } from "lucide-react";
+import { useCallback, useDeferredValue, useId, useRef, useState } from "react";
+import type { DocumentTemplate } from "@medsuite/contracts/clinical/library";
+import type { RichTextContent } from "@medsuite/contracts/consultation";
+import { newId } from "@medsuite/shared/ids";
+import { richTextToPlainText } from "@medsuite/shared/rich-text";
+import type { Editor } from "@tiptap/react";
+import {
+  createTemplateSection,
+  createTemplateSections,
+  readTemplateSections,
+  writeTemplateDocument,
+  moveTemplateSection,
+  updateTemplateSection,
+  type TemplateSection as Block,
+} from "@medsuite/client-runtime/template-sections";
+import { ClinicalEditor, type ClinicalEditorVariable } from "../../components/clinical-editor";
+import {
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  SectionHeader,
+  Select,
+  Textarea,
+} from "../../components/ui/primitives";
+import {
+  createLibraryTemplate,
+  listLibraryTemplates,
+  restoreLibraryTemplate,
+  trashLibraryTemplate,
+  updateLibraryTemplate,
+} from "../../lib/api/library";
+import { CLINICAL_TEMPLATE_VARIABLES } from "../../lib/template-variables";
+import {
+  LibraryCard,
+  LibraryDialog,
+  LibraryError,
+  LibraryRemoveDialog,
+  type LibrarySectionProps,
+  useLibraryAccess,
+  useLibraryKey,
+  useLibraryWrite,
+} from "./library-controls";
+
+const templateVariableLabels: Partial<
+  Record<(typeof CLINICAL_TEMPLATE_VARIABLES)[number]["key"], string>
+> = {
+  "paciente.idade": "Idade",
+  "paciente.nascimento": "Nascimento",
+  "paciente.cpf": "CPF",
+  alergias: "Alergias",
+};
+
+const templateVariables: readonly ClinicalEditorVariable[] = CLINICAL_TEMPLATE_VARIABLES.map(
+  ({ key, label }) => ({ key, label: templateVariableLabels[key] ?? label }),
+);
+
+export function TemplatesSection({ createOpen, closeCreate }: LibrarySectionProps) {
+  const { canWrite, canManage } = useLibraryAccess();
+  const key = useLibraryKey();
+  const write = useLibraryWrite();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [specialty, setSpecialty] = useState("");
+  const [favorites, setFavorites] = useState(false);
+  const [sort, setSort] = useState<"recent" | "most-used">("recent");
+  const [trashed, setTrashed] = useState(false);
+  const [editor, setEditor] = useState<{ item?: DocumentTemplate; preview?: boolean }>();
+  const [remove, setRemove] = useState<DocumentTemplate>();
+  const deferred = useDeferredValue(search);
+  const filters = {
+    search: deferred,
+    category,
+    specialty,
+    favorites: favorites && !trashed,
+    sort,
+    trashed,
+  };
+  const base = useQuery({ queryKey: [...key, "templates"], queryFn: () => listLibraryTemplates() });
+  const filtered = useQuery({
+    queryKey: [...key, "templates", filters],
+    queryFn: () => listLibraryTemplates(filters),
+    enabled: Boolean(
+      deferred || category || specialty || favorites || trashed || sort !== "recent",
+    ),
+  });
+  const rows = filtered.isEnabled ? filtered : base;
+  const categories = [...new Set(base.data?.map((item) => item.category))].toSorted((a, b) =>
+    a.localeCompare(b, "pt-BR"),
+  );
+  const specialties = [
+    ...new Set(base.data?.map((item) => item.specialty).filter(Boolean)),
+  ].toSorted((a, b) => a.localeCompare(b, "pt-BR"));
+  return (
+    <section className="grid gap-4">
+      <SectionHeader
+        title="Modelos de documento"
+        action={canWrite ? <Button onClick={() => setEditor({})}>Novo modelo</Button> : undefined}
+      />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Field label="Buscar modelos">
+          <Input
+            type="search"
+            value={search}
+            maxLength={200}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </Field>
+        <Field label="Categoria">
+          <Select value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">Todas</option>
+            {categories.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Especialidade">
+          <Select value={specialty} onChange={(event) => setSpecialty(event.target.value)}>
+            <option value="">Todas</option>
+            {specialties.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Ordenar por">
+          <Select
+            value={sort}
+            onChange={(event) =>
+              setSort(event.target.value === "most-used" ? "most-used" : "recent")
+            }
+          >
+            <option value="recent">Recentes</option>
+            <option value="most-used">Mais usados</option>
+          </Select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          aria-pressed={favorites && !trashed}
+          onClick={() => {
+            setTrashed(false);
+            setFavorites(!favorites || trashed);
+          }}
+        >
+          Favoritos
+        </Button>
+        <Button
+          variant="secondary"
+          aria-pressed={trashed}
+          onClick={() => {
+            setTrashed(!trashed);
+            setCategory("");
+            setSpecialty("");
+          }}
+        >
+          Lixeira
+        </Button>
+      </div>
+      <LibraryError error={rows.error ?? write.error} />
+      {rows.isPending ? <output className="block">Carregando modelos…</output> : null}
+      {rows.data?.length === 0 ? <EmptyState>Nenhum modelo encontrado.</EmptyState> : null}
+      <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+        {rows.data?.map((item) => {
+          const manage = canWrite && (item.isBuiltin || canManage(item));
+          return (
+            <LibraryCard key={item.id}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs text-clinical-muted">
+                    {[item.category, item.specialty].filter(Boolean).join(" · ")}
+                  </p>
+                  <h3 className="mt-1 font-semibold">{item.title}</h3>
+                </div>
+                {canWrite && !trashed ? (
+                  <Button
+                    variant="ghost"
+                    aria-label={
+                      item.isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"
+                    }
+                    aria-pressed={item.isFavorite}
+                    disabled={write.isPending}
+                    onClick={() =>
+                      write.mutate({
+                        run: () => updateLibraryTemplate(item.id, { isFavorite: !item.isFavorite }),
+                      })
+                    }
+                  >
+                    <Star
+                      size={18}
+                      className={
+                        item.isFavorite ? "fill-clinical-warning text-clinical-warning" : ""
+                      }
+                    />
+                  </Button>
+                ) : null}
+              </div>
+              {item.description ? (
+                <p className="text-sm text-clinical-muted">{item.description}</p>
+              ) : null}
+              {item.isDefault && !trashed ? (
+                <p className="text-xs font-semibold text-clinical-primary">Modelo padrão</p>
+              ) : null}
+              <div className="flex flex-wrap gap-1">
+                {trashed ? (
+                  manage ? (
+                    <Button
+                      variant="secondary"
+                      disabled={write.isPending}
+                      onClick={() => write.mutate({ run: () => restoreLibraryTemplate(item.id) })}
+                    >
+                      Restaurar
+                    </Button>
+                  ) : null
+                ) : (
+                  <>
+                    <Button variant="ghost" onClick={() => setEditor({ item, preview: true })}>
+                      Visualizar
+                    </Button>
+                    {manage ? (
+                      <Button variant="ghost" onClick={() => setEditor({ item })}>
+                        Editar
+                      </Button>
+                    ) : null}
+                    {canWrite ? (
+                      <Button
+                        variant="ghost"
+                        disabled={write.isPending}
+                        onClick={() =>
+                          write.mutate({
+                            run: () =>
+                              updateLibraryTemplate(item.id, { isDefault: !item.isDefault }),
+                          })
+                        }
+                      >
+                        {item.isDefault ? "Remover padrão" : "Definir como padrão"}
+                      </Button>
+                    ) : null}
+                    {manage && item.scope === "personal" ? (
+                      <Button
+                        variant="ghost"
+                        disabled={write.isPending}
+                        onClick={() =>
+                          write.mutate({
+                            run: () => updateLibraryTemplate(item.id, { scope: "organization" }),
+                          })
+                        }
+                      >
+                        Tornar da organização
+                      </Button>
+                    ) : null}
+                    {manage ? (
+                      <Button variant="ghost" onClick={() => setRemove(item)}>
+                        Enviar para lixeira
+                      </Button>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            </LibraryCard>
+          );
+        })}
+      </div>
+      {editor?.preview && editor.item ? (
+        <LibraryDialog title={editor.item.title} onClose={() => setEditor(undefined)}>
+          <TemplatePreview value={editor.item.contentJson} label={editor.item.title} />
+        </LibraryDialog>
+      ) : null}
+      {canWrite && (createOpen || (editor && !editor.preview)) ? (
+        <TemplateEditor
+          item={editor?.item}
+          onClose={() => {
+            setEditor(undefined);
+            closeCreate();
+          }}
+        />
+      ) : null}
+      {remove ? (
+        <LibraryRemoveDialog
+          name={remove.title}
+          action="Enviar para lixeira"
+          onClose={() => setRemove(undefined)}
+          onConfirm={() => trashLibraryTemplate(remove.id)}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function TemplatePreview({ value, label }: { value: RichTextContent; label: string }) {
+  return (
+    <ClinicalEditor
+      value={value}
+      onChange={() => undefined}
+      editable={false}
+      compact
+      ariaLabel={label}
+    />
+  );
+}
+
+type TemplateDraft =
+  | { mode: "rich"; document: RichTextContent }
+  | { mode: "sections"; document: RichTextContent; blocks: Block[] };
+
+function appendSectionVariable(blocks: Block[], variable: string): Block[] {
+  const index = blocks.length - 1;
+  const block = blocks[index];
+  if (!block) return [{ ...createTemplateSection(newId()), body: variable }];
+  const body = block.body ? block.body + "\n" + variable : variable;
+  if (block.body !== block.originalBody) return blocks.with(index, { ...block, body });
+  return blocks.with(index, {
+    ...block,
+    body,
+    originalBody: body,
+    nodes: [...block.nodes, { type: "paragraph", content: [{ type: "text", text: variable }] }],
+  });
+}
+
+function TemplateEditor({
+  item,
+  onClose,
+}: {
+  item: DocumentTemplate | undefined;
+  onClose: () => void;
+}) {
+  const write = useLibraryWrite();
+  const [title, setTitle] = useState(item?.title ?? "");
+  const [category, setCategory] = useState(item?.category ?? "Anamnese");
+  const [specialty, setSpecialty] = useState(item?.specialty ?? "Geral");
+  const [description, setDescription] = useState(item?.description ?? "");
+  const [draft, setDraft] = useState<TemplateDraft>(() => ({
+    mode: "rich",
+    document: item?.contentJson ?? writeTemplateDocument(createTemplateSections(newId)),
+  }));
+  const formId = useId();
+  const editorRef = useRef<Editor | null>(null);
+  const captureEditor = useCallback((editor: Editor | null) => {
+    editorRef.current = editor;
+  }, []);
+  const contentJson =
+    draft.mode === "sections"
+      ? writeTemplateDocument(draft.blocks, draft.document)
+      : draft.document;
+  const hasContent =
+    richTextToPlainText(contentJson).trim() ||
+    contentJson.content?.some(
+      (node) => node && typeof node === "object" && !Array.isArray(node) && node.type === "table",
+    );
+  const canSave = Boolean(!write.isPending && title.trim() && category.trim() && hasContent);
+
+  function switchMode(mode: TemplateDraft["mode"]) {
+    if (mode === draft.mode) return;
+    if (mode === "rich") {
+      setDraft({ mode, document: contentJson });
+    } else {
+      const blocks = readTemplateSections(contentJson.content, newId);
+      setDraft({
+        mode,
+        document: contentJson,
+        blocks: blocks.length ? blocks : [createTemplateSection(newId())],
+      });
+    }
+  }
+
+  const setBlocks = (update: (blocks: Block[]) => Block[]) =>
+    setDraft((current) =>
+      current.mode === "sections" ? { ...current, blocks: update(current.blocks) } : current,
+    );
+  const change = (key: string, patch: Pick<Block, "title"> | Pick<Block, "body">) =>
+    setBlocks((current) => updateTemplateSection(current, key, patch));
+  const reorder = (key: string, offset: number) =>
+    setBlocks((current) => moveTemplateSection(current, key, offset));
+  return (
+    <LibraryDialog
+      title={item ? "Editar modelo" : "Novo modelo"}
+      onClose={onClose}
+      busy={write.isPending}
+    >
+      <div className="grid gap-4">
+        <form
+          id={formId}
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!canSave) return;
+            const data = {
+              title: title.trim(),
+              category: category.trim(),
+              specialty: specialty.trim(),
+              description: description.trim(),
+              contentJson,
+            };
+            write.mutate({
+              run: () =>
+                item
+                  ? updateLibraryTemplate(item.id, data)
+                  : createLibraryTemplate({
+                      ...data,
+                      isDefault: false,
+                      isFavorite: false,
+                      scope: "personal",
+                    }),
+              complete: onClose,
+            });
+          }}
+        >
+          <Field label="Título">
+            <Input
+              required
+              maxLength={200}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Categoria">
+              <Input
+                required
+                maxLength={120}
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+              />
+            </Field>
+            <Field label="Especialidade">
+              <Input
+                maxLength={120}
+                value={specialty}
+                onChange={(event) => setSpecialty(event.target.value)}
+              />
+            </Field>
+          </div>
+          <Field label="Descrição">
+            <Textarea
+              maxLength={500}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </Field>
+        </form>
+        <fieldset className="flex flex-wrap gap-1" aria-label="Modo de edição">
+          <Button
+            type="button"
+            size="sm"
+            variant={draft.mode === "rich" ? "primary" : "secondary"}
+            aria-pressed={draft.mode === "rich"}
+            onClick={() => switchMode("rich")}
+          >
+            Editor completo
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={draft.mode === "sections" ? "primary" : "secondary"}
+            aria-pressed={draft.mode === "sections"}
+            onClick={() => switchMode("sections")}
+          >
+            Por seções
+          </Button>
+        </fieldset>
+        <fieldset className="flex flex-wrap gap-1">
+          <legend className="mb-1 text-xs font-medium text-clinical-text">
+            Variáveis do modelo
+          </legend>
+          {templateVariables.map(({ key, label }) => (
+            <Button
+              key={key}
+              type="button"
+              variant="secondary"
+              size="sm"
+              title={`{{${key}}}`}
+              onClick={() => {
+                const variable = `{{${key}}}`;
+                if (draft.mode === "rich")
+                  editorRef.current?.chain().focus().insertContent(variable).run();
+                else setBlocks((blocks) => appendSectionVariable(blocks, variable));
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+        </fieldset>
+        {draft.mode === "rich" ? (
+          <ClinicalEditor
+            value={draft.document}
+            onChange={(document) => setDraft({ mode: "rich", document })}
+            onReady={captureEditor}
+            variables={templateVariables}
+            placeholder="Monte a estrutura do modelo com títulos, listas, tabelas e variáveis {{...}}."
+            ariaLabel="Conteúdo do modelo"
+            compact
+          />
+        ) : (
+          <>
+            <fieldset className="grid gap-3">
+              <legend className="mb-2 font-semibold">Seções do documento</legend>
+              {draft.blocks.map((block, index) => (
+                <div
+                  key={block.key}
+                  className="grid gap-2 rounded-lg border border-clinical-border p-3"
+                >
+                  <Field label={`Título da seção ${index + 1}`}>
+                    <Input
+                      maxLength={200}
+                      value={block.title}
+                      onChange={(event) => change(block.key, { title: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Texto da seção">
+                    <Textarea
+                      maxLength={12000}
+                      value={block.body}
+                      onChange={(event) => change(block.key, { body: event.target.value })}
+                    />
+                  </Field>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={`Subir seção ${index + 1}`}
+                      disabled={index === 0}
+                      onClick={() => reorder(block.key, -1)}
+                    >
+                      <ArrowUp size={16} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={`Descer seção ${index + 1}`}
+                      disabled={index === draft.blocks.length - 1}
+                      onClick={() => reorder(block.key, 1)}
+                    >
+                      <ArrowDown size={16} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={draft.blocks.length === 1}
+                      onClick={() =>
+                        setBlocks((current) => current.filter((entry) => entry.key !== block.key))
+                      }
+                    >
+                      Remover seção
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <Button
+                className="justify-self-start"
+                type="button"
+                variant="secondary"
+                onClick={() => setBlocks((current) => [...current, createTemplateSection(newId())])}
+              >
+                Adicionar seção
+              </Button>
+            </fieldset>
+            <h3 className="font-semibold">Prévia</h3>
+            <TemplatePreview value={contentJson} label="Prévia do modelo" />
+          </>
+        )}
+        <LibraryError error={write.error} />
+        <Button type="submit" form={formId} className="justify-self-end" disabled={!canSave}>
+          Salvar modelo
+        </Button>
+      </div>
+    </LibraryDialog>
+  );
+}

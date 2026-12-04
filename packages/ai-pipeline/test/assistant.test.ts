@@ -1,0 +1,192 @@
+import { expect, test } from "bun:test";
+import type { CloudZdrProvider } from "@medsuite/contracts/ai/provider-config";
+import { MockLanguageModelV4 } from "ai/test";
+import { Effect, Layer } from "effect";
+import {
+  ClinicalAssistantPipeline,
+  ClinicalAssistantPipelineLive,
+  type AssistantResponseInput,
+} from "../src/assistant";
+import { makeModelRegistry, ModelRegistry, type InjectedModel } from "../src/model-registry";
+
+const usage = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 10, text: 10, reasoning: undefined },
+};
+const finishReason = { unified: "stop", raw: "stop" } as const;
+const generated = (text: string) => ({
+  content: [{ type: "text" as const, text }],
+  finishReason,
+  usage,
+  warnings: [],
+});
+
+const provider = {
+  kind: "cloud_zdr",
+  providerId: "test",
+  baseUrl: "https://clinic.test/v1",
+  model: "offline-model",
+  apiKeyRef: "example",
+  zdrAllowlistId: "clinic",
+  requireDeidentification: true,
+} satisfies CloudZdrProvider;
+const allowlist = [
+  { id: "clinic", providerId: "test", baseUrl: provider.baseUrl, models: ["offline-model"] },
+];
+const source = {
+  sourceKind: "knowledge_base" as const,
+  sourceId: "protocol",
+  title: "Protocolo local",
+  excerpt: "Conferir alergias registradas.",
+};
+const input: AssistantResponseInput = {
+  contextPii: { patientNames: ["Ana Pessoa"] },
+  sources: [source],
+  memories: ["Use tópicos curtos."],
+  content: "Revisão para Ana Pessoa",
+  effort: "high",
+  quickAction: "medications",
+  history: [],
+  attachments: [],
+};
+
+function layer(model: InjectedModel, deidentifier?: InjectedModel) {
+  const config = deidentifier ? { scribe: provider } : {};
+  return ClinicalAssistantPipelineLive.pipe(
+    Layer.provide(
+      Layer.succeed(
+        ModelRegistry,
+        makeModelRegistry(config, {
+          allowlist,
+          models: { scribe: model, ...(deidentifier && { deidentifier }) },
+        }),
+      ),
+    ),
+  );
+}
+
+test("Cloud ZDR refuses to initialize without local de-identification", () => {
+  const model = new MockLanguageModelV4({ doGenerate: generated("Não enviar") });
+  expect(() =>
+    makeModelRegistry({ scribe: provider }, { allowlist, models: { scribe: model } }),
+  ).toThrow("Cloud ZDR exige um modelo local de desidentificação configurado.");
+  expect(model.doGenerateCalls).toHaveLength(0);
+  expect(model.doStreamCalls).toHaveLength(0);
+});
+
+test("Cloud ZDR sanitizes the prompt and restores streamed text with local citations", async () => {
+  const redactor = new MockLanguageModelV4({
+    doGenerate: generated('{"entities":[{"text":"Ana Pessoa","category":"name"}]}'),
+  });
+  const model = new MockLanguageModelV4({
+    doStream: async ({ prompt, maxOutputTokens }) => {
+      const serialized = JSON.stringify(prompt);
+      expect(serialized).not.toContain("Ana Pessoa");
+      expect(serialized).toContain("[PII_NAME_1]");
+      expect(serialized).toContain("contraindicações");
+      expect(serialized).toContain("Use tópicos curtos");
+      expect(serialized).not.toContain('"sourceId"');
+      expect(maxOutputTokens).toBeGreaterThan(1500);
+      return {
+        stream: new ReadableStream({
+          start(controller) {
+            controller.enqueue({ type: "stream-start", warnings: [] });
+            controller.enqueue({ type: "text-start", id: "a" });
+            controller.enqueue({ type: "text-delta", id: "a", delta: "Revisão de [PII_" });
+            controller.enqueue({
+              type: "text-delta",
+              id: "a",
+              delta: "NAME_1]: confira alergias [Fonte 1] [Fonte 19].",
+            });
+            controller.enqueue({ type: "text-end", id: "a" });
+            controller.enqueue({ type: "finish", finishReason, usage });
+            controller.close();
+          },
+        }),
+      };
+    },
+  });
+  const deltas: string[] = [];
+  const output = await Effect.runPromise(
+    Effect.flatMap(ClinicalAssistantPipeline, (service) =>
+      service.streamRespond(input, (delta) => deltas.push(delta)),
+    ).pipe(Effect.provide(layer(model, redactor))),
+  );
+  expect(deltas.length).toBeGreaterThan(1);
+  expect(deltas.join("")).toContain("Ana Pessoa");
+  expect(output.content).toContain("confira alergias [1]");
+  expect(output.content).not.toContain("19");
+  expect(output.citations).toEqual([source]);
+});
+
+test("streaming honors cancellation and falls back for a generate-only model", async () => {
+  const generateOnly = new MockLanguageModelV4({ doGenerate: generated("Texto local.") });
+  const deltas: string[] = [];
+  expect(
+    await Effect.runPromise(
+      Effect.flatMap(ClinicalAssistantPipeline, (service) =>
+        service.streamRespond(input, (delta) => deltas.push(delta)),
+      ).pipe(Effect.provide(layer(generateOnly))),
+    ),
+  ).toEqual({ content: "Texto local.", citations: [] });
+  expect(deltas).toEqual(["Texto local."]);
+
+  const abort = new AbortController();
+  let receivedAbort = false;
+  const model = new MockLanguageModelV4({
+    doStream: async ({ abortSignal }) => ({
+      stream: new ReadableStream({
+        start(controller) {
+          abortSignal?.addEventListener(
+            "abort",
+            () => {
+              receivedAbort = true;
+              controller.close();
+            },
+            { once: true },
+          );
+          controller.enqueue({ type: "text-start", id: "a" });
+          controller.enqueue({ type: "text-delta", id: "a", delta: "Primeiro trecho" });
+        },
+      }),
+    }),
+  });
+  const result = Effect.runPromise(
+    Effect.flatMap(ClinicalAssistantPipeline, (service) =>
+      service.streamRespond(input, () => abort.abort(), abort.signal),
+    ).pipe(Effect.provide(layer(model))),
+  );
+  await expect(result).rejects.toThrow("Geração interrompida.");
+  expect(receivedAbort).toBe(true);
+});
+
+test("document improvement returns a proposal and only resolves supplied source indices", async () => {
+  const model = new MockLanguageModelV4({
+    doGenerate: async ({ prompt }) => {
+      expect(JSON.stringify(prompt)).toContain("Não acrescente diagnóstico");
+      return generated(
+        JSON.stringify({
+          proposedText: "Texto revisto.",
+          summary: "Pontuação ajustada.",
+          sourceNumbers: [1, 1, -1, 99],
+        }),
+      );
+    },
+  });
+  const result = await Effect.runPromise(
+    Effect.flatMap(ClinicalAssistantPipeline, (service) =>
+      service.improveDocument({
+        ...input,
+        consultationId: crypto.randomUUID(),
+        documentTitle: "Evolução",
+        currentText: "Texto revisto",
+        instruction: "Ajuste a pontuação",
+      }),
+    ).pipe(Effect.provide(layer(model))),
+  );
+  expect(result).toEqual({
+    proposedText: "Texto revisto.",
+    summary: "Pontuação ajustada.",
+    citations: [source],
+  });
+});

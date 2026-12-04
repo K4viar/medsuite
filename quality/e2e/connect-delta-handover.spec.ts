@@ -1,0 +1,145 @@
+import { expect, test } from "@playwright/test";
+import {
+  createPatientAndOpen,
+  openMainNavigation,
+  signInAsAdmin,
+  vaultRecoveryPassphrase,
+} from "./helpers";
+
+test.describe("One-time QR connect, voice meter, delta sync UI, and post-signing patient handover", () => {
+  test("connects a phone once via QR fragment link and transitions directly to Microphone Mode", async ({
+    browser,
+    page,
+    baseURL,
+  }) => {
+    await signInAsAdmin(page);
+
+    await openMainNavigation(page, "Configurações");
+    await page.getByRole("button", { name: "Equipe e sessões", exact: true }).click();
+    await page.getByTestId("generate-connect-qr").click();
+
+    const qrSvg = page.getByTestId("server-connect-qr");
+    await expect(qrSvg).toBeVisible();
+    await expect(qrSvg.locator("path")).toHaveAttribute("d", /\S/u);
+
+    const connectUrl = await page.getByTestId("server-connect-link").inputValue();
+    expect(connectUrl).toContain("/pairing#connect=");
+
+    const phoneContext = await browser.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      const phone = await phoneContext.newPage();
+      await phone.goto(connectUrl);
+      await expect(phone.getByTestId("pairing-page")).toBeVisible();
+      await expect(phone).toHaveURL(/\/pairing$/u);
+      await phone.getByRole("button", { name: "Validar e conectar" }).click();
+      await expect(phone.getByTestId("pairing-success")).toBeVisible();
+
+      await phone.getByRole("link", { name: /Entrar e usar como microfone/u }).click();
+      await expect(phone).toHaveURL(/\/login\?next=%2Fmicrophone/u);
+      const profileGroup = phone.getByRole("radiogroup", { name: "Perfis locais" });
+      if (await profileGroup.isVisible().catch(() => false)) {
+        await profileGroup.getByRole("radio", { name: /Dra\. E2E/u }).click();
+      }
+      await phone.getByLabel("Senha do perfil", { exact: true }).fill(vaultRecoveryPassphrase);
+      await phone.getByRole("button", { name: "Entrar", exact: true }).click();
+      await expect(phone.getByTestId("microphone-mode-page")).toBeVisible({ timeout: 15_000 });
+    } finally {
+      await phoneContext.close();
+    }
+  });
+
+  test("exports and preflights a signed .pepdelta file from the graphical sync panel", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+
+    await openMainNavigation(page, "Configurações");
+    await page.getByRole("button", { name: "Backup e dados", exact: true }).click();
+    const deltaPanel = page.getByTestId("vault-delta-panel");
+    await expect(deltaPanel).toBeVisible();
+    await expect(deltaPanel.getByText(/Sequência local/u)).toBeVisible();
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByTestId("delta-export-button").click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename().endsWith(".pepdelta")).toBe(true);
+    await expect(page.getByTestId("delta-export-receipt")).toContainText("SHA-256:");
+
+    const downloadedPath = await download.path();
+    expect(downloadedPath).toBeTruthy();
+    await page.getByTestId("delta-file-input").setInputFiles(downloadedPath);
+    await page.getByTestId("delta-preflight-button").click();
+    await expect(page.getByTestId("delta-preflight-preview")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("delta-preflight-preview")).toContainText("Prévia autenticada");
+    await page.getByRole("button", { name: "Descartar prévia" }).click();
+  });
+
+  test("offers post-signing share with patient and print handover on consultation closing", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+
+    const patientName = `Paciente Entrega ${Date.now()}`;
+    await createPatientAndOpen(page, {
+      name: patientName,
+      cpf: "52998224725",
+      sex: "female",
+    });
+
+    await page.getByRole("tab", { name: "Consulta", exact: true }).click();
+    await page.getByRole("button", { name: "Iniciar atendimento" }).click();
+    await expect(page.getByTestId("open-server-connect-qr")).toBeVisible();
+
+    await page.getByLabel("Motivo do atendimento").fill("Cefaleia tensional");
+    await page
+      .getByLabel("Avaliação", { exact: true })
+      .fill("Cefaleia primária sem sinais de alarme");
+    await page.getByLabel("Conduta", { exact: true }).fill("Analgesia sintomática e hidratação");
+
+    const tools = page.getByRole("complementary", { name: "Ferramentas do atendimento" });
+    await tools.getByRole("button", { name: "Condutas rápidas", exact: true }).click();
+    await tools.getByRole("button", { name: "Receitas", exact: true }).click();
+    await page.getByLabel("Medicamento", { exact: true }).fill("Dipirona 500 mg");
+    await page.getByLabel("Dose", { exact: true }).fill("500 mg");
+    await page.getByLabel("Via", { exact: true }).fill("Oral");
+    await page.getByLabel("Frequência", { exact: true }).fill("6/6h se dor");
+    await page.getByLabel("Duração", { exact: true }).fill("3 dias");
+    await page.getByLabel("Quantidade", { exact: true }).fill("1 caixa");
+    await page.getByRole("button", { name: "Revisar receita" }).click();
+    const rxDialog = page.getByRole("dialog", { name: /Revisar e emitir/u });
+    await rxDialog.getByRole("button", { name: "Confirmar emissão" }).click();
+    await expect(page.getByText("1 receitas", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Revisar e concluir" }).first().click();
+    const closeDialog = page.getByRole("dialog", { name: "Concluir atendimento" });
+    await expect(closeDialog).toContainText("1 documento assinado disponível");
+    await closeDialog.getByRole("button", { name: "Confirmar conclusão" }).click();
+
+    const handover = page.getByTestId("signed-documents-handover").first();
+    await expect(handover).toBeVisible();
+    await expect(handover).toContainText("Receita 1");
+    await expect(handover).toContainText("Assinado");
+
+    await handover.getByTestId("handover-share-all").click();
+    const shareDialog = page.getByTestId("share-signed-documents-dialog");
+    await expect(shareDialog).toBeVisible();
+    const downloadShareBtn = shareDialog.getByTestId("share-download-button");
+    await expect(downloadShareBtn).toBeDisabled();
+    await shareDialog.getByTestId("share-plaintext-confirm").check();
+    await expect(downloadShareBtn).toBeEnabled();
+    await downloadShareBtn.click();
+    await expect(shareDialog.getByTestId("share-documents-feedback")).toContainText(
+      "Arquivo pronto",
+    );
+    await shareDialog.getByRole("button", { name: "Fechar" }).click();
+
+    await handover.getByTestId("handover-print-all").click();
+    await expect(page.getByTestId("print-modal-share-patient")).toBeVisible();
+    await page.getByRole("button", { name: "Fechar" }).click();
+  });
+});

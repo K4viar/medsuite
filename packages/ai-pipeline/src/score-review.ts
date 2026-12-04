@@ -1,0 +1,306 @@
+import type { ScoreProposalCard, TriStateField } from "@medsuite/contracts/medcalc/extraction";
+import type { PendingReviewItem } from "@medsuite/contracts/realtime/audio-stream";
+import { jsonValueSchema, type JsonValue } from "@medsuite/contracts/shared";
+import { fieldSchemas } from "@medsuite/medcalc-core/calculator-fields";
+import { Schema } from "effect";
+import type { LeanCalculatorCatalogEntry } from "@medsuite/medcalc-core/lean/index";
+import { acousticSources, type ScoreSource } from "./acoustic-sources";
+import { acousticClause, reviewedAcousticClause, validateAcousticReview } from "./acoustic-review";
+import { type scoreEvidenceRules, supportsScoreEvidence } from "./score-evidence";
+
+const sameValue = Schema.toEquivalence(jsonValueSchema);
+
+type Rules = ReturnType<typeof scoreEvidenceRules>;
+type Observed = Exclude<TriStateField, { state: "Missing" }>;
+
+function observations(
+  spec: LeanCalculatorCatalogEntry,
+  field: string,
+  rules: NonNullable<ReturnType<Rules["get"]>>,
+  source: ScoreSource,
+  text: string,
+) {
+  const matches: { value: JsonValue; excerpt: string; source: ScoreSource }[] = [];
+  const choices: JsonValue[] = [true, false];
+  const units = new Set<string>();
+  for (const { terms, rule } of rules) {
+    for (const [key, part] of fieldSchemas(rule)) {
+      if (key === "unit" && Array.isArray(part.enum))
+        for (const unit of part.enum) if (typeof unit === "string") units.add(unit);
+    }
+    for (const option of terms.options)
+      if (typeof option.const === "number" || typeof option.const === "string")
+        choices.push(option.const);
+    if (Array.isArray(rule.enum))
+      choices.push(...rule.enum.filter((item): item is string => typeof item === "string"));
+  }
+  for (const excerpt of text
+    .split(/[;\n]+|(?<=\.)\s+/u)
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    const numbers = [...excerpt.matchAll(/[-+]?\d+(?:[.,]\d+)?/gu)].map(([number]) =>
+      Number(number.replace(",", ".")),
+    );
+    const measured = numbers.flatMap((value) => Array.from(units, (unit) => ({ value, unit })));
+    for (const value of new Set([...choices, ...numbers, ...measured])) {
+      if (supportsScoreEvidence(spec, field, rules, value, excerpt, text))
+        matches.push({ value, excerpt, source });
+    }
+  }
+  return matches;
+}
+
+export function reviewScoreExtraction(
+  spec: LeanCalculatorCatalogEntry,
+  rules: Rules,
+  sources: readonly ScoreSource[],
+  known: Map<string, Observed>,
+  candidate: {
+    readonly fields: readonly {
+      readonly field: string;
+      readonly pendingReview?: readonly PendingReviewItem[];
+    }[];
+    readonly pendingReview?: readonly PendingReviewItem[];
+    readonly resolvedByDoctorNoteIds?: readonly string[];
+  },
+) {
+  const context = acousticSources(sources);
+  if (!context.turns.length) return { pendingReview: [], resolvedByDoctorNoteIds: [] };
+  const passages = context.turns.flatMap(
+    (source) =>
+      source.uncertainties
+        ?.filter((span) => !span.status || span.status === "open")
+        .map((span) => ({
+          source,
+          span,
+          original: acousticClause(source, span),
+          alternatives: span.alternatives.length
+            ? span.alternatives.map(({ text }) => acousticClause(source, span, text))
+            : [acousticClause(source, span, "")],
+        })) ?? [],
+  );
+  const openIds = new Set(passages.map(({ span }) => span.id));
+  const targets = new Map<
+    string,
+    Parameters<typeof validateAcousticReview>[0]["targets"][number]
+  >();
+  for (const [field, fieldRules] of rules) {
+    let observed = known.get(field);
+    const path = `fields.${field}`;
+    const reported = [
+      ...(candidate.pendingReview ?? []),
+      ...candidate.fields
+        .filter((item) => item.field === field)
+        .flatMap((item) => item.pendingReview ?? []),
+    ].filter(
+      (item) =>
+        openIds.has(item.uncertaintyId) &&
+        item.targetDomain === "medcalc" &&
+        item.targetPath === path,
+    );
+    if (observed && observed.evidence.sourceKind !== "audio_transcript") continue;
+    const matchingAudio = passages.filter(({ source, original, alternatives }) => {
+      if (!original && !alternatives.some(Boolean)) return false;
+      if (observed) {
+        if (observed.evidence.sourceId !== source.sourceId) return false;
+        const value = observed.state === "Confirmed" ? observed.value : false;
+        return (
+          supportsScoreEvidence(spec, field, fieldRules, value, original, original) &&
+          alternatives.some(
+            (clause) => !supportsScoreEvidence(spec, field, fieldRules, value, clause, clause),
+          )
+        );
+      }
+      const originalValues = observations(spec, field, fieldRules, source, original).map(
+        ({ value }) => value,
+      );
+      return alternatives.some((clause) => {
+        const values = observations(spec, field, fieldRules, source, clause).map(
+          ({ value }) => value,
+        );
+        return (
+          originalValues.length !== values.length ||
+          originalValues.some(
+            (value) => !values.some((alternative) => sameValue(value, alternative)),
+          )
+        );
+      });
+    });
+    if (!matchingAudio.length && !reported.length) continue;
+    const higherPriority = sources
+      .filter(({ sourceKind }) => sourceKind !== "audio_transcript")
+      .flatMap((source) => observations(spec, field, fieldRules, source, source.text));
+    const priority = higherPriority.filter(
+      ({ source }) =>
+        source.sourceKind === "manual_note" || source.sourceKind === "clinician_input",
+    );
+    const authoritative = priority.length ? priority : higherPriority;
+    if (
+      authoritative[0] &&
+      authoritative.every(({ value }) => sameValue(value, authoritative[0]!.value))
+    ) {
+      const { source, value, excerpt } = authoritative[0];
+      const evidence = { sourceKind: source.sourceKind, sourceId: source.sourceId, excerpt };
+      observed =
+        value === false
+          ? { state: "ExplicitlyDenied", evidence }
+          : { state: "Confirmed", value, evidence };
+      known.set(field, observed);
+      continue;
+    }
+    if (authoritative.length) known.delete(field);
+    targets.set(path, {
+      domain: "medcalc" as const,
+      path,
+      text: observed?.state === "Confirmed" ? JSON.stringify(observed.value) : "",
+      ...(matchingAudio.length && {
+        sourceIds: matchingAudio.map(({ source }) => source.sourceId),
+      }),
+      evidenceText: matchingAudio.map(({ original }) => original).join("\n"),
+      criticalTerms: matchingAudio.flatMap(({ span }) => [
+        span.surfaceText,
+        ...span.alternatives.map(({ text }) => text),
+      ]),
+      pendingReview: [
+        ...reported,
+        ...matchingAudio.map(({ span }) => ({
+          uncertaintyId: span.id,
+          targetDomain: "medcalc" as const,
+          targetPath: path,
+          clinicalImpact: "high" as const,
+          reason: "As leituras do áudio dão respostas diferentes para esta variável.",
+        })),
+      ],
+    });
+  }
+  const review = validateAcousticReview({
+    ...context,
+    targets: [...targets.values()],
+    ...(candidate.resolvedByDoctorNoteIds && {
+      resolvedByDoctorNoteIds: candidate.resolvedByDoctorNoteIds,
+    }),
+  });
+  return {
+    ...review,
+    pendingReview: review.pendingReview.filter((item) =>
+      targets
+        .get(item.targetPath)
+        ?.pendingReview?.some((suggestion) => suggestion.uncertaintyId === item.uncertaintyId),
+    ),
+  };
+}
+
+export function resolvedScoreFields(
+  card: ScoreProposalCard,
+  spec: LeanCalculatorCatalogEntry,
+  rules: Rules,
+  sources: readonly ScoreSource[],
+  previouslyOpen?: ReadonlySet<string>,
+) {
+  const spans = new Map(
+    sources.flatMap((source) =>
+      (source.uncertainties ?? []).map((span) => [span.id, { span, source }] as const),
+    ),
+  );
+  const pendingReview = (card.pendingReview ?? []).filter((item) => {
+    const found = spans.get(item.uncertaintyId);
+    return !found?.span.status || found.span.status === "open";
+  });
+  const changedReadings = Array.from(spans.values())
+    .filter(
+      ({ span }) =>
+        previouslyOpen?.has(span.id) &&
+        span.chosenText !== undefined &&
+        span.chosenText !== span.surfaceText,
+    )
+    .map(({ source, span }) => ({
+      id: span.id,
+      source,
+      before: acousticClause(source, span),
+      after: reviewedAcousticClause(source, span),
+    }));
+  const fields = { ...card.fields };
+  for (const [field, previous] of Object.entries(fields)) {
+    const path = "fields." + field;
+    const dependencies = card.pendingReview?.filter((item) => item.targetPath === path) ?? [];
+    for (const { id, source, before, after } of changedReadings) {
+      if (
+        dependencies.some((item) => item.uncertaintyId === id) ||
+        (previous.state !== "Missing" && previous.evidence.sourceKind !== "audio_transcript")
+      )
+        continue;
+      const fieldRules = rules.get(field) ?? [];
+      if (!after && previous.evidence.sourceId === source.sourceId) return null;
+      const prior = observations(spec, field, fieldRules, source, before);
+      const next = observations(spec, field, fieldRules, source, after);
+      if (
+        prior.some((hit) => !next.some((other) => sameValue(hit.value, other.value))) ||
+        next.some((hit) => !prior.some((other) => sameValue(hit.value, other.value)))
+      )
+        return null;
+      const observed = previous.state === "Confirmed" ? previous.value : false;
+      if (
+        previous.state !== "Missing" &&
+        previous.evidence.sourceId === source.sourceId &&
+        supportsScoreEvidence(spec, field, fieldRules, observed, before, before) &&
+        !supportsScoreEvidence(spec, field, fieldRules, observed, after, after)
+      )
+        return null;
+    }
+    const decisions = dependencies.flatMap((item) => {
+      const found = spans.get(item.uncertaintyId);
+      return found?.span.status && found.span.status !== "open" ? [found] : [];
+    });
+    const [firstDecision, ...rest] = decisions;
+    if (!firstDecision) continue;
+    const remaining = pendingReview.filter((item) => item.targetPath === path);
+    const { pendingReview: _previousReview, ...original } = previous;
+    let value: TriStateField = original;
+    if (decisions.some(({ span }) => span.status !== "dismissed")) {
+      const readings = decisions
+        .filter(({ span }) => span.status !== "dismissed")
+        .map(({ span, source }) => {
+          const clause = reviewedAcousticClause(source, span);
+          return observations(spec, field, rules.get(field) ?? [], source, clause).map((match) => ({
+            value: match.value,
+            excerpt: match.excerpt,
+            span,
+          }));
+        });
+      const first = readings[0]?.[0];
+      if (
+        first &&
+        readings.every(
+          (candidates) =>
+            candidates.length > 0 && candidates.every((hit) => sameValue(hit.value, first.value)),
+        )
+      ) {
+        const evidence = {
+          sourceKind:
+            first.span.status === "resolved_by_note"
+              ? ("manual_note" as const)
+              : ("clinician_input" as const),
+          sourceId: first.span.id,
+          timestampMs: first.span.startMs,
+          excerpt: first.excerpt,
+        };
+        value =
+          first.value === false
+            ? { state: "ExplicitlyDenied", evidence }
+            : { state: "Confirmed", value: first.value, evidence };
+      } else {
+        value = {
+          state: "Missing",
+          evidence: {
+            sourceKind: "clinician_input",
+            sourceId: null,
+            checkedSources: [firstDecision.span.id, ...rest.map(({ span }) => span.id)],
+          },
+          reason: "O trecho revisado não identifica um valor único válido para este campo.",
+        };
+      }
+    }
+    fields[field] = remaining.length ? { ...value, pendingReview: remaining } : value;
+  }
+  return { fields, pendingReview };
+}

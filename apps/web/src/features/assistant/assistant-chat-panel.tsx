@@ -1,0 +1,707 @@
+import { useLocalDictation } from "../../lib/use-local-dictation";
+import { withAsyncCleanup } from "../../lib/async-cleanup";
+import { keyedJsonItems, useToast } from "@medsuite/ui";
+import type {
+  AssistantAttachment,
+  AssistantEffort,
+  AssistantMessage,
+  AssistantQuickAction,
+} from "@medsuite/contracts/ai/assistant";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowUp,
+  BookOpen,
+  Check,
+  ChevronRight,
+  Clipboard,
+  FileText,
+  HeartPulse,
+  MessageCircle,
+  Mic,
+  Paperclip,
+  Pill,
+  Plus,
+  Square,
+  X,
+} from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useConfirmDialog } from "../../components/confirm-dialog";
+import { useAccessScope } from "../../lib/access-scope";
+import { getAiSettings, queryKeys } from "../../lib/api";
+import { AiSetupLink } from "../settings/ai-setup-link";
+import {
+  cancelAssistantGeneration,
+  createAssistantThread,
+  getAssistantThread,
+  listAssistantPrompts,
+  renameAssistantThread,
+  sendAssistantMessageStream,
+} from "../../lib/api/assistant";
+
+export interface AssistantChatScope {
+  patientId?: string | undefined;
+  consultationId?: string | undefined;
+  prefillPrompt?: string | undefined;
+  promptId?: string | undefined;
+  title?: string | undefined;
+  onApplyProposal?: (text: string) => void;
+}
+
+const actions = [
+  ["clinical_support", "Suporte Clínico", HeartPulse],
+  ["medications", "Medicações", Pill],
+  ["guidance", "Orientações", MessageCircle],
+  ["documents", "Documentos", FileText],
+  ["files_reports", "Arquivos & Relatórios", BookOpen],
+] satisfies readonly [AssistantQuickAction, string, typeof HeartPulse][];
+
+const citationLabels = {
+  knowledge_base: "Base de conhecimento",
+  medcalc: "MedCalc",
+  chart: "Prontuário",
+  transcript: "Transcrição",
+};
+
+const button =
+  "inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-clinical-surface-subtle focus-visible:outline-2 focus-visible:outline-clinical-accent disabled:opacity-50";
+const inputClass =
+  "rounded-lg border border-clinical-border bg-clinical-surface px-2.5 py-1.5 text-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-clinical-accent";
+export const assistantThreadKeys = (epoch: number) =>
+  ["private", epoch, "assistantThreads"] as const;
+const threadKey = (epoch: number, id: string | undefined) =>
+  ["private", epoch, "assistantThread", id] as const;
+
+function Message({
+  message,
+  onApply,
+}: {
+  message: AssistantMessage;
+  onApply?: ((text: string) => void) | undefined;
+}) {
+  const { confirm, dialog } = useConfirmDialog();
+  const { toast } = useToast();
+  const [copyStatus, setCopyStatus] = useState("");
+  const user = message.role === "user";
+  return (
+    <article
+      aria-label={user ? "Sua mensagem" : "Resposta do Assistente Clínico"}
+      className={
+        user
+          ? "ml-auto max-w-[90%] rounded-2xl rounded-br-sm bg-clinical-accent-surface px-4 py-3"
+          : "w-full px-1 py-1"
+      }
+    >
+      <div className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</div>
+      {message.attachments.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-2 text-xs text-clinical-muted">
+          {message.attachments.map((attachment) => (
+            <li key={attachment.id}>{attachment.name}</li>
+          ))}
+        </ul>
+      )}
+      {message.citations.length > 0 && (
+        <ol aria-label="Fontes citadas" className="mt-3 flex flex-wrap gap-2">
+          {keyedJsonItems(message.citations).map(({ item: citation, key }, index) => (
+            <li key={key}>
+              <details className="rounded-lg border border-clinical-border bg-clinical-surface">
+                <summary className="cursor-pointer px-2 py-1 text-xs font-medium text-clinical-accent">
+                  {index + 1}. {citationLabels[citation.sourceKind]}
+                </summary>
+                <div className="max-w-sm px-3 pb-3 pt-1 text-xs">
+                  <p className="font-semibold">{citation.title}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-clinical-muted">
+                    {citation.excerpt}
+                  </p>
+                </div>
+              </details>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="mt-1 flex flex-wrap items-center text-clinical-muted">
+        <button
+          type="button"
+          className={button}
+          onClick={() => {
+            if (!navigator.clipboard) {
+              setCopyStatus("Área de transferência indisponível.");
+              return;
+            }
+            void (async () => {
+              try {
+                await navigator.clipboard.writeText(message.content);
+                setCopyStatus("");
+                toast({ title: "Texto copiado.", tone: "success" });
+              } catch {
+                setCopyStatus("Falha ao copiar");
+              }
+            })();
+          }}
+        >
+          <Clipboard size={14} /> Copiar
+        </button>
+        {onApply && !user && message.quickAction === "documents" && (
+          <button
+            type="button"
+            className={button}
+            onClick={async () => {
+              const approved = await confirm({
+                title: "Aplicar proposta ao documento?",
+                description: "Confirme se revisou o texto antes de aplicá-lo ao prontuário.",
+                confirmLabel: "Aplicar",
+                tone: "primary",
+              });
+              if (!approved) return;
+              onApply(message.content);
+              toast({ title: "Proposta aplicada ao documento.", tone: "success" });
+            }}
+          >
+            <Check size={14} /> Aplicar proposta
+          </button>
+        )}
+        <output className="text-xs">{copyStatus}</output>
+      </div>
+      {dialog}
+    </article>
+  );
+}
+
+interface PendingSend {
+  controller: AbortController;
+  cancellation?: Promise<unknown>;
+  threadId?: string | undefined;
+}
+
+async function streamChatMessage(
+  operation: PendingSend,
+  threadInput: Parameters<typeof createAssistantThread>[0],
+  messageInput: Parameters<typeof sendAssistantMessageStream>[1],
+  onCreated: (thread: Awaited<ReturnType<typeof createAssistantThread>>) => void,
+  onDelta: (delta: string) => void,
+) {
+  if (!operation.threadId) {
+    const created = await createAssistantThread(threadInput);
+    operation.threadId = created.id;
+    onCreated(created);
+  }
+  operation.controller.signal.throwIfAborted();
+  return sendAssistantMessageStream(operation.threadId, messageInput, {
+    signal: operation.controller.signal,
+    onDelta,
+  });
+}
+
+export function AssistantChatPanel({
+  threadId: selected,
+  scope,
+  onThreadCreated,
+  onShrink,
+  onClose,
+}: {
+  threadId?: string | undefined;
+  scope?: AssistantChatScope;
+  onThreadCreated?: (id: string) => void;
+  onShrink?: () => void;
+  onClose?: () => void;
+}) {
+  const { epoch } = useAccessScope();
+  const client = useQueryClient();
+  const providers = useQuery({ queryKey: queryKeys.aiSettings, queryFn: getAiSettings });
+  const missingProvider = providers.isSuccess && !providers.data.scribe;
+  const [createdId, setCreatedId] = useState<string>();
+  const threadId = selected ?? createdId;
+  const details = useQuery({
+    queryKey: threadKey(epoch, threadId),
+    queryFn: () => (threadId ? getAssistantThread(threadId) : Promise.resolve(null)),
+    enabled: !!threadId,
+    retry: false,
+  });
+  const thread = details.data;
+  const [title, setTitle] = useState<string>();
+  const [draft, setDraft] = useState<string>();
+  const [effortSelection, setEffort] = useState<AssistantEffort>();
+  const [actionSelection, setAction] = useState<AssistantQuickAction>();
+  const lastMessage = thread?.messages.at(-1);
+  const effort = effortSelection ?? lastMessage?.effort ?? "low";
+  const action = actionSelection ?? lastMessage?.quickAction ?? "general";
+  const [attachments, setAttachments] = useState<AssistantAttachment[]>([]);
+  const [filesOpen, openFiles] = useState(false);
+  const [attachmentTools, setAttachmentTools] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [live, setLive] = useState<{ sent: string; response: string }>();
+  const dictation = useLocalDictation();
+  const listening = dictation.state === "listening";
+  const pending = useRef<PendingSend | null>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const prompts = useQuery({
+    queryKey: ["private", epoch, "assistantPrompts"],
+    queryFn: listAssistantPrompts,
+    enabled: attachmentTools || Boolean(scope?.promptId),
+    retry: false,
+  });
+  const promptText = prompts.data?.find((prompt) => prompt.id === scope?.promptId)?.body;
+  const text = draft ?? scope?.prefillPrompt ?? promptText ?? "";
+  const allFiles = [
+    ...(thread?.messages.flatMap((message) => message.attachments) ?? []),
+    ...attachments,
+  ];
+
+  useEffect(
+    () => () => {
+      pending.current?.controller.abort();
+    },
+    [],
+  );
+  useEffect(() => {
+    const element = scroll.current;
+    if (element && (live || thread?.messages.length)) element.scrollTop = element.scrollHeight;
+  }, [live, thread?.messages.length]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const content = text.trim();
+    if (missingProvider || pending.current || !content || (threadId && !thread)) return;
+    const operation: PendingSend = { controller: new AbortController(), threadId };
+    pending.current = operation;
+    setNotice("");
+    setLive({ sent: content, response: "" });
+    await withAsyncCleanup(
+      () =>
+        streamChatMessage(
+          operation,
+          {
+            title: scope?.title || content.slice(0, 100),
+            patientId: scope?.patientId ?? null,
+            consultationId: scope?.consultationId ?? null,
+          },
+          { content, effort, quickAction: action, attachments },
+          (created) => {
+            client.setQueryData(threadKey(epoch, created.id), created);
+            setCreatedId(created.id);
+            void client.invalidateQueries({ queryKey: assistantThreadKeys(epoch) });
+          },
+          (delta) =>
+            setLive((current) => current && { ...current, response: current.response + delta }),
+        )
+          .then((saved) => {
+            client.setQueryData(threadKey(epoch, saved.id), saved);
+            void client.invalidateQueries({ queryKey: assistantThreadKeys(epoch) });
+            setDraft("");
+            setAttachments([]);
+            if (!selected) onThreadCreated?.(saved.id);
+            return undefined;
+          })
+          .catch((error: unknown) => {
+            if (!operation.controller.signal.aborted)
+              setNotice(
+                error instanceof Error ? error.message : "Não foi possível enviar a mensagem.",
+              );
+          }),
+      async () => {
+        await operation.cancellation;
+        if (pending.current === operation) {
+          pending.current = null;
+          setLive(undefined);
+        }
+      },
+    );
+  }
+
+  function stop() {
+    const operation = pending.current;
+    if (!operation || operation.controller.signal.aborted) return;
+    if (operation.threadId)
+      operation.cancellation = cancelAssistantGeneration(operation.threadId).catch(() => undefined);
+    operation.controller.abort();
+    setNotice("Geração interrompida.");
+  }
+
+  async function attach(file: File) {
+    if (!/\.(txt|md)$/iu.test(file.name) || file.size > 160000) {
+      setNotice("Escolha um arquivo de texto ou Markdown de até 40 mil caracteres.");
+      return;
+    }
+    await file
+      .text()
+      .then((excerpt) => {
+        if (excerpt.length > 40000 || attachments.length >= 5) {
+          setNotice("Anexe até cinco arquivos de até 40 mil caracteres cada.");
+          return undefined;
+        }
+        const attachment = {
+          id: crypto.randomUUID(),
+          name: file.name.slice(0, 200),
+          mimeType: /\.md$/iu.test(file.name) ? "text/markdown" : "text/plain",
+          excerpt,
+        };
+        setAttachments((current) => (current.length < 5 ? [...current, attachment] : current));
+        setNotice("");
+        return undefined;
+      })
+      .catch(() => {
+        setNotice("Não foi possível ler o arquivo.");
+      });
+  }
+
+  return (
+    <section
+      aria-label="Assistente Clínico"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-clinical-surface text-clinical-text"
+    >
+      <header className="flex flex-wrap items-center gap-1.5 border-b border-clinical-border px-3 py-2.5 sm:px-4">
+        {title !== undefined ? (
+          <form
+            className="mr-auto flex min-w-0 items-center gap-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!thread || !title.trim()) return;
+              void renameAssistantThread(thread.id, title.trim())
+                .then((saved) => {
+                  client.setQueryData(threadKey(epoch, saved.id), saved);
+                  void client.invalidateQueries({ queryKey: assistantThreadKeys(epoch) });
+                  setTitle(undefined);
+
+                  return undefined;
+                })
+                .catch((error: unknown) =>
+                  setNotice(
+                    error instanceof Error
+                      ? error.message
+                      : "Não foi possível renomear a conversa.",
+                  ),
+                );
+            }}
+          >
+            <input
+              aria-label="Título da conversa"
+              className={inputClass + " min-w-0 w-36"}
+              maxLength={200}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+            <button type="submit" className={button}>
+              Salvar
+            </button>
+            <button
+              type="button"
+              className={button}
+              aria-label="Cancelar edição do título"
+              onClick={() => setTitle(undefined)}
+            >
+              <X size={15} />
+            </button>
+          </form>
+        ) : thread ? (
+          <button
+            type="button"
+            className={button + " mr-auto min-w-0 shrink"}
+            aria-label="Renomear conversa"
+            onClick={() => setTitle(thread.title)}
+          >
+            <span className="truncate">{thread.title}</span>
+          </button>
+        ) : (
+          <h1 className="mr-auto px-1 text-sm font-semibold">
+            {scope?.title || "Assistente Clínico"}
+          </h1>
+        )}
+        <button
+          type="button"
+          className={button}
+          aria-expanded={filesOpen}
+          aria-label="Arquivos da conversa"
+          onClick={() => openFiles(!filesOpen)}
+        >
+          <Paperclip size={16} />
+          <span className="hidden lg:inline">Arquivos</span>
+        </button>
+        <Link to="/chat/list" className={button} onClick={onClose}>
+          Todos os chats
+        </Link>
+        {onShrink && (
+          <button
+            type="button"
+            className={button}
+            title="Recolher"
+            aria-label="Recolher"
+            onClick={onShrink}
+          >
+            <ChevronRight size={18} />
+          </button>
+        )}
+        {onClose && (
+          <button
+            type="button"
+            className={button}
+            title="Fechar"
+            aria-label="Fechar"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        )}
+      </header>
+      {filesOpen && (
+        <aside
+          aria-label="Arquivos da conversa"
+          className="max-h-44 overflow-y-auto border-b border-clinical-border bg-clinical-surface-subtle px-4 py-3 text-sm"
+        >
+          <h2 className="mb-2 font-semibold">Arquivos da conversa</h2>
+          {allFiles.length ? (
+            <ul>
+              {allFiles.map((attachment) => (
+                <li key={attachment.id}>
+                  <details>
+                    <summary className="cursor-pointer break-words py-1">{attachment.name}</summary>
+                    <p className="whitespace-pre-wrap break-words py-1 text-xs">
+                      {attachment.excerpt}
+                    </p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-clinical-muted">Nenhum arquivo anexado.</p>
+          )}
+        </aside>
+      )}
+      <div ref={scroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {details.isError && (
+          <p role="alert" className="p-5 text-sm text-clinical-danger">
+            {details.error.message}
+          </p>
+        )}
+        {details.isPending && threadId && (
+          <output className="block p-5 text-sm text-clinical-muted">Carregando conversa…</output>
+        )}
+        {!details.isError && (!threadId || thread) && !thread?.messages.length && !live && (
+          <div className="m-auto w-full max-w-xl px-5 py-8">
+            <div className="mb-4 inline-flex rounded-2xl bg-clinical-accent-surface p-3 text-clinical-accent">
+              <MessageCircle size={24} />
+            </div>
+            <h2 className="text-xl font-semibold sm:text-2xl">Como posso ajudar?</h2>
+            <p className="mt-2 text-sm leading-6 text-clinical-muted">
+              Apoio à decisão e redação clínica. Revise sempre antes de aplicar ao prontuário.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {actions.map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={
+                    button +
+                    " border border-clinical-border aria-pressed:border-clinical-accent aria-pressed:bg-clinical-accent-surface"
+                  }
+                  aria-pressed={action === key}
+                  onClick={() => {
+                    setAction(action === key ? "general" : key);
+                    composer.current?.focus();
+                  }}
+                >
+                  <Icon size={15} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {(Boolean(thread?.messages.length) || live) && (
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-5 sm:px-6">
+            {thread?.messages.map((message) => (
+              <Message key={message.id} message={message} onApply={scope?.onApplyProposal} />
+            ))}
+            {live && (
+              <>
+                <p className="ml-auto max-w-[90%] whitespace-pre-wrap break-words rounded-2xl bg-clinical-accent-surface px-4 py-3 text-sm">
+                  {live.sent}
+                </p>
+                <p className="whitespace-pre-wrap break-words px-1 text-sm leading-6">
+                  {live.response}
+                  <span
+                    aria-hidden="true"
+                    className="ml-1 inline-block h-3 w-1 rounded bg-clinical-accent"
+                  />
+                </p>
+                <output className="sr-only">Gerando resposta</output>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      <form
+        onSubmit={(event) => void submit(event)}
+        className="mx-auto w-full max-w-3xl p-3 sm:px-5"
+      >
+        {dictation.state === "unsupported" && (
+          <output>Ditado local em português indisponível neste navegador.</output>
+        )}
+        {dictation.state === "error" && (
+          <output>
+            Não foi possível usar o ditado local. Confira o microfone e o pacote de português do
+            navegador.
+          </output>
+        )}
+        {missingProvider && (
+          <p className="mb-2 rounded-lg bg-clinical-surface-subtle px-3 py-2 text-sm">
+            O Assistente usa o modelo de rascunho clínico. <AiSetupLink /> para enviar sua primeira
+            mensagem.
+          </p>
+        )}
+        {notice && (
+          <output className="block mb-2 rounded-lg bg-clinical-surface-subtle px-3 py-2 text-sm">
+            {notice}
+          </output>
+        )}
+        {scope?.promptId && (prompts.isError || (prompts.data && !promptText)) && (
+          <output className="block mb-2 text-sm text-clinical-danger">
+            Prompt salvo indisponível.
+          </output>
+        )}
+        <div className="rounded-2xl border border-clinical-border bg-clinical-surface-elevated p-2 focus-within:border-clinical-accent">
+          {attachments.length > 0 && (
+            <ul className="flex flex-wrap gap-2 px-1 py-2 text-xs">
+              {attachments.map((attachment) => (
+                <li
+                  key={attachment.id}
+                  className="flex max-w-full items-center gap-1 rounded-lg bg-clinical-surface-subtle px-2"
+                >
+                  <span className="truncate">{attachment.name}</span>
+                  <button
+                    type="button"
+                    disabled={!!live}
+                    className={button}
+                    aria-label={`Remover ${attachment.name}`}
+                    onClick={() =>
+                      setAttachments((current) => current.filter(({ id }) => id !== attachment.id))
+                    }
+                  >
+                    <X size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <textarea
+            ref={composer}
+            aria-label="Mensagem para o Assistente Clínico"
+            placeholder="Escreva ou fale para o Assistente Clínico o que você precisa"
+            className="min-h-20 w-full resize-y rounded-lg bg-transparent p-2 text-sm outline-offset-2 focus-visible:outline-clinical-accent"
+            value={text}
+            maxLength={20000}
+            onChange={(event) => setDraft(event.target.value)}
+            disabled={!!live || Boolean(threadId && !thread)}
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              className={button}
+              title="Anexar arquivos e prompts"
+              aria-label="Anexar arquivos e prompts"
+              aria-expanded={attachmentTools}
+              disabled={!!live}
+              onClick={() => setAttachmentTools(!attachmentTools)}
+            >
+              <Plus size={17} />
+            </button>
+            <button
+              type="button"
+              className={button}
+              title={listening ? "Parar ditado" : "Ditado por voz"}
+              aria-label={listening ? "Parar ditado" : "Ditado por voz"}
+              disabled={dictation.state === "checking" || (!!live && !listening)}
+              aria-pressed={listening}
+              onClick={() =>
+                void dictation.toggle((words) =>
+                  setDraft((previous) =>
+                    [previous ?? text, words].filter(Boolean).join(" ").slice(0, 20000),
+                  ),
+                )
+              }
+            >
+              <Mic size={16} />
+            </button>
+            <label className="mr-auto flex items-center gap-1.5 text-xs text-clinical-muted">
+              Esforço
+              <select
+                className={inputClass}
+                value={effort}
+                disabled={!!live}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "low" || value === "medium" || value === "high") setEffort(value);
+                }}
+              >
+                <option value="low">Baixo</option>
+                <option value="medium">Médio</option>
+                <option value="high">Alto</option>
+              </select>
+            </label>
+            {live ? (
+              <button type="button" className={button} onClick={stop}>
+                <Square size={14} />
+                Parar geração
+              </button>
+            ) : (
+              <button
+                type="submit"
+                title="Enviar mensagem"
+                aria-label="Enviar mensagem"
+                className={
+                  button +
+                  " bg-clinical-primary text-clinical-primary-foreground hover:bg-clinical-primary-hover"
+                }
+                disabled={missingProvider || !text.trim() || Boolean(threadId && !thread)}
+              >
+                <ArrowUp size={18} />
+              </button>
+            )}
+          </div>
+          {attachmentTools && !live && (
+            <div className="mt-2 grid gap-2 border-t border-clinical-border px-2 py-2 text-xs">
+              <label className="grid gap-1">
+                Anexar arquivo de texto ou Markdown
+                <input
+                  type="file"
+                  accept=".txt,.md"
+                  onChange={(event) => {
+                    const file = event.target.files?.item(0);
+                    if (file) void attach(file);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+              <div>
+                <p className="font-semibold">Prompts salvos</p>
+                {prompts.isPending && <p>Carregando prompts…</p>}
+                {prompts.isError && <p>Não foi possível carregar os prompts.</p>}
+                {prompts.data?.length === 0 && <p>Nenhum prompt salvo.</p>}
+                <ul className="max-h-32 overflow-y-auto">
+                  {prompts.data?.map((prompt) => (
+                    <li key={prompt.id} className="flex items-center justify-between gap-2">
+                      <span>{prompt.name}</span>
+                      <button
+                        type="button"
+                        className={button}
+                        onClick={() => {
+                          setDraft(
+                            [text, prompt.body].filter(Boolean).join("\n\n").slice(0, 20000),
+                          );
+                          setAttachmentTools(false);
+                          composer.current?.focus();
+                        }}
+                      >
+                        Preparar mensagem
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+      </form>
+    </section>
+  );
+}

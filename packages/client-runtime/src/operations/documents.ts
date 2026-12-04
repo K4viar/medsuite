@@ -1,0 +1,94 @@
+import { Schema } from "effect";
+import type {
+  CreateMedicalCertificateInput,
+  UpdateMedicalCertificateInput,
+} from "@medsuite/contracts/certificate";
+import {
+  medicalCertificateListOutputSchema,
+  medicalCertificateOutputSchema,
+} from "@medsuite/contracts/certificate";
+import type {
+  CreateExamRequestInput,
+  UpdateExamRequestInput,
+} from "@medsuite/contracts/exam-request";
+import {
+  examRequestListOutputSchema,
+  examRequestOutputSchema,
+} from "@medsuite/contracts/exam-request";
+import type { CreatePatientDocumentInput } from "@medsuite/contracts/patient-document";
+import {
+  patientDocumentListOutputSchema,
+  patientDocumentOutputSchema,
+} from "@medsuite/contracts/patient-document";
+import type { RpcClientNode } from "../rpc/protocol";
+
+export function createDocumentOperations(api: RpcClientNode) {
+  async function listExamRequests(patientId: string) {
+    const response = await api.api["exam-requests"].$get({ query: { patientId } });
+    return Schema.decodeUnknownSync(examRequestListOutputSchema)(response);
+  }
+
+  async function createExamRequest(input: CreateExamRequestInput) {
+    const response = await api.api["exam-requests"].$post({ json: input });
+    return Schema.decodeUnknownSync(examRequestOutputSchema)(response);
+  }
+
+  async function getExamRequest(id: string) {
+    const response = await api.api["exam-requests"][":id"].$get({ param: { id } });
+    return Schema.decodeUnknownSync(examRequestOutputSchema)(response);
+  }
+
+  async function updateExamRequest(id: string, input: UpdateExamRequestInput) {
+    const response = await api.api["exam-requests"][":id"].$patch({ param: { id }, json: input });
+    return Schema.decodeUnknownSync(examRequestOutputSchema)(response);
+  }
+
+  async function listPatientDocuments(patientId: string) {
+    const response = await api.api["patient-documents"].$get({ query: { patientId } });
+    return Schema.decodeUnknownSync(patientDocumentListOutputSchema)(response);
+  }
+
+  async function createPatientDocument(input: CreatePatientDocumentInput) {
+    const response = await api.api["patient-documents"].$post({ json: input, timeoutMs: 120000 });
+    return Schema.decodeUnknownSync(patientDocumentOutputSchema)(response);
+  }
+
+  async function getPatientDocument(id: string) {
+    const response = await api.api["patient-documents"][":id"].$get({ param: { id } });
+    return Schema.decodeUnknownSync(patientDocumentOutputSchema)(response);
+  }
+
+  async function listCertificates(patientId: string) {
+    const response = await api.api.certificates.$get({ query: { patientId } });
+    return Schema.decodeUnknownSync(medicalCertificateListOutputSchema)(response);
+  }
+
+  async function createCertificate(input: CreateMedicalCertificateInput) {
+    const response = await api.api.certificates.$post({ json: input });
+    return Schema.decodeUnknownSync(medicalCertificateOutputSchema)(response);
+  }
+
+  async function getCertificate(id: string) {
+    const response = await api.api.certificates[":id"].$get({ param: { id } });
+    return Schema.decodeUnknownSync(medicalCertificateOutputSchema)(response);
+  }
+
+  async function updateCertificate(id: string, input: UpdateMedicalCertificateInput) {
+    const response = await api.api.certificates[":id"].$patch({ param: { id }, json: input });
+    return Schema.decodeUnknownSync(medicalCertificateOutputSchema)(response);
+  }
+
+  return {
+    listExamRequests,
+    createExamRequest,
+    getExamRequest,
+    updateExamRequest,
+    listPatientDocuments,
+    createPatientDocument,
+    getPatientDocument,
+    listCertificates,
+    createCertificate,
+    getCertificate,
+    updateCertificate,
+  };
+}

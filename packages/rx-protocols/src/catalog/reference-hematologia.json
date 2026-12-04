@@ -1,0 +1,283 @@
+[
+  {
+    "protocolId": "ref-anemia-ferropriva",
+    "name": "Anemia ferropriva",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Hematologia"],
+    "keywords": [
+      "anemia ferropriva",
+      "ferropenia",
+      "deficiência de ferro",
+      "ferritina baixa",
+      "sulfato ferroso"
+    ],
+    "indications": "Investigação etiológica e reposição oral ou parenteral de ferro na anemia ferropriva.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 92,
+        "label": "Fonte p092",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 93,
+        "label": "Fonte p093",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0046"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0046:1",
+        "title": "Investigação inicial",
+        "text": "O guia recomenda avaliar sangramento, déficit de absorção e ingestão insuficiente de ferro. Alerta que sintomas nem sempre acompanham o valor da hemoglobina.",
+        "sourcePages": [
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0046:2",
+        "title": "Ferro por via oral",
+        "text": "Sulfato ferroso 300 mg, equivalente a 60 mg de ferro elementar\n\n- O documento propõe um comprimido antes do café, almoço e jantar.\n- Recomenda não ingerir laticínios no mesmo horário e menciona administração com alimentos ácidos.\n- Pediatria: 3 a 6 mg de ferro elementar/kg/dia, em gotas ou xarope, conforme a fonte.\n\nApresentações citadas\n\n- Comprimido: 60 mg de ferro elementar.\n- Gotas: 1 mg de ferro elementar por gota.\n- Xarope: 50 mg de ferro elementar em 10 mL.\n\nFrequência oral e ferro elementar\n\nO esquema de três administrações diárias e a equivalência entre apresentações precisam ser confrontados com evidência atual e a formulação disponível.",
+        "sourcePages": [
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0046:3",
+        "title": "Ferro parenteral",
+        "text": "Hidróxido férrico (Noripurum®) 100 mg/5 mL\n\n- O guia descreve diluir 5 a 10 mL em 250 mL de SF 0,9%.\n- Infundir ao longo de pelo menos 30 minutos.\n- Frequência citada: uma a três aplicações por semana, conforme cálculo do déficit.\n\nCarboximaltose férrica (Ferinject®) 50 mg/mL\n\n- Dose baseada no cálculo do déficit.\n- Diluição descrita em 100 a 250 mL de SF 0,9%.\n- Frequência no guia: uma aplicação semanal, infundida em 10 a 15 minutos.\n\nFormulação intravenosa\n\nConferir dose máxima por aplicação, estabilidade, velocidade de infusão, monitorização e protocolos específicos do produto antes do preparo.",
+        "sourcePages": [
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-neutropenia-febril",
+    "name": "Neutropenia febril",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Hematologia", "Infectologia"],
+    "keywords": [
+      "neutropenia febril",
+      "febre neutropênica",
+      "paciente oncológico febril",
+      "neutrófilos baixos",
+      "escore MASCC"
+    ],
+    "indications": "Estratificação de risco e antibioticoterapia empírica imediata na neutropenia febril.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 93,
+        "label": "Fonte p093",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 94,
+        "label": "Fonte p094",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0047"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0023",
+        "dcb": "Cefepima"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0085",
+        "dcb": "Meropenem"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0107",
+        "dcb": "Piperacilina e tazobactam"
+      },
+      {
+        "sourceId": "FRM-0128",
+        "dcb": "Vancomicina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0047:1",
+        "title": "Estratificação inicial descrita",
+        "text": "O PDF recomenda:\n\n- Utilizar o escore MASCC para avaliar risco.\n- Considerar estabilidade hemodinâmica e viabilidade de tratamento domiciliar.\n- Individualizar duração da antibioticoterapia segundo foco infeccioso e evolução clínica.",
+        "sourcePages": [
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 94,
+            "label": "Fonte p094",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0047:2",
+        "title": "Esquema oral listado",
+        "text": "O guia apresenta uma associação, não duas alternativas independentes:\n\n- Ciprofloxacino 500 mg VO: um comprimido a cada 12 horas, por 10 a 14 dias.\n- Amoxicilina + clavulanato 875/125 mg VO: um comprimido a cada 12 horas, por 10 a 14 dias.\n\nSeleção criteriosa\n\nA indicação de tratamento ambulatorial, a escolha dos fármacos e a duração dependem de critérios de risco, microbiologia e diretriz local. Não assumir que o esquema serve para qualquer paciente classificado como baixo risco.",
+        "sourcePages": [
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 94,
+            "label": "Fonte p094",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0047:3",
+        "title": "Alto risco: internação hospitalar",
+        "text": "O documento orienta acesso venoso e cuidados alimentares. Como alternativas de antibioticoterapia empírica, cita:\n\nCefepima\n\n- 2 g EV a cada 8 horas.\n\nOU: piperacilina + tazobactam\n\n- 4,5 g EV a cada 6 horas.\n\nOU: meropenem\n\n- 1 g IV a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 94,
+            "label": "Fonte p094",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0047:4",
+        "title": "Suspeita de infecção de pele ou relacionada a cateter",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 94,
+            "label": "Fonte p094",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0047:5",
+        "title": "Suspeita de infecção por *Clostridioides difficile*",
+        "text": "A fonte acrescenta:\n\n- Metronidazol 400 mg VO, um comprimido a cada 8 horas.\n\nReavaliar indicação\n\nO tratamento de C. difficile depende da gravidade e de recomendações atualizadas. Esta linha documenta apenas o conteúdo do guia.",
+        "sourcePages": [
+          {
+            "page": 93,
+            "label": "Fonte p093",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 94,
+            "label": "Fonte p094",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

@@ -1,0 +1,473 @@
+import { AiPipelineError, reconcileDiarization, TranscriptionEngine } from "@medsuite/ai-pipeline";
+import { prepareTranscriptFinal } from "@medsuite/clinical-facts/record";
+import type { SttProvider } from "@medsuite/contracts/ai/provider-config";
+import type { LiveAudioOptions } from "./encounter-transcription";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import type { AudioStreamId } from "@medsuite/contracts/primitives/ids";
+import {
+  audioFinalizationTimeoutMs,
+  audioStartTimeoutMs,
+  type AudioStreamConfig,
+} from "@medsuite/contracts/realtime/audio-stream";
+import { AudioStreamManager, type AudioFrame } from "@medsuite/realtime-sync";
+import { nativeVaultReducer } from "@medsuite/projections/system-audit";
+import { AppError } from "@medsuite/shared/errors";
+import {
+  Context,
+  Deferred,
+  Effect,
+  Fiber,
+  Layer,
+  PubSub,
+  Queue,
+  Schedule,
+  Semaphore,
+  Stream,
+} from "effect";
+import { existsSync } from "node:fs";
+import { hasVaultSession } from "../auth/local-auth";
+import { aiSettings, AiSettingsService, localEndpoint } from "./ai-settings";
+import { encounterContext, EncounterAiService } from "./encounter-ai";
+import type { EncounterScope } from "./encounter-collaboration";
+import { EncounterEvents } from "./encounter-events";
+import { stableId, vaultAccessId } from "./encounter-identity";
+import { diarizeLocalAudio, pcmWave } from "./local-transcription";
+import { NativeClinicalService } from "./native-clinical";
+import { JobQueueFullError, NativeJobsService } from "./native-jobs";
+import { VaultLifecycleService } from "./vault-lifecycle";
+import {
+  hasNemotronInstallation,
+  nemotronInstallationFor,
+  nemotronVramMib,
+} from "./nemotron-transcription";
+import { GpuScheduler } from "./gpu-scheduler";
+import { RecordingTranscripts } from "./recording-transcripts";
+import { releaseConfiguredStrata } from "./strata-gpu-handoff";
+
+const whisperMaxPcmBytes = 15 * 60 * 32000;
+const nemotronMaxPcmBytes = 120 * 60 * 32000;
+interface RecordingAccess {
+  readonly actor: NativeActor;
+  readonly scope: EncounterScope;
+  readonly sessionId: string;
+  readonly captureExpiresAt?: number;
+}
+
+interface Recording {
+  readonly access: RecordingAccess;
+  readonly provider: SttProvider;
+  readonly config: AudioStreamConfig;
+  readonly transcripts: RecordingTranscripts;
+  readonly capture: {
+    readonly changed: Queue.Queue<void>;
+    nextSequence: number;
+    finished: boolean;
+  };
+  readonly fiber: Fiber.Fiber<void, unknown>;
+  bytes: number;
+  expiresAt: number;
+  phase: "starting" | "recording" | "stopping";
+}
+export function makeEncounterAudioLayer(options: LiveAudioOptions = {}) {
+  return Layer.effect(EncounterAudioService, makeEncounterAudio(options));
+}
+
+const makeEncounterAudio = (options: LiveAudioOptions) =>
+  Effect.gen(function* () {
+    const audio = yield* AudioStreamManager;
+    const engine = yield* TranscriptionEngine;
+    const clinical = yield* NativeClinicalService;
+    const jobs = yield* NativeJobsService;
+    const ai = yield* EncounterAiService;
+    const settings = yield* AiSettingsService;
+    const scheduler = yield* Effect.serviceOption(GpuScheduler);
+    const events = yield* EncounterEvents;
+    const vaults = yield* VaultLifecycleService;
+    const lifetime = yield* Effect.scope;
+    const gate = yield* Semaphore.make(1);
+    const recordings = new Map<AudioStreamId, Recording>();
+    const clear = (streamId: AudioStreamId, recording: Recording) =>
+      Effect.gen(function* () {
+        if (recordings.get(streamId) !== recording) return;
+        recordings.delete(streamId);
+        yield* Fiber.interrupt(recording.fiber);
+        yield* Queue.shutdown(recording.capture.changed);
+        yield* audio.discardStream(streamId);
+      });
+    const purge = vaults.withVault((vault) =>
+      Effect.try({
+        try: () => vault.purgeExpiredBlobs(),
+        catch: (error) => error,
+      }),
+    );
+    const authorize = <A>(
+      { actor, scope, sessionId }: RecordingAccess,
+      work: Parameters<typeof clinical.perform<A>>[1],
+    ) =>
+      clinical.perform(actor, (repo) => {
+        const { patient } = encounterContext(repo, scope.encounterId, true);
+        if (
+          patient.id !== scope.patientId ||
+          vaultAccessId(repo.context.vault) !== scope.vaultId ||
+          !hasVaultSession(repo.context.vault, sessionId, actor.id)
+        )
+          throw new AppError("Sessão de áudio encerrada.", 401);
+        return work(repo);
+      });
+    const owned = (id: AudioStreamId, access: RecordingAccess) =>
+      Effect.try({
+        try: () => {
+          const recording = recordings.get(id);
+          if (
+            !recording ||
+            recording.access.actor.id !== access.actor.id ||
+            recording.access.scope.vaultId !== access.scope.vaultId ||
+            recording.access.scope.encounterId !== access.scope.encounterId ||
+            recording.access.sessionId !== access.sessionId ||
+            recording.access.captureExpiresAt !== access.captureExpiresAt ||
+            (access.captureExpiresAt ?? Infinity) <= Date.now()
+          )
+            throw new AppError("Fluxo de áudio indisponível.", 404);
+          return recording;
+        },
+        catch: (error) => error,
+      });
+    const refresh = (recording: Recording) => {
+      recording.expiresAt = Date.now() + Math.max(30, recording.config.ttlSeconds) * 1000;
+    };
+    function finalize(id: AudioStreamId, recording: Recording, queueFollowups: boolean) {
+      const { actor, scope } = recording.access;
+      const flush = Effect.gen(function* () {
+        yield* authorize(recording.access, () => undefined);
+        if (recording.bytes) {
+          const chunks = yield* audio.withStagedAudio(id, (data) => Array.fromAsync(data));
+          yield* authorize(recording.access, ({ context }) =>
+            context.vault.writeBlob(scope.patientId, id, chunks, {
+              retentionPolicy: "ephemeral_audio",
+              ttlSeconds: recording.config.ttlSeconds,
+            }),
+          ).pipe(Effect.ensuring(Effect.sync(() => chunks.forEach((chunk) => chunk.fill(0)))));
+        }
+        recording.capture.finished = true;
+        yield* Queue.offer(recording.capture.changed, undefined);
+        const result = yield* Fiber.await(recording.fiber);
+        if (result._tag === "Failure") return yield* Effect.failCause(result.cause);
+        const warnings: string[] = [];
+        const onQueueFull = (message: string) => (error: unknown) =>
+          error instanceof JobQueueFullError
+            ? Effect.sync(() => {
+                warnings.push(message);
+              })
+            : Effect.fail(error);
+        if (queueFollowups && recording.transcripts.turns.size) {
+          const turns = [...recording.transcripts.turns.values()];
+          const provider = recording.provider;
+          if (provider.kind === "local")
+            yield* jobs
+              .enqueue(actor, "encounter.diarization", stableId("diarization", id), { id }, () =>
+                Effect.gen(function* () {
+                  const wave = yield* authorize(recording.access, ({ context }) => {
+                    const blob = context.vault.blobInfo(id);
+                    if (
+                      blob.retentionPolicy !== "ephemeral_audio" ||
+                      Date.parse(blob.expiresAt) <= Date.now()
+                    )
+                      throw new AppError("Áudio expirado.", 404);
+                    const pcm = context.vault.readBlob(id, whisperMaxPcmBytes);
+                    try {
+                      return pcmWave([pcm], pcm.byteLength);
+                    } finally {
+                      pcm.fill(0);
+                    }
+                  });
+                  const reconciled = yield* reconcileDiarization(turns, async (_, signal) => {
+                    const speakers = await (options.diarize ?? diarizeLocalAudio)(
+                      provider,
+                      wave,
+                      turns.map(({ kind: ignored, ...turn }) => ({
+                        ...turn,
+                        factType: "transcript_final",
+                      })),
+                      signal,
+                    );
+                    return (
+                      speakers && new Map(speakers.map(({ turnId, speaker }) => [turnId, speaker]))
+                    );
+                  }).pipe(Effect.ensuring(Effect.sync(() => wave.fill(0))));
+                  if (!reconciled) return { type: "diarization" as const };
+                  yield* authorize(recording.access, ({ context }) => {
+                    for (const { kind: _, ...turn } of reconciled) {
+                      const previous = context.find("transcriptFinal", turn.turnId);
+                      if (previous && !previous.entity.diarizationReconciled)
+                        context.vault.append(
+                          prepareTranscriptFinal(
+                            context.actor,
+                            { ...turn, factType: "transcript_final" },
+                            stableId("reconciled", turn.turnId),
+                            previous,
+                          ),
+                          nativeVaultReducer,
+                        );
+                    }
+                  });
+                  return { type: "diarization" as const };
+                }),
+              )
+              .pipe(Effect.catch(onQueueFull("Identifique os falantes manualmente.")));
+          const canGenerate = yield* authorize(recording.access, ({ context }) =>
+            settings.hasProposalRoles(aiSettings(context)),
+          );
+          if (canGenerate)
+            yield* jobs
+              .enqueue(actor, "encounter.proposals", stableId("proposals", id), { id }, () =>
+                Effect.gen(function* () {
+                  yield* authorize(recording.access, () => undefined);
+                  yield* ai.proposeEncounterBundle(actor, scope.encounterId);
+                  return { type: "proposals" as const };
+                }),
+              )
+              .pipe(Effect.catch(onQueueFull("Tente gerar as propostas pelo atendimento.")));
+        }
+        return {
+          streamId: id,
+          ...(warnings.length && {
+            warning: `Transcrição salva. A fila de tarefas está cheia. ${warnings.join(" ")}`,
+          }),
+        };
+      });
+      return Effect.ensuring(
+        flush.pipe(
+          Effect.timeout(
+            recording.provider.kind === "nemotron" ? audioFinalizationTimeoutMs : 60_000,
+          ),
+        ),
+        gate.withPermits(1)(clear(id, recording)).pipe(Effect.ignore),
+      );
+    }
+
+    const expiry = gate.withPermits(1)(
+      Effect.gen(function* () {
+        const now = Date.now();
+        for (const [id, recording] of recordings) {
+          if (recording.phase !== "recording") continue;
+          if ((recording.access.captureExpiresAt ?? Infinity) <= now) {
+            recording.phase = "stopping";
+            yield* finalize(id, recording, false).pipe(Effect.ignore, Effect.forkScoped);
+          } else if (recording.expiresAt <= now) {
+            yield* clear(id, recording).pipe(Effect.ignore);
+          }
+        }
+      }),
+    );
+    yield* expiry.pipe(Effect.repeat(Schedule.spaced("1 second")), Effect.forkScoped);
+    yield* purge.pipe(Effect.ignore, Effect.repeat(Schedule.spaced("1 minute")), Effect.forkScoped);
+    return {
+      start: (access: RecordingAccess, streamId: AudioStreamId, config: AudioStreamConfig) =>
+        Effect.acquireUseRelease(
+          gate.withPermits(1)(
+            Effect.gen(function* () {
+              const { scope, captureExpiresAt } = access;
+              if (recordings.size >= 10 || recordings.has(streamId) || config.ttlSeconds > 86400)
+                return yield* Effect.fail(
+                  new AppError("Não foi possível iniciar a captura de áudio.", 409),
+                );
+              const { provider, aiConfig } = yield* authorize(access, ({ context }) => {
+                if ((captureExpiresAt ?? Infinity) <= Date.now())
+                  throw new AppError("Sessão de áudio encerrada.", 401);
+                if (context.find("transcriptFinal", stableId("transcript", streamId, "0")))
+                  throw new AppError("Identificador de áudio já utilizado.", 409);
+                const savedSettings = aiSettings(context);
+                const clinicianConfig = options.managedAiSettings?.(savedSettings) ?? savedSettings;
+                const stt: SttProvider | undefined = options.resolveNemotronInstallation?.()
+                  ? { kind: "nemotron" }
+                  : clinicianConfig.stt;
+                if (!stt) throw new AppError("Configure a transcrição local.", 409);
+                if (
+                  stt.kind === "nemotron" &&
+                  (!options.sidecarPath ||
+                    !existsSync(options.sidecarPath) ||
+                    !hasNemotronInstallation(nemotronInstallationFor(options)))
+                )
+                  throw new AppError("Instale o motor Nemotron no servidor da clínica.", 409);
+                return { provider: stt, aiConfig: clinicianConfig };
+              });
+              const admitted = yield* Deferred.make<void, unknown>();
+              const started = yield* Deferred.make<void>();
+              const changed = yield* Queue.sliding<void>(1);
+              const capture = { changed, nextSequence: 0, finished: false };
+              const nextFrame = (
+                sequence: number,
+              ): Effect.Effect<readonly [Uint8Array, number] | undefined, AiPipelineError> =>
+                Effect.suspend(() => {
+                  if (sequence < capture.nextSequence) {
+                    return audio.readStagedFrame(streamId, sequence).pipe(
+                      Effect.map((frame) => [frame, sequence + 1] as const),
+                      Effect.mapError(
+                        () => new AiPipelineError({ message: "Falha ao ler o áudio temporário." }),
+                      ),
+                    );
+                  }
+                  if (capture.finished) return Effect.succeed(undefined);
+                  return Queue.take(changed).pipe(Effect.andThen(nextFrame(sequence)));
+                });
+              const pcm = Stream.unfold(0, nextFrame).pipe(
+                Stream.onStart(Deferred.succeed(admitted, undefined)),
+              );
+              const transcripts = new RecordingTranscripts();
+              const work = Stream.runForEach(
+                engine.transcribe({ ...scope, streamId, frames: pcm, localProvider: provider }),
+                (event) =>
+                  Effect.gen(function* () {
+                    if (event.kind === "interim") {
+                      yield* audio.validateInterim(event);
+                      if (!transcripts.interim(event)) return;
+                    }
+                    const payload =
+                      event.kind === "interim"
+                        ? event
+                        : yield* authorize(access, ({ context }) =>
+                            transcripts.accept(context, event, provider.kind === "nemotron"),
+                          );
+                    if (payload)
+                      yield* PubSub.publish(events, {
+                        vaultId: scope.vaultId,
+                        message: { version: 1, type: "transcript", payload },
+                      });
+                  }),
+              );
+              let transcribe = authorize(access, () => undefined).pipe(Effect.andThen(work));
+              if (provider.kind === "nemotron") {
+                transcribe = transcribe.pipe(
+                  Effect.retry({ times: 1, while: (error) => error instanceof AiPipelineError }),
+                  Effect.onExit(() =>
+                    authorize(access, ({ context }) =>
+                      transcripts.finish(context, scope.patientId, scope.encounterId),
+                    ),
+                  ),
+                );
+              } else {
+                transcribe = Deferred.succeed(admitted, undefined).pipe(
+                  Effect.andThen(Deferred.await(started)),
+                  Effect.andThen(transcribe),
+                );
+              }
+              if (provider.kind === "nemotron" && scheduler._tag === "Some") {
+                transcribe = scheduler.value.withLease("nemotron", transcribe, (timeoutMs) =>
+                  releaseConfiguredStrata(aiConfig, localEndpoint, nemotronVramMib, timeoutMs),
+                );
+              }
+              const fiber = yield* Effect.forkIn(
+                transcribe.pipe(
+                  Effect.onExit((exit) =>
+                    exit._tag === "Failure"
+                      ? Deferred.failCause(admitted, exit.cause)
+                      : Effect.void,
+                  ),
+                ),
+                lifetime,
+              );
+              const recording: Recording = {
+                access,
+                provider,
+                config,
+                transcripts,
+                capture,
+                fiber,
+                bytes: 0,
+                expiresAt: 0,
+                phase: "starting",
+              };
+              recordings.set(streamId, recording);
+              return { started, admitted, recording };
+            }),
+          ),
+          ({ started, admitted, recording }) =>
+            Deferred.await(admitted).pipe(
+              Effect.timeoutOrElse({
+                duration: audioStartTimeoutMs,
+                orElse: () =>
+                  Effect.fail(
+                    new AppError(
+                      "O motor de transcrição não ficou pronto em 4 minutos. Confira Recursos locais.",
+                      503,
+                    ),
+                  ),
+              }),
+              Effect.andThen(
+                gate.withPermits(1)(
+                  Effect.gen(function* () {
+                    yield* owned(streamId, access);
+                    yield* authorize(access, () => undefined);
+                    const ack = yield* audio.startStream({
+                      ...access.scope,
+                      streamId,
+                      config: { ...config, ttlSeconds: Math.max(30, config.ttlSeconds) },
+                    });
+                    recording.phase = "recording";
+                    refresh(recording);
+                    yield* Deferred.succeed(started, undefined);
+                    return ack;
+                  }),
+                ),
+              ),
+            ),
+          ({ recording }, exit) =>
+            exit._tag === "Failure"
+              ? gate.withPermits(1)(clear(streamId, recording)).pipe(Effect.ignore)
+              : Effect.void,
+        ),
+      append: (access: RecordingAccess, frame: AudioFrame) =>
+        gate.withPermits(1)(
+          Effect.gen(function* () {
+            const recording = yield* owned(frame.streamId, access);
+            const nemotron = recording.provider.kind === "nemotron";
+            if (
+              recording.phase !== "recording" ||
+              recording.bytes + frame.pcm.byteLength >
+                (nemotron ? nemotronMaxPcmBytes : whisperMaxPcmBytes)
+            )
+              return yield* Effect.fail(new AppError("Limite da captura de áudio atingido.", 409));
+            if (!nemotron && recording.fiber.pollUnsafe())
+              return yield* Effect.fail(new AppError("Transcrição local encerrada.", 409));
+            const ack = yield* audio.appendFrame(frame);
+            recording.capture.nextSequence = ack.lastAckedSequence + 1;
+            yield* Queue.offer(recording.capture.changed, undefined);
+            recording.bytes += frame.pcm.byteLength;
+            refresh(recording);
+            return ack;
+          }),
+        ),
+      resume: (access: RecordingAccess, id: AudioStreamId, sequence: number) =>
+        gate.withPermits(1)(
+          Effect.gen(function* () {
+            const recording = yield* owned(id, access);
+            if (recording.phase !== "recording")
+              return yield* Effect.fail(new AppError("Fluxo já finalizado.", 409));
+            return yield* audio.resumeStream(id, sequence);
+          }),
+        ),
+      stop: (access: RecordingAccess, id: AudioStreamId) =>
+        Effect.gen(function* () {
+          const recording = yield* gate.withPermits(1)(
+            Effect.gen(function* () {
+              const recordingLocal = yield* owned(id, access);
+              if (recordingLocal.phase !== "recording")
+                return yield* Effect.fail(new AppError("A captura já está sendo finalizada.", 409));
+              recordingLocal.phase = "stopping";
+              return recordingLocal;
+            }),
+          );
+          return yield* finalize(id, recording, true);
+        }),
+      purgeExpiredBlobs: purge,
+      clear: gate.withPermits(1)(
+        Effect.gen(function* () {
+          for (const [id, recording] of recordings) yield* clear(id, recording).pipe(Effect.ignore);
+        }),
+      ),
+    };
+  });
+export class EncounterAudioService extends Context.Service<
+  EncounterAudioService,
+  Effect.Success<ReturnType<typeof makeEncounterAudio>>
+>()("@medsuite/EncounterAudioService") {}

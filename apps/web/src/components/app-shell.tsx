@@ -1,0 +1,856 @@
+import { withAsyncCleanup } from "../lib/async-cleanup";
+import type { Role } from "@medsuite/contracts/permissions";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import {
+  Avatar,
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  PerformanceModeProvider,
+  ToastProvider,
+  usePerformanceMode,
+} from "@medsuite/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  Calculator,
+  ClipboardList,
+  HelpCircle,
+  KeyRound,
+  LayoutDashboard,
+  LockKeyhole,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+  ChevronsUpDown,
+  ChevronDown,
+  Gauge,
+  Settings,
+  Users,
+  X,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { WebSocketProvider, useWebSocketStatus } from "../features/websocket";
+import { AssistantDock, AssistantDockProvider } from "../features/assistant/assistant-dock-context";
+import {
+  clearPrivateClientState,
+  pausePrivateAccess,
+  resumePrivateAccess,
+  useAccessScope,
+} from "../lib/access-scope";
+import { getSession, lockSession, queryKeys } from "../lib/api";
+import { nativeVault } from "../lib/api/native-vault";
+import { nativeKeys, vaultStatusKey } from "../lib/native-private-state";
+import { HeaderStatusBar } from "./header-status-bar";
+import { Button } from "./ui/primitives";
+import {
+  canSeeTarget,
+  CommandPalette,
+  navigationGroups,
+  quickCreate,
+  targetHref,
+  useCommandPaletteShortcut,
+} from "./command-palette";
+import { useDialogFocus } from "./use-dialog-focus";
+import { VaultAccessGate } from "./vault-access-gate";
+
+const clinicalShellVariant = { kind: "clinical" } satisfies AppShellVariant;
+
+const publicPaths = new Set(["/login", "/setup", "/pairing"]);
+const onboardingKey = "pep-local-onboarding-seen";
+const isMac =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+const shortcutModifier = isMac ? "⌘" : "Ctrl+";
+const searchShortcut = `${shortcutModifier}K`;
+const lockShortcut = `${shortcutModifier}L`;
+
+function routeStageKey(pathname: string) {
+  return pathname === "/settings/trash" ? "/settings" : pathname;
+}
+
+function hasSeenOnboarding(): boolean {
+  try {
+    return localStorage.getItem(onboardingKey) === "true";
+  } catch {
+    return true;
+  }
+}
+
+function SessionLayout() {
+  const location = useLocation();
+  const isPublic = publicPaths.has(location.pathname);
+  const isMedCalcRoute =
+    location.pathname === "/calculators" || location.pathname.startsWith("/calculators/");
+  const sessionQuery = useQuery({ queryKey: queryKeys.session, queryFn: getSession });
+
+  if (sessionQuery.isLoading) {
+    return (
+      <output
+        className="flex min-h-screen items-center justify-center text-sm text-clinical-muted"
+
+        aria-live="polite"
+      >
+        Carregando sessão...
+      </output>
+    );
+  }
+
+  if (!sessionQuery.data?.authenticated && !isPublic) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (sessionQuery.data?.authenticated && isPublic) {
+    return <Navigate to="/" replace />;
+  }
+
+  const session = sessionQuery.data;
+  if (!session) {
+    return (
+      <output
+        className="flex min-h-screen items-center justify-center text-sm text-clinical-muted"
+
+        aria-live="polite"
+      >
+        Carregando sessão...
+      </output>
+    );
+  }
+
+  if (isPublic) {
+    return <Outlet />;
+  }
+
+  const role = session.user?.role ?? "viewer";
+  return (
+    <WebSocketProvider authenticated={session.authenticated}>
+      {isMedCalcRoute ? (
+        <PerformanceModeProvider>
+          <MedCalcLayout role={role} />
+        </PerformanceModeProvider>
+      ) : (
+        <AppShell userName={session.user?.name ?? "Usuário"} role={role} />
+      )}
+    </WebSocketProvider>
+  );
+}
+
+const AppShellSlots = createContext<ReactNode>(null);
+
+export function AppShell(props: AppShellProps) {
+  return (
+    <PerformanceModeProvider>
+      <ToastProvider>
+        <AssistantDockProvider>
+          <Shell {...props} />
+        </AssistantDockProvider>
+      </ToastProvider>
+    </PerformanceModeProvider>
+  );
+}
+
+function Shell({ userName, role, variant = clinicalShellVariant, headerSlots }: AppShellProps) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const ws = useWebSocketStatus();
+  const access = useAccessScope();
+  const location = useLocation();
+  const integratedSlots = useContext(AppShellSlots);
+  const [collapsed, setCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const mobileMenuTrigger = useRef<HTMLButtonElement>(null);
+  const paletteFromMobile = useRef(false);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  const clinical = variant.kind === "clinical";
+  useCommandPaletteShortcut(clinical ? location.pathname : null, openPalette);
+  const [helpOpen, setHelpOpen] = useState(
+    () => variant.kind === "clinical" && !hasSeenOnboarding(),
+  );
+  const showHelp = useCallback(() => setHelpOpen(true), []);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (paletteOpen || !paletteFromMobile.current) return;
+    paletteFromMobile.current = false;
+    mobileMenuTrigger.current?.focus();
+  }, [paletteOpen]);
+
+  const vaultStatusQuery = useQuery({
+    queryKey: vaultStatusKey(access),
+    queryFn: ({ signal }) => nativeVault.status(signal),
+    enabled: variant.kind === "clinical",
+    retry: false,
+    staleTime: 10_000,
+  });
+
+  const inactivityMinutes =
+    vaultStatusQuery.data && "inactivityTimeoutMinutes" in vaultStatusQuery.data
+      ? vaultStatusQuery.data.inactivityTimeoutMinutes
+      : null;
+
+  const { mutate: lockCurrentSession, isPending: lockingSession } = useMutation({
+    mutationFn: async () => {
+      const sessionKey = queryKeys.session;
+      flushSync(() => {
+        pausePrivateAccess();
+      });
+      await withAsyncCleanup(
+        async () => {
+          await queryClient.cancelQueries({ queryKey: ["session"] });
+          queryClient.setQueryData(sessionKey, { authenticated: false, user: null });
+          queryClient.setQueriesData(
+            { queryKey: ["session"] },
+            { authenticated: false, user: null },
+          );
+          await clearPrivateClientState(queryClient);
+          await (variant.kind === "native" ? variant.signOut : lockSession)();
+          if (variant.kind !== "native") {
+            await navigate({ to: "/login", replace: true });
+          }
+        },
+        async () => {
+          queryClient.setQueryData(sessionKey, { authenticated: false, user: null });
+          queryClient.setQueriesData(
+            { queryKey: ["session"] },
+            { authenticated: false, user: null },
+          );
+          resumePrivateAccess();
+          if (variant.kind !== "native") {
+            await queryClient.invalidateQueries({ queryKey: ["session"] });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.authProfiles });
+          }
+        },
+      );
+    },
+  });
+
+  const lockVaultMutation = useMutation({
+    mutationFn: async () => {
+      const sessionKey = queryKeys.session;
+      flushSync(() => {
+        pausePrivateAccess();
+      });
+      await withAsyncCleanup(
+        async () => {
+          await queryClient.cancelQueries({ queryKey: ["session"] });
+          queryClient.setQueryData(sessionKey, { authenticated: false, user: null });
+          await clearPrivateClientState(queryClient);
+          await nativeVault.lock();
+        },
+        async () => {
+          resumePrivateAccess();
+          await queryClient.invalidateQueries({ queryKey: nativeKeys.status });
+        },
+      );
+    },
+  });
+
+  const triggerSessionLock = useCallback(() => {
+    if (!lockingSession) lockCurrentSession();
+  }, [lockingSession, lockCurrentSession]);
+
+  useEffect(() => {
+    if (variant.kind !== "clinical") return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "l"
+      ) {
+        event.preventDefault();
+        triggerSessionLock();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [variant.kind, triggerSessionLock]);
+
+  useEffect(() => {
+    if (variant.kind !== "clinical" || !inactivityMinutes) return undefined;
+    const timeoutMs = inactivityMinutes * 60_000;
+    let timer = window.setTimeout(() => triggerSessionLock(), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => triggerSessionLock(), timeoutMs);
+    };
+    const events: ReadonlyArray<keyof WindowEventMap> = [
+      "pointerdown",
+      "keydown",
+      "mousemove",
+      "scroll",
+      "touchstart",
+    ];
+
+    for (const name of events) window.addEventListener(name, reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const name of events) window.removeEventListener(name, reset);
+    };
+  }, [variant.kind, inactivityMinutes, triggerSessionLock]);
+
+  useEffect(() => {
+    if (variant.kind !== "clinical" || hasSeenOnboarding()) return;
+    try {
+      localStorage.setItem(onboardingKey, "true");
+    } catch {
+      return;
+    }
+  }, [variant.kind]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileNavOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [mobileNavOpen]);
+
+  const canLockVault = variant.kind === "clinical" && roleHasPermission(role, "settings:manage");
+  const canUseAssistant = clinical && roleHasPermission(role, "clinical:write");
+
+  const connected = variant.kind === "native" || ws.status === "connected";
+  const contextLabel = [
+    ...(clinical ? navigationGroups.flatMap((group) => group.links) : nativeLinks),
+  ]
+    .filter(
+      ({ to }) =>
+        to === location.pathname || (to !== "/" && location.pathname.startsWith(to + "/")),
+    )
+    .toSorted((first, second) => second.to.length - first.to.length)[0]?.label;
+  const lockVault = () => lockVaultMutation.mutate();
+  const sidebar = (compact: boolean, onNavigate?: () => void) => (
+    <SidebarContents
+      role={role}
+      userName={userName}
+      native={!clinical}
+      collapsed={compact}
+      onNavigate={onNavigate}
+      onSearch={() => {
+        paletteFromMobile.current = Boolean(onNavigate);
+        onNavigate?.();
+        openPalette();
+      }}
+      onHelp={() => {
+        onNavigate?.();
+        showHelp();
+      }}
+      onLockSession={triggerSessionLock}
+      onLockVault={canLockVault ? lockVault : undefined}
+      lockingSession={lockingSession}
+      lockingVault={lockVaultMutation.isPending}
+    />
+  );
+
+  return (
+    <div className="min-h-screen bg-clinical-bg text-clinical-text">
+      <aside
+        className={`no-print fixed inset-y-0 left-0 z-20 hidden flex-col overflow-x-hidden border-r border-clinical-border bg-clinical-surface transition-[width] duration-[var(--motion-duration-normal)] ease-standard md:flex ${collapsed ? "w-15" : "w-56"}`}
+      >
+        <div
+          className={`flex h-12 shrink-0 items-center border-b border-clinical-border/60 ${collapsed ? "justify-center" : "gap-2 px-3"}`}
+        >
+          {collapsed ? null : (
+            <>
+              <Brand />
+              <ConnectionDot connected={connected} className="ml-auto" />
+            </>
+          )}
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
+            title={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </Button>
+        </div>
+        {sidebar(collapsed)}
+      </aside>
+
+      <div
+        className={`md:transition-[padding] md:duration-[var(--motion-duration-normal)] md:ease-standard ${collapsed ? "md:pl-15" : "md:pl-56"}`}
+      >
+        <header
+          id="app-header"
+          className="no-print sticky top-0 z-10 flex h-12 items-center justify-between gap-1.5 border-b border-clinical-border bg-clinical-surface px-2.5 md:gap-3 md:px-4"
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Button
+              ref={mobileMenuTrigger}
+              className="shrink-0 md:hidden"
+              size="icon"
+              variant="ghost"
+              aria-controls={mobileNavOpen ? "mobile-navigation" : undefined}
+              aria-expanded={mobileNavOpen}
+              aria-label="Abrir navegação"
+              onClick={() => setMobileNavOpen(true)}
+            >
+              <Menu size={18} />
+            </Button>
+            <p className="truncate text-[13px] font-semibold tracking-tight">
+              {contextLabel ?? "Pluma Health"}
+            </p>
+          </div>
+
+          <HeaderStatusBar
+            clinical={clinical}
+            nativeActions={variant.kind === "native" ? variant.actions : undefined}
+            headerSlots={headerSlots ?? integratedSlots}
+            canUseAssistant={canUseAssistant}
+            canMintToken={canLockVault}
+            helpOpen={helpOpen}
+            inactivityMinutes={inactivityMinutes}
+            lockingSession={lockingSession}
+            onShowHelp={showHelp}
+            onLockSession={triggerSessionLock}
+          />
+        </header>
+        <main className="px-3 py-2.5 md:px-5 md:py-3.5">
+          <div key={routeStageKey(location.pathname)} className="app-route-enter">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+      {mobileNavOpen ? (
+        <MobileNavigation onClose={() => setMobileNavOpen(false)}>
+          {sidebar(false, () => setMobileNavOpen(false))}
+        </MobileNavigation>
+      ) : null}
+      {clinical && helpOpen ? <HelpDialog onClose={() => setHelpOpen(false)} /> : null}
+      {clinical && paletteOpen ? (
+        <CommandPalette role={role} onClose={() => setPaletteOpen(false)} onHelp={showHelp} />
+      ) : null}
+      {canUseAssistant ? <AssistantDock /> : null}
+    </div>
+  );
+}
+
+const nativeLinks = [
+  { to: "/vault/patients", icon: Users, label: "Pacientes" },
+  { to: "/calculators", icon: Calculator, label: "Calculadoras" },
+  { to: "/vault/settings", icon: Settings, label: "Cofre" },
+  { to: "/", icon: LayoutDashboard, label: "Painel clínico" },
+];
+
+function Brand() {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-clinical-primary text-clinical-primary-foreground">
+        <ClipboardList aria-hidden="true" size={17} />
+      </span>
+      <span className="truncate text-sm font-semibold tracking-tight">Pluma Health</span>
+    </div>
+  );
+}
+
+function ConnectionDot({ connected, className = "" }: { connected: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`size-2 shrink-0 rounded-full transition-colors duration-[var(--motion-duration-normal)] ${connected ? "bg-clinical-success" : "bg-clinical-warning"} ${className}`}
+    />
+  );
+}
+
+function SidebarContents({
+  role,
+  userName,
+  native,
+  collapsed,
+  onNavigate,
+  onSearch,
+  onHelp,
+  onLockSession,
+  onLockVault,
+  lockingSession,
+  lockingVault,
+}: {
+  role: Role;
+  userName: string;
+  native: boolean;
+  collapsed: boolean;
+  onNavigate?: (() => void) | undefined;
+  onSearch: () => void;
+  onHelp: () => void;
+  onLockSession: () => void;
+  onLockVault?: (() => void) | undefined;
+  lockingSession: boolean;
+  lockingVault: boolean;
+}) {
+  const navigate = useNavigate();
+  const performance = usePerformanceMode();
+  const items = quickCreate.filter((item) => canSeeTarget(role, item));
+  const groups = native ? [{ label: "Cofre", links: nativeLinks }] : navigationGroups;
+
+  return (
+    <>
+      {native ? null : (
+        <div className={`grid shrink-0 gap-2 py-2 ${collapsed ? "px-2" : "px-3"}`}>
+          {items.length ? (
+            <DropdownMenu
+              label="Novo"
+              trigger={
+                <>
+                  <Plus size={17} aria-hidden="true" />
+                  {collapsed ? null : (
+                    <>
+                      <span>Novo</span>
+                      <ChevronDown
+                        size={14}
+                        className="ml-auto transition-transform duration-[var(--motion-duration-fast)] group-aria-expanded:rotate-180"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                </>
+              }
+              triggerClassName={`btn-primary flex min-h-11 w-full items-center gap-2 text-sm font-semibold md:min-h-9 ${collapsed ? "justify-center" : "px-3"}`}
+            >
+              {items.map((item) => (
+                <DropdownMenuItem
+                  key={item.label}
+                  onClick={() => {
+                    onNavigate?.();
+                    void navigate({ href: targetHref(item) });
+                  }}
+                >
+                  <item.icon size={16} aria-hidden="true" /> {item.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenu>
+          ) : null}
+          <Button
+            variant="secondary"
+            size={collapsed ? "icon" : "md"}
+            className={collapsed ? "mx-auto" : "w-full justify-start bg-clinical-surface-subtle"}
+            aria-label={collapsed ? "Buscar" : undefined}
+            title={`Buscar (${searchShortcut})`}
+            onClick={onSearch}
+          >
+            <Search aria-hidden="true" size={16} />
+            {collapsed ? null : (
+              <>
+                <span className="text-clinical-muted">Buscar…</span>
+                <kbd
+                  aria-hidden="true"
+                  className="ml-auto rounded border border-clinical-border-strong px-1 text-xs text-clinical-muted"
+                >
+                  {searchShortcut}
+                </kbd>
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      <nav
+        className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto py-1.5 ${collapsed ? "px-2" : "px-2.5"}`}
+        aria-label="Navegação principal"
+      >
+        {groups.map(({ label, links }) => (
+          <div key={label} className="grid gap-0.5">
+            {collapsed ? (
+              <span className="mx-2 mb-1 border-t border-clinical-border" />
+            ) : (
+              <p className="px-2 pt-1 pb-0.5 text-[11px] font-semibold tracking-wide text-clinical-muted uppercase">
+                {label}
+              </p>
+            )}
+            {links
+              .filter((link) => canSeeTarget(role, link))
+              .map(({ to, label: labelLocal, icon: Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  activeOptions={{ exact: to === "/", includeSearch: false }}
+                  aria-label={
+                    collapsed ? (to === "/" && !native ? "Painel" : labelLocal) : undefined
+                  }
+                  title={collapsed ? labelLocal : undefined}
+                  className={`flex min-h-9 items-center gap-2 rounded-md text-[13px] font-medium text-clinical-muted transition-[background-color,color,transform] duration-[var(--motion-duration-fast)] hover:bg-clinical-surface-subtle hover:text-clinical-text active:scale-[0.98] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-clinical-primary md:min-h-8 [&.active]:bg-clinical-primary/10 [&.active]:text-clinical-primary ${collapsed ? "justify-center" : "px-2"}`}
+                  onClick={onNavigate}
+                >
+                  <Icon size={15} aria-hidden="true" className="shrink-0" />
+                  {collapsed ? null : to === "/" && !native ? "Painel" : labelLocal}
+                </Link>
+              ))}
+          </div>
+        ))}
+      </nav>
+
+      <div
+        className={`shrink-0 border-t border-clinical-border py-2 ${collapsed ? "px-2" : "px-3"}`}
+      >
+        <DropdownMenu
+          label={`Opções de ${userName}`}
+          labelTrigger={collapsed}
+          side="top"
+          triggerClassName={`flex min-h-11 w-full items-center gap-2 text-left hover:bg-clinical-surface-subtle ${collapsed ? "justify-center" : "p-1.5"}`}
+          trigger={
+            <>
+              <Avatar name={userName} />
+              {collapsed ? null : (
+                <>
+                  <span className="grid min-w-0 flex-1">
+                    <span className="truncate text-sm font-semibold">{userName}</span>
+                    <span className="truncate text-xs text-clinical-muted">{roleLabel(role)}</span>
+                  </span>
+                  <ChevronsUpDown
+                    aria-hidden="true"
+                    size={15}
+                    className="shrink-0 text-clinical-muted"
+                  />
+                </>
+              )}
+            </>
+          }
+        >
+          {native ? null : (
+            <DropdownMenuItem
+              onClick={() => {
+                onNavigate?.();
+                void navigate({ to: "/settings" });
+              }}
+            >
+              <Settings size={16} aria-hidden="true" /> Configurações e aparência
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={() => performance.setEnabled(!performance.enabled)}>
+            <Gauge size={16} aria-hidden="true" />{" "}
+            {performance.enabled ? "Desativar modo performance" : "Ativar modo performance"}
+          </DropdownMenuItem>
+          {native ? null : (
+            <DropdownMenuItem onClick={onHelp}>
+              <HelpCircle size={16} aria-hidden="true" /> Ajuda
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={lockingSession} onClick={onLockSession}>
+            <LockKeyhole size={16} aria-hidden="true" /> Bloquear sessão{" "}
+            {native ? null : (
+              <kbd className="ml-auto text-xs text-clinical-muted">{lockShortcut}</kbd>
+            )}
+          </DropdownMenuItem>
+          {onLockVault ? (
+            <DropdownMenuItem disabled={lockingVault} onClick={onLockVault}>
+              <KeyRound size={16} aria-hidden="true" /> Trancar cofre
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenu>
+      </div>
+    </>
+  );
+}
+
+function MobileNavigation({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useDialogFocus(dialogRef, onClose, true, true);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) onClose();
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [onClose]);
+  return (
+    <dialog
+      ref={dialogRef}
+      id="mobile-navigation"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      className="app-drawer app-drawer-left no-print inset-y-0 right-auto left-0 m-0 flex h-dvh max-h-none w-[min(88vw,320px)] flex-col border-0 border-r border-clinical-border bg-clinical-surface p-0 text-clinical-text shadow-xl backdrop:bg-clinical-bg/75 md:hidden"
+    >
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 px-3">
+        <h2 id={titleId} className="sr-only" data-dialog-initial-focus tabIndex={-1}>
+          Navegação
+        </h2>
+        <Brand />
+        <Button size="icon" variant="ghost" aria-label="Fechar navegação" onClick={onClose}>
+          <X size={20} />
+        </Button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+function HelpDialog({ onClose }: { onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useDialogFocus(dialogRef, onClose);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      className="m-auto w-[calc(100%-2rem)] border border-clinical-border text-clinical-text backdrop:bg-clinical-bg/75 max-h-[calc(100dvh-2rem)] max-w-2xl overflow-auto overscroll-contain rounded-2xl bg-clinical-surface-elevated p-5 shadow-xl"
+    >
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h2
+            id={titleId}
+            className="text-lg font-semibold text-clinical-text"
+            data-dialog-initial-focus
+            tabIndex={-1}
+          >
+            Ajuda rápida
+          </h2>
+          <p className="mt-1 text-sm text-clinical-muted">
+            Atalhos, macros e fluxo do atendimento.
+          </p>
+        </div>
+        <Button variant="ghost" onClick={onClose}>
+          Fechar
+        </Button>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <HelpGroup
+          title="Atalhos"
+          items={[
+            `${lockShortcut} bloqueia a sessão atual`,
+            `${shortcutModifier}S salva a evolução ou documento adicional aberto`,
+            `${searchShortcut} abre a busca global, o Omni no prontuário ou a busca de calculadoras`,
+            "/ foca a busca no painel",
+            "Esc fecha painéis abertos",
+            "Alt+N inicia uma nova consulta",
+            "Alt+P abre receitas",
+          ]}
+        />
+
+        <HelpGroup
+          title="Macros e comandos"
+          items={[
+            "/ abre comandos rápidos e variáveis clínicas no editor",
+            "; abre autocomplete de macros (personalizáveis em Macros)",
+            ";id, ;motivo, ;ef e ;conduta são atalhos padrão",
+          ]}
+        />
+
+        <HelpGroup
+          title="Consulta"
+          items={[
+            "Modelos iniciam SOAP rapidamente",
+            "Tabelas têm barra contextual para editar linhas e colunas",
+            "Use listas de tarefas e insira links pelo popover",
+            "Microfone insere ditado quando disponível",
+            "Estruturar SOAP pede confirmação antes de alterar o texto",
+            "Preferências do editor ajustam a leitura e o modo foco amplia a área de escrita",
+            "Imprimir/PDF usa saída local do navegador",
+          ]}
+        />
+
+        <HelpGroup
+          title="Privacidade"
+          items={[
+            "Banco local permanece criptografado",
+            `${lockShortcut} encerra sua sessão sem derrubar o cofre`,
+            "Trancar cofre fecha o SQLite e zera a chave em memória",
+            "Auditoria registra ações principais",
+          ]}
+        />
+      </div>
+    </dialog>
+  );
+}
+
+function roleLabel(role: Role): string {
+  return {
+    admin: "Administrador",
+    clinician: "Médico/Clínico",
+    viewer: "Somente leitura",
+  }[role];
+}
+
+function HelpGroup({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="rounded-md border border-clinical-border p-3">
+      <h3 className="mb-2 text-sm font-semibold text-clinical-text">{title}</h3>
+      <ul className="grid gap-1 text-sm text-clinical-muted">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type AppShellVariant =
+  { kind: "clinical" } | { kind: "native"; signOut: () => Promise<void>; actions: ReactNode };
+type AppShellProps = {
+  userName: string;
+  role: Role;
+  variant?: AppShellVariant;
+  headerSlots?: ReactNode;
+};
+
+export function RootLayout() {
+  const location = useLocation();
+  const access = useAccessScope();
+  if (location.pathname === "/vault" || location.pathname.startsWith("/vault/")) return <Outlet />;
+  return (
+    <VaultAccessGate>
+      <SessionLayout key={access.epoch} />
+    </VaultAccessGate>
+  );
+}
+
+function MedCalcLayout({ role }: { role: Role }) {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  useCommandPaletteShortcut(pathname, openPalette);
+
+  return (
+    <div className="min-h-screen bg-clinical-bg text-clinical-text">
+      <header className="no-print border-b border-clinical-border bg-clinical-surface">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-6">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-sage-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-sage-200"
+          >
+            <ClipboardList size={17} aria-hidden="true" />
+            Voltar ao prontuário
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Buscar"
+              title={`Buscar (${searchShortcut})`}
+              onClick={openPalette}
+            >
+              <Search size={17} />
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="px-4 py-5 md:px-6">
+        <div key={routeStageKey(pathname)} className="app-route-enter">
+          <Outlet />
+        </div>
+      </main>
+      {paletteOpen ? (
+        <CommandPalette
+          role={role}
+          onClose={() => setPaletteOpen(false)}
+          onHelp={() => setHelpOpen(true)}
+        />
+      ) : null}
+      {helpOpen ? <HelpDialog onClose={() => setHelpOpen(false)} /> : null}
+    </div>
+  );
+}

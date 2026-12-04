@@ -1,0 +1,2390 @@
+[
+  {
+    "protocolId": "ref-cetoacidose-diabetica-e-estado-hiperglicemico-hiperosmolar",
+    "name": "Cetoacidose diabética e estado hiperglicêmico hiperosmolar",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "cetoacidose diabética",
+      "CAD",
+      "estado hiperglicêmico hiperosmolar",
+      "EHH",
+      "hiperglicemia grave",
+      "insulina em BIC"
+    ],
+    "indications": "Hidratação venosa, reposição de potássio e insulinoterapia contínua em CAD e EHH no adulto.",
+    "auditStatus": "partial",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [
+      "https://diretriz.diabetes.org.br/diagnostico-e-tratamento-da-cetoacidose-diabetica/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11272983/"
+    ],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 95,
+        "label": "Fonte p095",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 96,
+        "label": "Fonte p096",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 97,
+        "label": "Fonte p097",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 98,
+        "label": "Fonte p098",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0048"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      },
+      {
+        "sourceId": "FRM-0074",
+        "dcb": "Insulina regular"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0048:1",
+        "title": "Insulinoterapia citada",
+        "text": "Na página 95, o guia orienta iniciar insulina quando o potássio inicial for superior a 3,3 mEq/L. O valor de 3,5 mEq/L na página 97 delimita categorias de reposição de potássio, não uma segunda regra explícita para iniciar insulina. Esta correção é de fidelidade documental, não de validação clínica. A comparação com diretrizes externas está registrada nos itens CAD-01 e CAD-13.\n\nInsulina regular — 100 UI/mL\n\n- Preparo descrito: 1 mL de insulina em 100 mL de SF 0,9%; a fonte declara concentração final de 1 UI/mL.\n- Bolus descrito: 0,1 a 0,15 UI/kg IV.\n- Infusão inicial descrita: 0,1 UI/kg/h, em bomba de infusão.\n\nExemplo da fonte: paciente de 70 kg, bolus de 7 UI e infusão de 7 UI/h (indicada como 7 mL/h).",
+        "sourcePages": [
+          {
+            "page": 95,
+            "label": "Fonte p095",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 96,
+            "label": "Fonte p096",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 97,
+            "label": "Fonte p097",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0048:2",
+        "title": "Ajustes descritos",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 95,
+            "label": "Fonte p095",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 96,
+            "label": "Fonte p096",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 97,
+            "label": "Fonte p097",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0048:3",
+        "title": "Interrupção da infusão e transição",
+        "text": "O PDF lista como critérios:\n\n- Glicemia inferior a 200 mg/dL.\n- pH superior a 7,3.\n- Bicarbonato superior a 18 mEq/L.\n- Ânion gap inferior a 12 ou ausência de cetose.\n\nAntes de suspender a BIC, descreve 10 UI de insulina regular SC, aguardando uma hora.",
+        "sourcePages": [
+          {
+            "page": 95,
+            "label": "Fonte p095",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 96,
+            "label": "Fonte p096",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 97,
+            "label": "Fonte p097",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0048:4",
+        "title": "Esquema subcutâneo basal-bolus mencionado",
+        "text": "O guia apresenta dose total de 0,2 a 0,5 UI/kg/dia, dividida em:\n\n- 50% como NPH: dois terços pela manhã e um terço à noite.\n- 50% como regular: um terço em cada refeição.",
+        "sourcePages": [
+          {
+            "page": 95,
+            "label": "Fonte p095",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 96,
+            "label": "Fonte p096",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 97,
+            "label": "Fonte p097",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0048:5",
+        "title": "Hidratação venosa citada",
+        "text": "Soro fisiológico 0,9%\n\n- Volume inicial citado: 15 a 20 mL/kg em uma hora.\n- A fonte menciona adicional de 100 mL/kg nas 48 horas seguintes.\n- Se sódio corrigido for superior a 150 mEq/L, orienta considerar SF 0,45%.\n- Em pacientes hipervolêmicos, recomenda cautela.\n\nVolume precisa ser individualizado\n\nO regime de 48 horas foi mantido como transcrição do guia; não deve ser aplicado como prescrição universal.",
+        "sourcePages": [
+          {
+            "page": 95,
+            "label": "Fonte p095",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 96,
+            "label": "Fonte p096",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 97,
+            "label": "Fonte p097",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0048:6",
+        "title": "Correção do sódio pela glicose",
+        "text": "A fonte utiliza uma correção de 1,6 mEq/L de sódio para cada 100 mg/dL de glicose acima de 100 mg/dL.\n\nExemplo apresentado: glicose de 300 mg/dL, sódio medido de 132 mEq/L; acréscimo de 3,2 mEq/L, chegando a sódio corrigido de 135,2 mEq/L.",
+        "sourcePages": [
+          {
+            "page": 95,
+            "label": "Fonte p095",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 96,
+            "label": "Fonte p096",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 97,
+            "label": "Fonte p097",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0048:7",
+        "title": "Reposição de potássio",
+        "text": "O PDF descreve:\n\n- K abaixo de 3,5 mEq/L: repor 10 a 30 mEq/L de KCl.\n- K entre 3,5 e 5,0 mEq/L: repor 10 a 20 mEq/L de KCl.\n- K acima de 5,0 mEq/L: não repor e monitorar.\n\nAtenção a unidades e concentração\n\nA fonte informa faixas em mEq/L sem detalhar integralmente o volume, o acesso, a velocidade e o controle laboratorial. Não transcrever essas linhas diretamente para uma prescrição.",
+        "sourcePages": [
+          {
+            "page": 95,
+            "label": "Fonte p095",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 96,
+            "label": "Fonte p096",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 97,
+            "label": "Fonte p097",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": [
+      {
+        "id": "CAD-08",
+        "name": "CAD-08 · Transição com dose fixa de insulina regular",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 96: insulina regular SC 10 UI para todos, interrompendo infusão uma hora depois.",
+        "evidenceLocation": "F-04, R16 e Nota importante 16; F-03, Transition to Maintenance Insulin Therapy.",
+        "scope": "Há variações de intervalo conforme insulina e fonte; não escolher uma dose por inferência.",
+        "sourceIds": ["4169cf091fae8187a5fecfe1c69b65ed", "4169cf091fae81f3a92bfb3c153c7db1"],
+        "sourceReferences": [
+          {
+            "code": "F-04",
+            "title": "SBD — Diagnóstico e tratamento da CAD",
+            "url": "https://diretriz.diabetes.org.br/diagnostico-e-tratamento-da-cetoacidose-diabetica/",
+            "version": "Última revisão do capítulo: 27/03/2023; DOI 10.29327/5238993.2023-6; portal rotulado edição 2026",
+            "limitations": "O rótulo 2026 do portal não atualiza automaticamente o conteúdo do capítulo de 2023. Há divergência explícita de limiar de potássio com o consenso 2024."
+          },
+          {
+            "code": "F-03",
+            "title": "Crises hiperglicêmicas — Consenso internacional 2024",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11272983/",
+            "version": "22/06/2024; Diabetes Care 47(8):1257–1275; DOI 10.2337/dci24-0032",
+            "limitations": "Seções de tratamento selecionadas lidas no texto integral em PMC; não representa revisão de cada recomendação do artigo nem de todas as atualizações posteriores. Não é bula de insulina."
+          }
+        ],
+        "decision": "Planejar basal-bolus individualizado e sobreposição. A SBD explicita duas horas quando se usa regular; não sustenta 10 UI universais."
+      },
+      {
+        "id": "CAD-06",
+        "name": "CAD-06 · Critérios de resolução",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 96: glicemia <200, pH >7,3, bicarbonato >18 e AG <12 ou ausência de cetose.",
+        "evidenceLocation": "F-03, seção 4, Criteria for Resolution of DKA and HHS.",
+        "scope": "Escrever a conjunção como cetonas E (pH OU bicarbonato). EHH exige critérios próprios.",
+        "sourceIds": ["4169cf091fae81f3a92bfb3c153c7db1"],
+        "sourceReferences": [
+          {
+            "code": "F-03",
+            "title": "Crises hiperglicêmicas — Consenso internacional 2024",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11272983/",
+            "version": "22/06/2024; Diabetes Care 47(8):1257–1275; DOI 10.2337/dci24-0032",
+            "limitations": "Seções de tratamento selecionadas lidas no texto integral em PMC; não representa revisão de cada recomendação do artigo nem de todas as atualizações posteriores. Não é bula de insulina."
+          }
+        ],
+        "decision": "No consenso consultado, resolução da CAD exige cetonas <0,6 mmol/L E (pH ≥7,3 OU bicarbonato ≥18 mmol/L). Preservar explicitamente os parênteses e a lógica dos critérios; não aplicar esta definição ao EHH."
+      },
+      {
+        "id": "CAD-04",
+        "name": "CAD-04 · Não unificar CAD e EHH em uma taxa única",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 95: CAD e EHH compartilham a mesma indicação de 0,1 UI/kg/h.",
+        "evidenceLocation": "F-03, seção 4, Insulin, parágrafo sobre HHS e mixed DKA/HHS.",
+        "scope": "Critérios completos, reposição volêmica e evolução osmolar precisam acompanhar o regime; não habilitar apenas a taxa isolada.",
+        "sourceIds": ["4169cf091fae81f3a92bfb3c153c7db1"],
+        "sourceReferences": [
+          {
+            "code": "F-03",
+            "title": "Crises hiperglicêmicas — Consenso internacional 2024",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11272983/",
+            "version": "22/06/2024; Diabetes Care 47(8):1257–1275; DOI 10.2337/dci24-0032",
+            "limitations": "Seções de tratamento selecionadas lidas no texto integral em PMC; não representa revisão de cada recomendação do artigo nem de todas as atualizações posteriores. Não é bula de insulina."
+          }
+        ],
+        "decision": "EHH sem acidose pode requerer 0,05 UI/kg/h; quadro misto, 0,1. Separar os cenários."
+      },
+      {
+        "id": "CAD-05",
+        "name": "CAD-05 · Redução da infusão após queda da glicemia",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 96: reduzir para 0,02–0,05 UI/kg/h abaixo de 200–250 mg/dL.",
+        "evidenceLocation": "F-03, seção 4, Insulin; ajuste quando glicose <250 mg/dL.",
+        "scope": "Não valida 0,02 UI/kg/h nem substitui critérios de resolução e monitorização.",
+        "sourceIds": ["4169cf091fae81f3a92bfb3c153c7db1"],
+        "sourceReferences": [
+          {
+            "code": "F-03",
+            "title": "Crises hiperglicêmicas — Consenso internacional 2024",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11272983/",
+            "version": "22/06/2024; Diabetes Care 47(8):1257–1275; DOI 10.2337/dci24-0032",
+            "limitations": "Seções de tratamento selecionadas lidas no texto integral em PMC; não representa revisão de cada recomendação do artigo nem de todas as atualizações posteriores. Não é bula de insulina."
+          }
+        ],
+        "decision": "Consenso: reduzir para 0,05 UI/kg/h e acrescentar glicose quando glicemia <250 mg/dL."
+      },
+      {
+        "id": "CAD-10",
+        "name": "CAD-10 · Exemplo de sódio corrigido",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P3",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 97: glicose 300 mg/dL, sódio 132 e fator 1,6; resultado 135,2.",
+        "evidenceLocation": "Guia p. 97; testes_http://calculos.py, C14.",
+        "scope": "Não valida fator universal para todas as glicemias nem equivale a sódio real medido.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "132 + 1,6×(300−100)/100 = 135,2. Corrigir a unidade do sódio, impressa como mg/dL, mantendo explícita a premissa do fator usado."
+      },
+      {
+        "id": "CAD-09",
+        "name": "CAD-09 · Déficit estimado não é volume adicional automático",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 97: após a primeira hora, 100 mL/kg nas próximas 48 horas.",
+        "evidenceLocation": "F-04, Reposição de volume; recomendações R5–R6.",
+        "scope": "A janela de 48 horas do guia não foi validada isoladamente. Balanço e volume já administrado devem ser considerados.",
+        "sourceIds": ["4169cf091fae8187a5fecfe1c69b65ed"],
+        "sourceReferences": [
+          {
+            "code": "F-04",
+            "title": "SBD — Diagnóstico e tratamento da CAD",
+            "url": "https://diretriz.diabetes.org.br/diagnostico-e-tratamento-da-cetoacidose-diabetica/",
+            "version": "Última revisão do capítulo: 27/03/2023; DOI 10.29327/5238993.2023-6; portal rotulado edição 2026",
+            "limitations": "O rótulo 2026 do portal não atualiza automaticamente o conteúdo do capítulo de 2023. Há divergência explícita de limiar de potássio com o consenso 2024."
+          }
+        ],
+        "decision": "A SBD trata 100 mL/kg como déficit total estimado e condiciona fluidos subsequentes à evolução. Não somar automaticamente outro déficit inteiro."
+      },
+      {
+        "id": "CAD-03",
+        "name": "CAD-03 · Concentração de insulina e volume final",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 95: 1 mL de 100 UI/mL em 100 mL de SF; concentração declarada 1 UI/mL.",
+        "evidenceLocation": "Guia p. 95; testes_http://calculos.py, C07–C08.",
+        "scope": "Aritmética não valida diluente, adsorção ao equipo, estabilidade ou técnica de preparo. Exemplo de 70 kg a 0,1 UI/kg/h equivale a 7 UI/h.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Se os volumes forem somados: 100/101 = 0,9901 UI/mL. Para 1 UI/mL, o volume final precisa ser 100 mL."
+      },
+      {
+        "id": "CAD-01",
+        "name": "CAD-01 · Potássio antes da insulina",
+        "result": "Conflito entre fontes",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 95: iniciar insulina com K >3,3 mEq/L.",
+        "evidenceLocation": "F-03, seção 4, Potassium; F-04, Insulinoterapia e R11; revisão do capítulo 27/03/2023.",
+        "scope": "O rótulo 2026 do portal não prova atualização deste capítulo. Decisão clínica e adoção institucional pendentes.",
+        "sourceIds": ["4169cf091fae81f3a92bfb3c153c7db1", "4169cf091fae8187a5fecfe1c69b65ed"],
+        "sourceReferences": [
+          {
+            "code": "F-03",
+            "title": "Crises hiperglicêmicas — Consenso internacional 2024",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11272983/",
+            "version": "22/06/2024; Diabetes Care 47(8):1257–1275; DOI 10.2337/dci24-0032",
+            "limitations": "Seções de tratamento selecionadas lidas no texto integral em PMC; não representa revisão de cada recomendação do artigo nem de todas as atualizações posteriores. Não é bula de insulina."
+          },
+          {
+            "code": "F-04",
+            "title": "SBD — Diagnóstico e tratamento da CAD",
+            "url": "https://diretriz.diabetes.org.br/diagnostico-e-tratamento-da-cetoacidose-diabetica/",
+            "version": "Última revisão do capítulo: 27/03/2023; DOI 10.29327/5238993.2023-6; portal rotulado edição 2026",
+            "limitations": "O rótulo 2026 do portal não atualiza automaticamente o conteúdo do capítulo de 2023. Há divergência explícita de limiar de potássio com o consenso 2024."
+          }
+        ],
+        "decision": "Consenso 2024 usa >3,5; capítulo SBD 2023 usa >3,3 mEq/L. Preservar versões e explicitar a divergência."
+      },
+      {
+        "id": "CAD-07",
+        "name": "CAD-07 · Ânion gap como critério de suspensão",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 96: AG <12 como critério de suspensão da insulina EV.",
+        "evidenceLocation": "F-03, Criteria for Resolution of DKA and HHS, parágrafo sobre anion gap.",
+        "scope": "Não significa abandonar o ânion gap na avaliação diagnóstica de outros distúrbios.",
+        "sourceIds": ["4169cf091fae81f3a92bfb3c153c7db1"],
+        "sourceReferences": [
+          {
+            "code": "F-03",
+            "title": "Crises hiperglicêmicas — Consenso internacional 2024",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11272983/",
+            "version": "22/06/2024; Diabetes Care 47(8):1257–1275; DOI 10.2337/dci24-0032",
+            "limitations": "Seções de tratamento selecionadas lidas no texto integral em PMC; não representa revisão de cada recomendação do artigo nem de todas as atualizações posteriores. Não é bula de insulina."
+          }
+        ],
+        "decision": "Não usar ânion gap como critério de resolução; acidose hiperclorêmica pode confundir a avaliação."
+      },
+      {
+        "id": "CAD-11",
+        "name": "CAD-11 · Potássio: concentração não define velocidade",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 97: reposição em mEq/L, sem velocidade de infusão nesta seção.",
+        "evidenceLocation": "Guia p. 97. Referência cruzada à hipocalemia ainda não auditada integralmente.",
+        "scope": "As faixas do guia permanecem sem validação integral e não devem ser completadas por cálculo sem premissas clínicas.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Registrar concentração, volume, tempo e mEq/h separadamente antes de habilitar preparo; não inferir taxa a partir de mEq/L."
+      },
+      {
+        "id": "CAD-02",
+        "name": "CAD-02 · Bolus inicial apresentado como rotina",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 95: bolus de 0,1–0,15 UI/kg antes da infusão.",
+        "evidenceLocation": "F-04, recomendação R12 e sumário de evidências de Insulinoterapia.",
+        "scope": "Não significa proibição em todos os cenários; não foi validada a faixa inteira do guia.",
+        "sourceIds": ["4169cf091fae8187a5fecfe1c69b65ed"],
+        "sourceReferences": [
+          {
+            "code": "F-04",
+            "title": "SBD — Diagnóstico e tratamento da CAD",
+            "url": "https://diretriz.diabetes.org.br/diagnostico-e-tratamento-da-cetoacidose-diabetica/",
+            "version": "Última revisão do capítulo: 27/03/2023; DOI 10.29327/5238993.2023-6; portal rotulado edição 2026",
+            "limitations": "O rótulo 2026 do portal não atualiza automaticamente o conteúdo do capítulo de 2023. Há divergência explícita de limiar de potássio com o consenso 2024."
+          }
+        ],
+        "decision": "A SBD recomenda considerar início sem bolus. A página não deve apresentar o bolus como etapa obrigatória."
+      },
+      {
+        "id": "CAD-12",
+        "name": "CAD-12 · HGT chamado de hemoglobina glicada",
+        "result": "Correção editorial",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 96: expressão hemoglobina glicada (HGT), seguida de valores em mg/dL.",
+        "evidenceLocation": "Guia p. 95–96, contexto de monitorização da glicemia; nota migrada de CAD.",
+        "scope": "A correção do termo não valida os limiares numéricos ao redor.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Registrar a incorreção terminológica da fonte e manter glicemia na redação editorial; não apresentar como transcrição literal."
+      },
+      {
+        "id": "CAD-13",
+        "name": "CAD-13 · Limiar de reposição atribuído à insulinização",
+        "result": "Correção editorial",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 95 traz 3,3 para insulinização; p. 97 traz 3,5 em categorias de reposição de potássio.",
+        "evidenceLocation": "Guia p. 95 e 97; nota CAD/EHH, advertência inicial.",
+        "scope": "A divergência externa com o consenso 2024 existe, mas não comprova uma contradição interna do PDF sobre insulinização.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Não atribuir à página 97 uma segunda regra explícita para iniciar insulina. A diferença entre funções dos limiares deve ser preservada."
+      }
+    ]
+  },
+  {
+    "protocolId": "ref-cetoacidose-diabetica-na-pediatria",
+    "name": "Cetoacidose diabética na pediatria",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "CAD pediátrica",
+      "cetoacidose diabética na criança",
+      "cetoacidose pediátrica",
+      "diabetes pediátrico descompensado"
+    ],
+    "indications": "Diagnóstico, hidratação criteriosa, eletrólitos e insulinoterapia na cetoacidose diabética pediátrica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 99,
+        "label": "Fonte p099",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 100,
+        "label": "Fonte p100",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 101,
+        "label": "Fonte p101",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0050"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      },
+      {
+        "sourceId": "FRM-0074",
+        "dcb": "Insulina regular"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0050:1",
+        "title": "Critérios diagnósticos descritos",
+        "text": "- Glicemia superior a 200 mg/dL.\n- Cetonemia ou cetonúria.\n- Acidose metabólica com pH inferior a 7,3 e bicarbonato inferior a 18 mmol/L.",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0050:2",
+        "title": "Classificação citada",
+        "text": "| Gravidade | Critério do guia |\n| --- | --- |\n| Leve | pH inferior a 7,3 ou HCO₃ inferior a 18 |\n| Moderada | pH inferior a 7,2 ou HCO₃ inferior a 10 |\n| Grave | pH inferior a 7,1 ou HCO₃ inferior a 5 |",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0050:3",
+        "title": "Fase inicial",
+        "text": "- Cristaloide: SF 0,9% ou Ringer lactato.\n- O guia indica 10 a 20 mL/kg/hora durante a fase inicial.",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0050:4",
+        "title": "Cálculo de déficit e manutenção",
+        "text": "- Déficit hídrico estimado pela gravidade: 5% (leve), 7% (moderada) ou 10% (grave).\n- Descontar o volume previamente administrado e repor o déficit restante ao longo de 24 a 48 horas, segundo o PDF.\n- Para manutenção, o texto cita a fórmula de Holliday-Segar, acrescentando o déficit hídrico.\n- Inicialmente sem glicose; acrescentar glicose à medida que a glicemia diminuir em direção a 250 mg/dL.\n- Também cita um sistema de duas bolsas com solução glicosada a 10% e SF 0,9%, ajustadas conforme necessidade.\n\nFluidoterapia de alto risco\n\nNão assumir velocidade fixa de infusão para todas as crianças. A prescrição depende da avaliação de choque, estado neurológico, idade, perdas e medidas laboratoriais.",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0050:5",
+        "title": "Monitorização laboratorial citada",
+        "text": "- Gasometria a cada 2 horas.\n- Eletrólitos a cada 2 horas.\n- Glicemia capilar a cada 1 hora.\n- EAS para diagnóstico.\n- Hemograma, PCR, culturas, ureia, creatinina e albumina conforme suspeita de infecção e evolução.",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0050:6",
+        "title": "Potássio e outros eletrólitos",
+        "text": "O guia condiciona a reposição à presença de diurese e à função renal preservada.\n\n| Potássio | Conduta descrita |\n| --- | --- |\n| Inferior a 3,5 mEq/L | Reposição antes da insulinoterapia |\n| Entre 3,5 e 5,5 mEq/L | Reposição no soro de manutenção, 40 mEq/L |\n| Superior a 5,5 mEq/L | Não repor inicialmente |\n\nFósforo: a fonte recomenda considerar reposição após a expansão, com fosfato de potássio.\n\nBicarbonato: orienta evitar correção rotineira, ressalvando pH inferior a 6,9 ou instabilidade hemodinâmica.",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0050:7",
+        "title": "Insulinoterapia descrita",
+        "text": "- Iniciar após a fase inicial de fluidoterapia, se K acima de 3,5 mEq/L.\n- Insulina regular em BIC: 0,1 UI/kg/h, diluída em SF 0,9%.\n- Se alta sensibilidade à insulina: 0,05 UI/kg/h, segundo a fonte.\n- Objetivo glicêmico indicado durante a infusão: 150 a 250 mg/dL.",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0050:8",
+        "title": "Transição para insulina subcutânea",
+        "text": "Critérios listados no documento:\n\n- pH superior a 7,30.\n- HCO₃ igual ou superior a 18.\n- Glicemia igual ou inferior a 200 mg/dL.\n\nO guia orienta administrar uma dose de insulina rápida 30 minutos antes de suspender a infusão IV.\n\nPara pacientes já diagnosticados, sugere retomar o esquema habitual. Em primodiagnóstico, cita dose total de 0,5 a 1,0 UI/kg/dia de NPH, distribuída em dois terços antes do desjejum e um terço às 21 horas.\n\nEsquema basal requer revisão\n\nO material não fornece um plano suficientemente completo de insulina prandial e basal para todos os casos de diagnóstico recente. Não copiar a proposta como alta padronizada sem endocrinologia pediátrica.",
+        "sourcePages": [
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 100,
+            "label": "Fonte p100",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-controle-glicemico",
+    "name": "Controle glicêmico",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "controle glicêmico hospitalar",
+      "hiperglicemia hospitalar",
+      "bomba de insulina",
+      "insulina regular EV",
+      "glicemia capilar elevada"
+    ],
+    "indications": "Preparo, escalonamento de infusão venosa de insulina regular e transição para via subcutânea.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 98,
+        "label": "Fonte p098",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 99,
+        "label": "Fonte p099",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0049"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0074",
+        "dcb": "Insulina regular"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0049:1",
+        "title": "Indicação descrita no guia",
+        "text": "O material indica infusão IV para hiperglicemia sintomática persistente, após duas glicemias consecutivas acima de 180 mg/dL, com objetivo de 140 a 180 mg/dL.\n\nAntes de iniciar, recomenda excluir CAD e EHH.",
+        "sourcePages": [
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0049:2",
+        "title": "Preparo descrito",
+        "text": "Insulina regular — frasco de 100 UI/mL\n\n- Uma ampola ou 1 mL de insulina (100 UI) diluído em 100 mL de SF 0,9%, com concentração declarada de 1 UI/mL.",
+        "sourcePages": [
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0049:3",
+        "title": "Escalonamento de infusão descrito na fonte",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0049:4",
+        "title": "Transição para subcutâneo descrita",
+        "text": "O PDF sugere esquema basal-bolus entre 0,2 e 0,5 UI/kg/dia:\n\n- 50% com NPH (dois terços pela manhã e um terço à noite).\n- 50% com insulina regular (um terço em cada refeição).",
+        "sourcePages": [
+          {
+            "page": 98,
+            "label": "Fonte p098",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 99,
+            "label": "Fonte p099",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipercalcemia",
+    "name": "Hipercalcemia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": ["hipercalcemia", "cálcio elevado", "crise hipercalcêmica", "cálcio iônico alto"],
+    "indications": "Hidratação venosa, estímulo de calciúria e terapias antirreabsortivas na hipercalcemia aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 138,
+        "label": "Fonte p138",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0057"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0057:1",
+        "title": "Hidratação e calciúria descritas",
+        "text": "O guia recomenda hidratação venosa entre 200 e 500 mL/h, segundo tolerância, e menciona diurético de alça após reposição volêmica.\n\nNão tratar volume como meta fixa\n\nA velocidade deve considerar volemia, débito urinário, insuficiência cardíaca e função renal. Diurético não deve ser acrescentado automaticamente.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0057:2",
+        "title": "Inibição da reabsorção óssea: opções citadas",
+        "text": "Pamidronato\n\n- Dose mencionada: 60 a 90 mg IV.\n- O intervalo “a cada 4 horas” no PDF precisa ser esclarecido antes de qualquer prescrição.\n\nÁcido zoledrônico\n\n- O guia cita 4 mg IV em 15 minutos.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipercalemia",
+    "name": "Hipercalemia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "hipercalemia",
+      "hiperpotassemia",
+      "potássio elevado",
+      "onda T apiculada",
+      "solução polarizante",
+      "gluconato de cálcio"
+    ],
+    "indications": "Estabilização de membrana cardíaca, redistribuição intracelular e eliminação de potássio na hipercalemia.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 132,
+        "label": "Fonte p132",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 133,
+        "label": "Fonte p133",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0052"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0060",
+        "dcb": "Fenoterol"
+      },
+      {
+        "sourceId": "FRM-0067",
+        "dcb": "Gluconato de cálcio"
+      },
+      {
+        "sourceId": "FRM-0074",
+        "dcb": "Insulina regular"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0064",
+        "dcb": "Furosemida"
+      },
+      {
+        "sourceId": "FRM-0115",
+        "dcb": "Salbutamol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0052:1",
+        "title": "Repercussão eletrocardiográfica",
+        "text": "Gluconato de cálcio 10% — ampola de 10 mL\n\n- Diluir 1 ampola em 50 a 100 mL de SF 0,9%.\n- O guia descreve administração EV em 3 a 5 minutos.\n- Pode ser repetido conforme o ECG (a fonte menciona até três administrações).\n\nℹ️\n\nObservação da fonte\n\nO gluconato de cálcio estabiliza eletricamente o miocárdio; não reduz a concentração sérica de potássio.",
+        "sourcePages": [
+          {
+            "page": 132,
+            "label": "Fonte p132",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0052:2",
+        "title": "Broncodilatadores",
+        "text": "Fenoterol (gotas, micronebulização)\n\n- 10 a 15 gotas em 5 mL de SF 0,9%, por nebulização a cada 4 horas.\n\nAlternativa: salbutamol (gotas, micronebulização)\n\n- 40 gotas em 3 a 5 mL de SF 0,9%, por nebulização a cada 4 horas.",
+        "sourcePages": [
+          {
+            "page": 132,
+            "label": "Fonte p132",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0052:3",
+        "title": "Solução polarizante",
+        "text": "Insulina regular + glicose\n\n- O guia descreve 10 UI de insulina regular + 100 mL de SG 50% ou 500 mL de SG 10%.\n- Administração por bomba de infusão ao longo de 1 hora.\n- A fonte prevê repetição a cada 4 horas, se necessário.\n- Monitorizar glicemia capilar e eletrólitos.",
+        "sourcePages": [
+          {
+            "page": 132,
+            "label": "Fonte p132",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0052:4",
+        "title": "Medidas de eliminação descritas",
+        "text": "Poliestirenossulfonato de cálcio (Sorcal®, envelope de 30 g)\n\n- O material orienta diluir 30 g em 100 mL de manitol 10% ou água e administrar VO a cada 4 horas.\n\nCiclossilicato de zircônio (Lokelma®, envelope de 5 g)\n\n- O material orienta diluir 5 g em 100 mL de água e administrar VO uma vez ao dia.\n\nFurosemida — ampola indicada como 20 mg/mL\n\n- Dose descrita: 0,5 a 1 mg/kg IV a cada 4 horas, conforme tolerância.\n\nHemodiálise\n\n- Citada para urgência dialítica ou hipercalemia refratária.\n\nConferência obrigatória\n\nA indicação, a prioridade e as doses dos tratamentos descritos, particularmente insulina, glicose, quelantes e administração de cálcio, exigem conferência com recomendações atuais.",
+        "sourcePages": [
+          {
+            "page": 132,
+            "label": "Fonte p132",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipermagnesemia",
+    "name": "Hipermagnesemia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": ["hipermagnesemia", "magnésio elevado", "intoxicação por magnésio"],
+    "indications": "Antagonismo com cálcio e medidas de eliminação renal na hipermagnesemia sintomática.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 140,
+        "label": "Fonte p140",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 141,
+        "label": "Fonte p141",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0059"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0067",
+        "dcb": "Gluconato de cálcio"
+      },
+      {
+        "sourceId": "FRM-0064",
+        "dcb": "Furosemida"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0059:1",
+        "title": "Medidas iniciais descritas",
+        "text": "- Suspender fontes de magnésio, inclusive infusões e medicamentos.\n- Rever ingestão e função renal.",
+        "sourcePages": [
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 141,
+            "label": "Fonte p141",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0059:2",
+        "title": "Aumento da eliminação renal citado",
+        "text": "Furosemida — apresentação descrita como 20 mg/mL\n\n- O PDF menciona 0,5 a 1 mg/kg IV a cada 4 horas, conforme tolerância.\n\nNecessita função renal suficiente\n\nO diurético não é universalmente indicado; avaliar volemia e possibilidade de diurese efetiva.",
+        "sourcePages": [
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 141,
+            "label": "Fonte p141",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0059:3",
+        "title": "Casos graves ou sintomáticos",
+        "text": "Gluconato de cálcio 10% — ampola de 10 mL\n\n- Uma ampola em 50 a 100 mL de SF 0,9%, EV em 3 a 5 minutos, segundo o guia.\n- Repetir conforme resposta clínica, mediante monitorização.",
+        "sourcePages": [
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 141,
+            "label": "Fonte p141",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0059:4",
+        "title": "Refratariedade",
+        "text": "O documento orienta considerar terapia renal substitutiva.",
+        "sourcePages": [
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 141,
+            "label": "Fonte p141",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipernatremia",
+    "name": "Hipernatremia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": ["hipernatremia", "sódio elevado", "déficit de água livre", "hiperosmolaridade"],
+    "indications": "Avaliação volêmica, estimativa de déficit de água livre e velocidade segura de correção na hipernatremia.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 136,
+        "label": "Fonte p136",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 137,
+        "label": "Fonte p137",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0055"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0055:1",
+        "title": "Etapa 1: corrigir causa e volemia",
+        "text": "O guia recomenda identificar perdas (por exemplo, vômitos e diarreia) e, quando houver depleção intravascular, considerar Ringer lactato ou SF 0,9% para estabilização. Estimular água por via oral, se seguro.",
+        "sourcePages": [
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 137,
+            "label": "Fonte p137",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0055:2",
+        "title": "Etapa 2: estimar variação de sódio por litro",
+        "text": "A fórmula descrita é:\n\n```\nΔNa estimado =\n(Na da solução - Na do paciente) /\n(água corporal total + 1)\n```\n\nConcentração de sódio citada:\n\n- SG 5%: 0 mEq/L.\n- SF 0,45%: 77 mEq/L.",
+        "sourcePages": [
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 137,
+            "label": "Fonte p137",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0055:3",
+        "title": "Estimativas de água corporal total citadas",
+        "text": "| População | Fator multiplicado pelo peso |\n| --- | --- |\n| Homem abaixo de 65 anos | 0,60 |\n| Homem acima de 65 anos | 0,50 |\n| Mulher abaixo de 65 anos | 0,50 |\n| Mulher acima de 65 anos | 0,45 |",
+        "sourcePages": [
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 137,
+            "label": "Fonte p137",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0055:4",
+        "title": "Etapa 3: estimar volume teórico",
+        "text": "O guia utiliza regra de três entre a redução pretendida do sódio e a variação estimada por litro. Apresenta uma faixa de 8 a 12 mEq/L em 24 horas.\n\nPara hipernatremia crônica ou de duração desconhecida, também cita uma queda de aproximadamente 0,5 mEq/L/h.",
+        "sourcePages": [
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 137,
+            "label": "Fonte p137",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0055:5",
+        "title": "Etapa 4: calcular velocidade",
+        "text": "O volume estimado é dividido pelo número de horas para obter velocidade de bomba em mL/h.\n\nNão usar regra de três isoladamente\n\nAntes da prescrição é necessário considerar perdas contínuas de água, estado volêmico, via preferencial, tempo de instalação, fatores de risco e rechecagens seriadas do sódio.",
+        "sourcePages": [
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 137,
+            "label": "Fonte p137",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipocalcemia",
+    "name": "Hipocalcemia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "hipocalcemia",
+      "cálcio baixo",
+      "tetania",
+      "sinal de Chvostek",
+      "sinal de Trousseau",
+      "gluconato de cálcio"
+    ],
+    "indications": "Reposição venosa em hipocalcemia sintomática e manejo oral em quadros assintomáticos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 137,
+        "label": "Fonte p137",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 138,
+        "label": "Fonte p138",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0056"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0067",
+        "dcb": "Gluconato de cálcio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0056:1",
+        "title": "Hipocalcemia sintomática",
+        "text": "Gluconato de cálcio 10% — ampola de 10 mL\n\nO guia cita dois esquemas:\n\n- Uma ampola diluída em 50 a 100 mL de SF 0,9%, administrada IV ao longo de 1 hora.\n- Ou cinco ampolas em 500 mL de SF 0,9%, administradas IV ao longo de 5 a 10 horas.\n\nA fonte admite repetição até melhora dos sintomas e orienta atenção à hiperfosfatemia associada.",
+        "sourcePages": [
+          {
+            "page": 137,
+            "label": "Fonte p137",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0056:2",
+        "title": "Hipocalcemia assintomática",
+        "text": "O documento menciona reposição oral entre 1.000 e 2.600 mg/dia, sem identificar o sal ou esclarecer se a quantidade é de cálcio elementar.\n\nDose oral sem unidade farmacológica suficiente\n\nNão prescrever apenas com base nessa faixa; a apresentação e o teor de cálcio elementar precisam ser definidos.",
+        "sourcePages": [
+          {
+            "page": 137,
+            "label": "Fonte p137",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipocalemia",
+    "name": "Hipocalemia",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": ["hipocalemia", "hipopotassemia", "potássio baixo", "reposição de potássio", "KCl"],
+    "indications": "Reposição oral ou endovenosa de potássio conforme gravidade clínica e eletrocardiográfica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 133,
+        "label": "Fonte p133",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 134,
+        "label": "Fonte p134",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0053"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0053:1",
+        "title": "Hipocalemia leve segundo o documento",
+        "text": "O guia considera leve quando K acima de 3,0 mEq/L.",
+        "sourcePages": [
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0053:2",
+        "title": "Reposição oral citada",
+        "text": "Cloreto de potássio, xarope 6% (60 mg/mL)\n\n- 10 a 30 mL VO a cada 6 horas, segundo a fonte.\n\nCloreto de potássio, comprimido 6 mEq ou 600 mg\n\n- Um comprimido após refeições a cada 6 horas.\n\nNão considerar 6 mEq e 600 mg automaticamente equivalentes\n\nA massa do sal e a quantidade de potássio expressa em mEq não são intercambiáveis sem conferir a apresentação.",
+        "sourcePages": [
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0053:3",
+        "title": "Hipocalemia moderada/grave segundo a fonte",
+        "text": "O documento define nessa seção K abaixo de 3,0 mEq/L.",
+        "sourcePages": [
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0053:4",
+        "title": "Reposição venosa citada",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 133,
+            "label": "Fonte p133",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipoglicemia",
+    "name": "Hipoglicemia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "hipoglicemia",
+      "hipoglicemia aguda",
+      "glicemia baixa",
+      "neuroglicopenia",
+      "glicose hipertônica"
+    ],
+    "indications": "Correção oral ou venosa imediata da hipoglicemia aguda em adultos e crianças.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 101,
+        "label": "Fonte p101",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 102,
+        "label": "Fonte p102",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0051"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0124",
+        "dcb": "Tiamina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0051:1",
+        "title": "Condutas para adultos descritas no guia",
+        "text": "Glicose 50% — via EV\n\n- A fonte indica 4 ampolas EV. O volume de cada ampola não é informado neste trecho.\n\nSe não houver acesso venoso\n\n- Glucagon: a fonte escreve \"Glucacon\" e indica 1 a 2 mg IM.\n\nEm pacientes etilistas, desnutridos ou hepatopatas\n\n- Tiamina: 100 a 300 mg EV ou IM.",
+        "sourcePages": [
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0051:2",
+        "title": "Correção oral",
+        "text": "- A fonte sugere aproximadamente 0,3 g/kg de carboidrato, entre 10 e 20 g no total.",
+        "sourcePages": [
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0051:3",
+        "title": "Correção venosa citada",
+        "text": "| Faixa | Esquema informado |\n| --- | --- |\n| Neonatos | 2 mL/kg de glicose a 10% |\n| Lactentes e crianças | 2 mL/kg de glicose a 25% |\n| Adolescentes | 1 mL/kg de glicose a 50% |\n\nConferir antes de usar\n\nAs recomendações do PDF não diferenciam todos os cenários de gravidade e faixa etária. Verificar protocolos pediátricos e adultos atualizados, concentração, volume e monitorização.",
+        "sourcePages": [
+          {
+            "page": 101,
+            "label": "Fonte p101",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 102,
+            "label": "Fonte p102",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hipomagnesemia",
+    "name": "Hipomagnesemia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "hipomagnesemia",
+      "magnésio baixo",
+      "torsades de pointes",
+      "reposição de magnésio",
+      "sulfato de magnésio"
+    ],
+    "indications": "Reposição escalonada de magnésio em hipomagnesemia leve, moderada, grave ou arritmia associada.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 138,
+        "label": "Fonte p138",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 139,
+        "label": "Fonte p139",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 140,
+        "label": "Fonte p140",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0058"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0119",
+        "dcb": "Sulfato de magnésio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0058:1",
+        "title": "Torsades de pointes",
+        "text": "Sulfato de magnésio 10%\n\n- O guia descreve duas ampolas de 10 mL (20 mL) em 100 mL de SG 5%, por via IV durante 2 a 5 minutos.\n- Permite repetir se a arritmia persistir.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 139,
+            "label": "Fonte p139",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0058:2",
+        "title": "Ataque",
+        "text": "- Sulfato de magnésio 10%, duas ampolas (20 mL) em 100 mL de SG 5%, conforme o guia.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 139,
+            "label": "Fonte p139",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0058:3",
+        "title": "Manutenção",
+        "text": "- Sulfato de magnésio 10%, quatro ampolas (40 mL) em 460 mL de SF 0,9%, em bomba por 12 a 24 horas.\n- A fonte admite duplicar os volumes mantendo a concentração.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 139,
+            "label": "Fonte p139",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0058:4",
+        "title": "Hipomagnesemia leve citada (Mg acima de 1,5 mg/dL)",
+        "text": "Óxido de magnésio VO\n\n- 800 a 1.600 mg/dia em três ou quatro doses.\n\nAlternativas EV do guia\n\n- Sulfato de magnésio 10% 10 mL em 100 mL de SF 0,9% ou SG 5%, em 1 a 2 horas.\n- OU: sulfato de magnésio 10% 20 mL em 230 mL de SF 0,9% ou SG 5%, em 1 a 2 horas.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 139,
+            "label": "Fonte p139",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0058:5",
+        "title": "Hipomagnesemia moderada citada (Mg acima de 1,0 mg/dL)",
+        "text": "- Sulfato de magnésio 10%, 20 mL em 480 mL de SF 0,9% ou SG 5%, em 4 a 8 horas.\n- OU: sulfato de magnésio 10%, 40 mL em 460 mL de SF 0,9% ou SG 5%, em 8 a 12 horas.\n- O PDF também cita magnésio 50%, 10 mL em 490 mL de diluente, em 12 a 24 horas.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 139,
+            "label": "Fonte p139",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0058:6",
+        "title": "Hipomagnesemia grave citada (Mg abaixo de 1,0 mg/dL)",
+        "text": "- Sulfato de magnésio 10%, 40 mL em 460 mL de diluente, em 12 a 24 horas.\n- OU: sulfato de magnésio 50%, 10 mL em 490 mL de diluente, em 12 a 24 horas.\n- OU: sulfato de magnésio 10%, 80 mL em 920 mL de diluente, em 12 a 24 horas.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 139,
+            "label": "Fonte p139",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0058:7",
+        "title": "Alertas de monitorização da fonte",
+        "text": "O guia menciona máximo de 6 g/dia ou 3 g/dia se ClCr inferior a 30 mL/min, e acompanhamento de magnésio, cálcio, fósforo e potássio durante 5 a 7 dias.\n\nLimites e exemplos em conflito\n\nO regime de oito ampolas de solução a 10% pode ultrapassar o limite declarado no próprio guia. Reconciliar essas informações com diretrizes antes de calcular qualquer infusão.",
+        "sourcePages": [
+          {
+            "page": 138,
+            "label": "Fonte p138",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 139,
+            "label": "Fonte p139",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 140,
+            "label": "Fonte p140",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hiponatremia",
+    "name": "Hiponatremia",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Endocrinologia e eletrólitos"],
+    "keywords": [
+      "hiponatremia",
+      "sódio baixo",
+      "salina hipertônica",
+      "NaCl 3%",
+      "hiponatremia grave"
+    ],
+    "indications": "Cálculo e correção segura de hiponatremia sintomática com vigilância contra desmielinização osmótica.",
+    "auditStatus": "partial",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [
+      "https://iaem.ie/wp-content/uploads/2024/05/Hyponatraemia-Guideline-V1.0.pdf",
+      "https://www.endocrinology.org/media/xhrhxhxm/emergency-management-of-severe-and-moderately-severely-symptomatic-hyponatraemia-in-adult-patients-2022.pdf"
+    ],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 134,
+        "label": "Fonte p134",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 135,
+        "label": "Fonte p135",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 136,
+        "label": "Fonte p136",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0054"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0054:1",
+        "title": "Orientação clínica — revisão pendente",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 135,
+            "label": "Fonte p135",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0054:2",
+        "title": "Passo 1 do guia: preparar solução salina a 3%",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 135,
+            "label": "Fonte p135",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0054:3",
+        "title": "Passo 2 do guia: estimar a variação do sódio",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 135,
+            "label": "Fonte p135",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0054:4",
+        "title": "Estimativas de água corporal total citadas",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 135,
+            "label": "Fonte p135",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0054:5",
+        "title": "Passo 3 do guia: estimar volume a infundir",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 135,
+            "label": "Fonte p135",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0054:6",
+        "title": "Passo 4 do guia: calcular a velocidade",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 134,
+            "label": "Fonte p134",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 135,
+            "label": "Fonte p135",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 136,
+            "label": "Fonte p136",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      }
+    ],
+    "auditItems": [
+      {
+        "id": "HIPO-05",
+        "name": "HIPO-05 · Monitorização durante correção",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 134–135: programa a infusão sem intervalos de reavaliação.",
+        "evidenceLocation": "F-05, p. 20, Monitoring of Correction; página visual conferida.",
+        "scope": "Intervalos posteriores dependem da estabilidade; não generalizar esta frequência a toda hiponatremia.",
+        "sourceIds": ["4169cf091fae8181b956d720cfaf30f6"],
+        "sourceReferences": [
+          {
+            "code": "F-05",
+            "title": "IAEM — Hyponatraemia in the Emergency Department",
+            "url": "https://iaem.ie/wp-content/uploads/2024/05/Hyponatraemia-Guideline-V1.0.pdf",
+            "version": "Versão 1.0, maio de 2024",
+            "limitations": "Diretriz de sociedade irlandesa; não é protocolo institucional brasileiro. Seções pertinentes lidas; imagem da p. 20 conferida. Algumas requisições subsequentes ao PDF sofreram bloqueio temporário."
+          }
+        ],
+        "decision": "Registrar controle precoce do sódio, inicialmente em 30 minutos e de hora em hora se mudança rápida; diurese horária."
+      },
+      {
+        "id": "HIPO-01",
+        "name": "HIPO-01 · Concentração da mistura salina",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 134: 890 mL de NaCl 0,9% + 110 mL de NaCl 20% para preparar 3%.",
+        "evidenceLocation": "Guia p. 134; testes_http://calculos.py, C09.",
+        "scope": "Não comprova técnica asséptica, estabilidade, compatibilidade, apresentação comercial ou segurança do uso.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "8,01 g + 22 g em 1.000 mL = 3,001% m/v. A aproximação para 3% é aritmeticamente consistente."
+      },
+      {
+        "id": "HIPO-02",
+        "name": "HIPO-02 · Fórmula é estimativa, não controle automático",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 134–135: prever elevação do sódio e converter em velocidade de bomba.",
+        "evidenceLocation": "F-21 — Society for Endocrinology 2022, recomendação terapêutica 3, p. 4; F-05 — IAEM 2024 p. 17; guia pp. 134–135. F-21 corresponde à F-18 proposta no pacote.",
+        "scope": "Proposta: retirar a fórmula como controlador da conduta emergencial. Não extrapolar a recomendação a toda finalidade educacional ou a qualquer contexto clínico. Os coeficientes de água corporal e um regime automático de infusão não estão aprovados.",
+        "sourceIds": ["4169cf091fae8181b956d720cfaf30f6", "4169cf091fae8183899afb3a32205ad7"],
+        "sourceReferences": [
+          {
+            "code": "F-05",
+            "title": "IAEM — Hyponatraemia in the Emergency Department",
+            "url": "https://iaem.ie/wp-content/uploads/2024/05/Hyponatraemia-Guideline-V1.0.pdf",
+            "version": "Versão 1.0, maio de 2024",
+            "limitations": "Diretriz de sociedade irlandesa; não é protocolo institucional brasileiro. Seções pertinentes lidas; imagem da p. 20 conferida. Algumas requisições subsequentes ao PDF sofreram bloqueio temporário."
+          },
+          {
+            "code": "F-21",
+            "title": "Emergency management of severe and moderately severely symptomatic hyponatraemia in adult patients",
+            "url": "https://www.endocrinology.org/media/xhrhxhxm/emergency-management-of-severe-and-moderately-severely-symptomatic-hyponatraemia-in-adult-patients-2022.pdf",
+            "version": "Atualização 2022, identificada no documento",
+            "limitations": "Conforme registro de pesquisa do pacote ciclo 03: seções e imagens pertinentes conferidas. Não é protocolo brasileiro nem fonte de estabilidade de soluções. Não fornece regime numérico completo de desmopressina para importar. Integração documental, sem nova validação clínica."
+          }
+        ],
+        "decision": "No contexto de sintomas graves/moderadamente graves, F-21 recomenda não usar a fórmula de Adrogué–Madias para determinar quantidade e velocidade de hipertônica. Preservada a ressalva anterior: fórmula estimativa não substitui medidas seriadas e exige numerador corretamente delimitado."
+      },
+      {
+        "id": "HIPO-08",
+        "name": "HIPO-08 · Coeficientes de água corporal e limite etário",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 134–135: fatores por sexo e idade <65 ou >65 anos; idade exatamente 65 não coberta.",
+        "evidenceLocation": "Guia p. 134–135. Fonte específica para o conjunto de coeficientes e fronteiras ainda não estabelecida.",
+        "scope": "Exatidão aritmética da fórmula não confirma adequação do peso ou coeficiente escolhido.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Não converter >65 em ≥65 silenciosamente. Documentar lacuna de fronteira e verificar aplicabilidade dos fatores."
+      },
+      {
+        "id": "HIPO-03",
+        "name": "HIPO-03 · Teto genérico de 8–12 mEq/L em 24 horas",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P0",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 135: variação máxima de 8–12 mEq/L/24 h como entrada do cálculo.",
+        "evidenceLocation": "F-05 — IAEM maio/2024 v1.0, seção Rate of Correction in Life-threatening Hyponatraemia, p. impressa 19 e Special Considerations p. 22 (10 mmol/L/24h, 8 nos vulneráveis). F-21 — Society for Endocrinology 2022, recomendação 3 (não usar Adrogué–Madias na emergência sintomática), p. física 4; guia p. 135.",
+        "scope": "Risco de desmielinização e necessidade de correção variam com duração, sintomas e fatores de risco. IAEM 2024 também cita fórmula como estimativa em seu fluxograma; distinguir previsão didática de controle clínico (conflito contextual). Nenhum regime de resgate ou velocidade foi validado. P0 aberto.",
+        "sourceIds": ["4169cf091fae8181b956d720cfaf30f6", "4169cf091fae8183899afb3a32205ad7"],
+        "sourceReferences": [
+          {
+            "code": "F-05",
+            "title": "IAEM — Hyponatraemia in the Emergency Department",
+            "url": "https://iaem.ie/wp-content/uploads/2024/05/Hyponatraemia-Guideline-V1.0.pdf",
+            "version": "Versão 1.0, maio de 2024",
+            "limitations": "Diretriz de sociedade irlandesa; não é protocolo institucional brasileiro. Seções pertinentes lidas; imagem da p. 20 conferida. Algumas requisições subsequentes ao PDF sofreram bloqueio temporário."
+          },
+          {
+            "code": "F-21",
+            "title": "Emergency management of severe and moderately severely symptomatic hyponatraemia in adult patients",
+            "url": "https://www.endocrinology.org/media/xhrhxhxm/emergency-management-of-severe-and-moderately-severely-symptomatic-hyponatraemia-in-adult-patients-2022.pdf",
+            "version": "Atualização 2022, identificada no documento",
+            "limitations": "Conforme registro de pesquisa do pacote ciclo 03: seções e imagens pertinentes conferidas. Não é protocolo brasileiro nem fonte de estabilidade de soluções. Não fornece regime numérico completo de desmopressina para importar. Integração documental, sem nova validação clínica."
+          }
+        ],
+        "decision": "Decisão EDITORIAL 13/11/2026 (NÃO APROVAÇÃO): não usar 8–12 mmol/L/24h como meta automática nem derivar volume pela regra de três. Fundamentação: IAEM F-05 2024 pp.19,22 e Society for Endocrinology F-21 2022 pp.3–5. Requer especialista definir cenário, monitorização e resgate."
+      },
+      {
+        "id": "HIPO-04",
+        "name": "HIPO-04 · Estratificação de risco de sobrecorreção",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 134–135: não separa grupos vulneráveis ao definir teto de correção.",
+        "evidenceLocation": "F-05, p. 22, Special considerations, primeiro item.",
+        "scope": "Não usar fatores de idade do cálculo de água corporal como substitutos da avaliação clínica.",
+        "sourceIds": ["4169cf091fae8181b956d720cfaf30f6"],
+        "sourceReferences": [
+          {
+            "code": "F-05",
+            "title": "IAEM — Hyponatraemia in the Emergency Department",
+            "url": "https://iaem.ie/wp-content/uploads/2024/05/Hyponatraemia-Guideline-V1.0.pdf",
+            "version": "Versão 1.0, maio de 2024",
+            "limitations": "Diretriz de sociedade irlandesa; não é protocolo institucional brasileiro. Seções pertinentes lidas; imagem da p. 20 conferida. Algumas requisições subsequentes ao PDF sofreram bloqueio temporário."
+          }
+        ],
+        "decision": "Criar avaliação de vulnerabilidade antes de definir teto; a fonte admite limites ainda menores conforme o caso."
+      },
+      {
+        "id": "HIPO-07",
+        "name": "HIPO-07 · Plano para sobrecorreção",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 134–135: não há plano explícito para elevação excessiva do sódio.",
+        "evidenceLocation": "F-21 — Society for Endocrinology 2022, Managing over-correction, p. 5; F-05 — IAEM 2024 pp. 19–20. F-21 corresponde à F-18 proposta no pacote.",
+        "scope": "A fonte contempla medidas de redução do sódio, mas não oferece doses completas para importação de desmopressina. Esses valores permanecem ausentes, não inferidos. Regimes de água livre também não foram liberados neste ciclo.",
+        "sourceIds": ["4169cf091fae8181b956d720cfaf30f6", "4169cf091fae8183899afb3a32205ad7"],
+        "sourceReferences": [
+          {
+            "code": "F-05",
+            "title": "IAEM — Hyponatraemia in the Emergency Department",
+            "url": "https://iaem.ie/wp-content/uploads/2024/05/Hyponatraemia-Guideline-V1.0.pdf",
+            "version": "Versão 1.0, maio de 2024",
+            "limitations": "Diretriz de sociedade irlandesa; não é protocolo institucional brasileiro. Seções pertinentes lidas; imagem da p. 20 conferida. Algumas requisições subsequentes ao PDF sofreram bloqueio temporário."
+          },
+          {
+            "code": "F-21",
+            "title": "Emergency management of severe and moderately severely symptomatic hyponatraemia in adult patients",
+            "url": "https://www.endocrinology.org/media/xhrhxhxm/emergency-management-of-severe-and-moderately-severely-symptomatic-hyponatraemia-in-adult-patients-2022.pdf",
+            "version": "Atualização 2022, identificada no documento",
+            "limitations": "Conforme registro de pesquisa do pacote ciclo 03: seções e imagens pertinentes conferidas. Não é protocolo brasileiro nem fonte de estabilidade de soluções. Não fornece regime numérico completo de desmopressina para importar. Integração documental, sem nova validação clínica."
+          }
+        ],
+        "decision": "Proposta: monitorar diurese, interromper hipertônica quando limites forem ultrapassados e acionar especialista para manejo ativo da sobrecorreção."
+      },
+      {
+        "id": "HIPO-06",
+        "name": "HIPO-06 · Gravidade antes de selecionar tratamento",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 134: preparo de salina 3% como primeiro passo, sem seleção clínica explícita.",
+        "evidenceLocation": "F-05, p. 7–12 e 14–19, ramos não ameaçador e ameaçador à vida.",
+        "scope": "Nenhuma dose de resgate foi acrescentada a partir de memória; preparo matemático não estabelece indicação.",
+        "sourceIds": ["4169cf091fae8181b956d720cfaf30f6"],
+        "sourceReferences": [
+          {
+            "code": "F-05",
+            "title": "IAEM — Hyponatraemia in the Emergency Department",
+            "url": "https://iaem.ie/wp-content/uploads/2024/05/Hyponatraemia-Guideline-V1.0.pdf",
+            "version": "Versão 1.0, maio de 2024",
+            "limitations": "Diretriz de sociedade irlandesa; não é protocolo institucional brasileiro. Seções pertinentes lidas; imagem da p. 20 conferida. Algumas requisições subsequentes ao PDF sofreram bloqueio temporário."
+          }
+        ],
+        "decision": "Separar emergência sintomática da investigação etiológica e tratamento das demais apresentações."
+      }
+    ]
+  }
+]

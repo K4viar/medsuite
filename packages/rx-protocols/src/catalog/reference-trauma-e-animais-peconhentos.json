@@ -1,0 +1,957 @@
+[
+  {
+    "protocolId": "ref-acidente-ofidico",
+    "name": "Acidente ofídico",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Trauma e animais peçonhentos"],
+    "keywords": [
+      "acidente ofídico",
+      "picada de cobra",
+      "acidente botrópico",
+      "jararaca",
+      "cascavel",
+      "coral",
+      "surucucu",
+      "soro antiofídico"
+    ],
+    "indications": "Classificação de gravidade e soroterapia específica nos acidentes botrópico, crotálico, elapídico e laquético.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 178,
+        "label": "Fonte p178",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 179,
+        "label": "Fonte p179",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 180,
+        "label": "Fonte p180",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 181,
+        "label": "Fonte p181",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 182,
+        "label": "Fonte p182",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [
+      "| Gravidade no guia | Dose descrita |\n| --- | --- |\n| Leve, edema em um segmento | 4 ampolas (20 mL) EV |\n| Moderado, edema em dois segmentos | 8 ampolas (40 mL) EV |\n| Grave, edema em três ou mais segmentos e/ou sangramento | 12 ampolas (60 mL) EV |\n\nO material cita ampolas de 5 mL ou frascos de 10 mL (50 mg), apresentando unidades de dose que exigem conferência conforme o fabricante.\n\nPreparo descrito: diluição em SF 0,9% ou SG 5% na razão de 1:4; o exemplo do guia é de oito ampolas (40 mL) e 160 mL de solução, totalizando 200 mL.\n\nInfusão descrita: 20 a 60 minutos, com velocidade citada de 8 a 12 mL/min. Essas instruções precisam ser reconciliadas com o volume realmente preparado."
+    ],
+    "sourceIds": ["PRT-0112"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0112:1",
+        "title": "Acidente botrópico: jararaca e urutu",
+        "text": "Soro antibotrópico (SAB). O guia também menciona combinação antibotrópica e anticrotálica, sem esclarecer integralmente as apresentações.",
+        "sourcePages": [
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 179,
+            "label": "Fonte p179",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 180,
+            "label": "Fonte p180",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 181,
+            "label": "Fonte p181",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0112:2",
+        "title": "Doses por gravidade informadas no PDF",
+        "text": "| Gravidade no guia | Dose descrita |\n| --- | --- |\n| Leve, edema em um segmento | 4 ampolas (20 mL) EV |\n| Moderado, edema em dois segmentos | 8 ampolas (40 mL) EV |\n| Grave, edema em três ou mais segmentos e/ou sangramento | 12 ampolas (60 mL) EV |\n\nO material cita ampolas de 5 mL ou frascos de 10 mL (50 mg), apresentando unidades de dose que exigem conferência conforme o fabricante.\n\nPreparo descrito: diluição em SF 0,9% ou SG 5% na razão de 1:4; o exemplo do guia é de oito ampolas (40 mL) e 160 mL de solução, totalizando 200 mL.\n\nInfusão descrita: 20 a 60 minutos, com velocidade citada de 8 a 12 mL/min. Essas instruções precisam ser reconciliadas com o volume realmente preparado.",
+        "sourcePages": [
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 179,
+            "label": "Fonte p179",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 180,
+            "label": "Fonte p180",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 181,
+            "label": "Fonte p181",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0112:3",
+        "title": "Cuidados adicionais citados",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 179,
+            "label": "Fonte p179",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 180,
+            "label": "Fonte p180",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 181,
+            "label": "Fonte p181",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0112:4",
+        "title": "Acidente crotálico: cascavel",
+        "text": "Soro anticrotálico (SAC/SABC), ampola de 5 mL citada na fonte.\n\n| Gravidade no guia | Dose descrita |\n| --- | --- |\n| Leve | 5 ampolas (25 mL) EV |\n| Moderado | 10 ampolas (50 mL) EV |\n| Grave | 20 ampolas (100 mL) EV |\n\nPreparo citado: uma parte de soro para quatro partes de SF 0,9%; exemplo de 50 mL de soro com 200 mL de SF, total de 250 mL.\n\nInfusão: 20 a 60 minutos. A fonte novamente menciona 8 a 12 mL/min.\n\nO PDF indica atenção à mioglobinúria, ptose, alterações visuais e lesão renal, com hidratação exemplificada de 10 a 20 mL/kg de SF 0,9% e metas de diurese citadas de 1 a 2 mL/kg/h em crianças e 30 a 40 mL/h em adultos.",
+        "sourcePages": [
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 179,
+            "label": "Fonte p179",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 180,
+            "label": "Fonte p180",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 181,
+            "label": "Fonte p181",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0112:5",
+        "title": "Acidente elapídico: coral verdadeira",
+        "text": "Soro antielapídico (SAE), frasco de 10 mL, com concentração indicada pelo guia de 1,5 mg/mL.\n\n- Dose descrita: 10 frascos (150 mg) EV.\n- Preparo exemplificado: 100 mL de soro + 400 mL de SF 0,9%.\n- Infusão indicada: 20 a 60 minutos, com velocidade citada de 8 a 12 mL/min.\n\nAlternativa apresentada no PDF: soro antibotrópico-laquético, 10 ampolas EV, se SAE indisponível.\n\nAlternativa de soro não validada e potencialmente inadequada\n\nNão substituir soro antielapídico por antibotrópico-laquético com base neste material. A eficácia é específica para o veneno neutralizado; confirmar imediatamente com serviço toxicológico e autoridades sanitárias.\n\nA fonte relaciona ptose, fraqueza progressiva, dificuldade para respirar, deglutir ou falar e salivação excessiva a risco de gravidade.",
+        "sourcePages": [
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 179,
+            "label": "Fonte p179",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 180,
+            "label": "Fonte p180",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 181,
+            "label": "Fonte p181",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0112:6",
+        "title": "Acidente laquético: surucucu",
+        "text": "Soro antibotrópico-laquético (SABL), frasco de 10 mL no texto.\n\n| Gravidade | Dose descrita |\n| --- | --- |\n| Moderado | 10 ampolas (100 mL) IV |\n| Grave | 20 ampolas (200 mL) IV |\n\nPreparo: uma parte de soro para quatro partes de SF 0,9% ou SG 5%; a fonte exemplifica 100 mL de soro + 400 mL de SF, em 500 mL de volume total.\n\nInfusão citada: 8 a 12 mL/min, com cautela hemodinâmica.\n\nSinais de gravidade descritos incluem edema e dor progressivos, manifestações vagais, coagulopatia, choque, sangramento e necrose.",
+        "sourcePages": [
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 179,
+            "label": "Fonte p179",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 180,
+            "label": "Fonte p180",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 181,
+            "label": "Fonte p181",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-araneismo",
+    "name": "Araneísmo",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Trauma e animais peçonhentos"],
+    "keywords": [
+      "araneísmo",
+      "picada de aranha",
+      "aranha-marrom",
+      "loxosceles",
+      "armadeira",
+      "phoneutria",
+      "soro antiaracnídico"
+    ],
+    "indications": "Classificação clínica e indicações de analgesia, corticoide e soroterapia em acidentes por aranhas.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 183,
+        "label": "Fonte p183",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 184,
+        "label": "Fonte p184",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0114"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0081",
+        "dcb": "Lidocaína"
+      },
+      {
+        "sourceId": "FRM-0109",
+        "dcb": "Prednisona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0114:1",
+        "title": "Quadro leve descrito",
+        "text": "- Observação e tratamento sintomático.",
+        "sourcePages": [
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0114:2",
+        "title": "Quadro moderado no guia",
+        "text": "Soro antiaracnídico (SAAr/SAA)\n\n- Dose citada de 5 ampolas EV, associada no PDF a prednisona 40 mg/dia por 5 dias.",
+        "sourcePages": [
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0114:3",
+        "title": "Quadro grave",
+        "text": "- Dose descrita de 10 ampolas EV.\n\nSinais citados: placa marmórea, febre e mialgia no quadro moderado; necrose ou hemólise com icterícia e urina escura nos quadros graves.",
+        "sourcePages": [
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0114:4",
+        "title": "Quadro leve",
+        "text": "- Analgesia.\n- A fonte descreve bloqueio local com lidocaína 2% sem vasoconstritor, em volumes de 1 a 2 mL para crianças ou 3 a 4 mL para adultos.",
+        "sourcePages": [
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0114:5",
+        "title": "Quadro moderado",
+        "text": "- Soro antiaracnídico citado: 2 a 4 ampolas EV.",
+        "sourcePages": [
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0114:6",
+        "title": "Quadro grave",
+        "text": "- Soro antiaracnídico citado: 5 a 10 ampolas EV.\n\nSinais citados: dor, taquicardia, hipertensão e vômitos no quadro moderado; manifestações autonômicas graves, priapismo ou choque nos graves.",
+        "sourcePages": [
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0114:7",
+        "title": "Preparo e infusão citados",
+        "text": "O documento menciona soro em ampolas de 5 mL, por via EV, administrado em 20 a 30 minutos.\n\nNão definir antiveneno apenas pela categoria genérica “araneísmo”\n\nConfirmar espécie ou síndrome, gravidade, apresentação do soro e recomendações vigentes com o serviço de referência.",
+        "sourcePages": [
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-escorpionismo",
+    "name": "Escorpionismo",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Trauma e animais peçonhentos"],
+    "keywords": [
+      "escorpionismo",
+      "picada de escorpião",
+      "acidente escorpiônico",
+      "soro antiescorpiônico",
+      "tityus"
+    ],
+    "indications": "Estratificação leve, moderada e grave e soroterapia específica no acidente escorpiônico.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 182,
+        "label": "Fonte p182",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 183,
+        "label": "Fonte p183",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0113"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0113:1",
+        "title": "Quadro leve descrito",
+        "text": "Manifestações: dor local e parestesia.\n\nCondutas mencionadas:\n\n- Analgesia conforme avaliação.\n- Considerar bloqueio anestésico local em dor intensa.\n- Observação: o guia cita 2 a 3 horas em adultos e 6 a 12 horas em crianças, com acompanhamento de sinais vitais.",
+        "sourcePages": [
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0113:2",
+        "title": "Quadro moderado descrito",
+        "text": "Manifestações citadas: dor intensa, náuseas, vômitos, sudorese, sialorreia discretas, agitação, taquipneia ou taquicardia.\n\nSoro antiescorpiônico (SAEsc) ou antiaracnídico (SAA)\n\n- Dose citada: 2 a 3 ampolas EV.\n- O documento indica administração em 20 a 60 minutos.",
+        "sourcePages": [
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0113:3",
+        "title": "Quadro grave descrito",
+        "text": "O guia enumera vômitos persistentes, sudorese intensa, sialorreia intensa, prostração, convulsão, coma, bradicardia, insuficiência cardíaca, edema pulmonar e choque.\n\nSoro antiescorpiônico ou antiaracnídico\n\n- Dose citada: 4 a 6 ampolas EV.\n- Tempo de administração citado: 20 a 60 minutos.\n\nApresentação e dose devem ser confirmadas\n\nO PDF não discrimina todos os produtos e as indicações do antiveneno. A escolha exige classificação clínica e orientação oficial atualizada.",
+        "sourcePages": [
+          {
+            "page": 182,
+            "label": "Fonte p182",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 183,
+            "label": "Fonte p183",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-mordeduras",
+    "name": "Mordeduras",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Trauma e animais peçonhentos"],
+    "keywords": [
+      "mordedura",
+      "mordida de cão",
+      "mordida de gato",
+      "mordedura humana",
+      "profilaxia pós-mordedura"
+    ],
+    "indications": "Cuidados locais, analgesia e esquemas antimicrobianos orais ou venosos após mordeduras.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 176,
+        "label": "Fonte p176",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 177,
+        "label": "Fonte p177",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 178,
+        "label": "Fonte p178",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0111"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0010",
+        "dcb": "Ampicilina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0111:1",
+        "title": "Cuidados iniciais a verificar",
+        "text": "O guia menciona avaliar necessidade de:\n\n- Profilaxia contra o tétano conforme situação vacinal.\n- Profilaxia antirrábica conforme animal e circunstâncias da exposição.\n\nA fonte não detalha lavagem adequada da ferida, avaliação de tendões, nervos, articulações ou critérios de sutura. Essas etapas exigem protocolo específico.",
+        "sourcePages": [
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 177,
+            "label": "Fonte p177",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0111:2",
+        "title": "Analgesia citada",
+        "text": "Dipirona 500 mg/mL\n\n- A fonte indica 2 g EV.\n\nIbuprofeno 4 mg/mL\n\n- Cita 400 mg EV três ou quatro vezes ao dia, apresentação que precisa ser confirmada antes de qualquer uso.",
+        "sourcePages": [
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 177,
+            "label": "Fonte p177",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0111:3",
+        "title": "Fluidoterapia do guia",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 177,
+            "label": "Fonte p177",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0111:4",
+        "title": "Antibióticos endovenosos citados",
+        "text": "Ampicilina + sulbactam\n\n- O guia apresenta frasco de 1,5 g e dose de 3 g EV a cada 6 horas por 7 a 14 dias.\n\nOU: amoxicilina + clavulanato EV\n\n- O texto cita 1 g EV a cada 8 horas por 14 dias.\n\nOU: ceftriaxona EV\n\n- 1 g a cada 12 horas por 7 a 14 dias.\n\nAssociada a metronidazol EV, para a opção de ceftriaxona:\n\n- 500 mg a cada 8 horas por 7 a 14 dias.\n\nA fonte afirma que, com amoxicilina/clavulanato ou ampicilina/sulbactam, não seria necessário associar metronidazol/clindamicina; verificar o espectro em cada situação.",
+        "sourcePages": [
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 177,
+            "label": "Fonte p177",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0111:5",
+        "title": "Antibióticos orais citados",
+        "text": "Amoxicilina + clavulanato 875/125 mg\n\n- Um comprimido VO a cada 12 horas por 14 dias.\n\nOU: ciprofloxacino 500 mg VO\n\n- Um comprimido a cada 12 horas por 14 dias.\n\nAssociado a metronidazol 500 mg VO\n\n- Dois comprimidos de 250 mg a cada 8 horas por 14 dias.\n\nDuração e indicação\n\nProfilaxia de infecção e tratamento de infecção estabelecida não são equivalentes; a fonte não os separa adequadamente. Confirmar espécie, tipo de ferimento, gravidade e esquemas atuais.",
+        "sourcePages": [
+          {
+            "page": 176,
+            "label": "Fonte p176",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 177,
+            "label": "Fonte p177",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 178,
+            "label": "Fonte p178",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-viuva-negra",
+    "name": "Viúva-negra",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Trauma e animais peçonhentos"],
+    "keywords": [
+      "viúva-negra",
+      "latrodectus",
+      "latrodectismo",
+      "picada de viúva-negra",
+      "soro antilatrodéctico"
+    ],
+    "indications": "Identificação de sinais de gravidade e soroterapia no acidente por aranha viúva-negra.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 184,
+        "label": "Fonte p184",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 185,
+        "label": "Fonte p185",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [
+      "- Uma ampola (2,5 mL) IM, aplicada no quadríceps ou região glútea, segundo a fonte.",
+      "- Duas ampolas (5 mL) IM, divididas em dois locais distintos, conforme o documento.",
+      "- Taquicardia ou bradicardia.\n- Hipertensão e taquipneia.\n- Dispneia.\n- Náuseas ou vômitos persistentes.\n- Priapismo.\n- Retenção urinária."
+    ],
+    "sourceIds": ["PRT-0115"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0115:1",
+        "title": "Agente",
+        "text": "O guia identifica aranhas do gênero Latrodectus.",
+        "sourcePages": [
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0115:2",
+        "title": "Soro descrito",
+        "text": "Soro antilatrodéctico, identificado como SALat.\n\n- Apresentação citada: ampola de 2,5 mL.\n- O documento registra equivalência de uma ampola para uma unidade terapêutica.\n- Via indicada no guia: intramuscular.",
+        "sourcePages": [
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0115:3",
+        "title": "Gravidade moderada",
+        "text": "- Uma ampola (2,5 mL) IM, aplicada no quadríceps ou região glútea, segundo a fonte.",
+        "sourcePages": [
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0115:4",
+        "title": "Gravidade grave",
+        "text": "- Duas ampolas (5 mL) IM, divididas em dois locais distintos, conforme o documento.",
+        "sourcePages": [
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0115:5",
+        "title": "Sinais de gravidade citados",
+        "text": "- Taquicardia ou bradicardia.\n- Hipertensão e taquipneia.\n- Dispneia.\n- Náuseas ou vômitos persistentes.\n- Priapismo.\n- Retenção urinária.",
+        "sourcePages": [
+          {
+            "page": 184,
+            "label": "Fonte p184",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 185,
+            "label": "Fonte p185",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

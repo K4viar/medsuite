@@ -1,0 +1,1179 @@
+import type { RichTextContent } from "@medsuite/contracts/consultation";
+import { richTextToPlainText } from "@medsuite/shared/rich-text";
+import { Collaboration, isChangeOrigin } from "@tiptap/extension-collaboration";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TableKit } from "@tiptap/extension-table";
+import { CharacterCount, Placeholder } from "@tiptap/extensions";
+import { EditorContent, Extension, useEditor, useEditorState } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
+import { StarterKit } from "@tiptap/starter-kit";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Code,
+  IndentDecrease,
+  IndentIncrease,
+  Italic,
+  Link2,
+  List,
+  ListChecks,
+  ListOrdered,
+  Maximize2,
+  Mic,
+  MicOff,
+  Minimize2,
+  Minus,
+  Quote,
+  Redo2,
+  Settings2,
+  Strikethrough,
+  Table2,
+  Underline,
+  Undo2,
+  WandSparkles,
+} from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { FormEvent, ReactNode } from "react";
+import type { Doc } from "yjs";
+import { structureClinicalNote } from "../lib/clinical-note-structuring";
+import {
+  normalizeMacroTrigger,
+  useClinicalMacros,
+  useEditorPreferences,
+} from "../lib/editor-preferences";
+import type { ClinicalMacro, EditorPreferences } from "../lib/editor-preferences";
+import { readRichText, toEditorContent } from "../lib/rich-text";
+import { useLocalDictation } from "../lib/use-local-dictation";
+import { ClinicalMacrosDialog } from "./clinical-editor-macros-dialog";
+import { Button, Field, Input, Select } from "./ui/primitives";
+
+const alignments = [
+  { value: "left", label: "Alinhar à esquerda", Icon: AlignLeft },
+  { value: "center", label: "Centralizar", Icon: AlignCenter },
+  { value: "right", label: "Alinhar à direita", Icon: AlignRight },
+] as const;
+
+const ClinicalAlignment = Extension.create({
+  name: "clinicalAlignment",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["paragraph", "heading"],
+        attributes: {
+          textAlign: {
+            default: null,
+            parseHTML: (element: HTMLElement) =>
+              alignments.find(({ value }) => value === element.style.textAlign)?.value ?? null,
+            renderHTML: ({ textAlign }) =>
+              alignments.some(({ value }) => value === textAlign)
+                ? { style: "text-align: " + textAlign }
+                : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
+const emptyDoc: RichTextContent = { type: "doc", content: [{ type: "paragraph" }] };
+const clinicalYjsField = "default";
+
+export interface ClinicalEditorVariable {
+  key: string;
+  label: string;
+  value?: string;
+}
+
+export function createClinicalEditorExtensions(
+  yjsDoc?: Doc,
+  yjsField = clinicalYjsField,
+  options?: { placeholder?: string },
+) {
+  return [
+    StarterKit.configure({
+      link: { openOnClick: false, isAllowedUri: (url) => /^(?:https?:|mailto:)/iu.test(url) },
+      ...(yjsDoc && { undoRedo: false }),
+    }),
+    ClinicalAlignment,
+    TableKit.configure({
+      table: { resizable: false, HTMLAttributes: { class: "w-full border-collapse" } },
+    }),
+    TaskList,
+    TaskItem.configure({
+      nested: true,
+      a11y: { checkboxLabel: (node) => "Tarefa: " + (node.textContent || "item vazio") },
+    }),
+    Placeholder.configure({
+      placeholder:
+        options?.placeholder ??
+        "Registre a evolução clínica... Digite / para comandos ou ; para macros.",
+    }),
+    CharacterCount,
+    ...(yjsDoc ? [Collaboration.configure({ document: yjsDoc, field: yjsField })] : []),
+  ];
+}
+
+type EditorChain = ReturnType<Editor["chain"]>;
+type EditorCommand = (chain: EditorChain) => EditorChain;
+type EditorChoice = {
+  id: string;
+  label: string;
+  detail?: string;
+  run: EditorCommand | "soap";
+};
+
+const insertTable: EditorCommand = (chain) =>
+  chain.insertTable({ rows: 3, cols: 2, withHeaderRow: true });
+
+type FormatTool = { name: string; label: string; Icon: typeof Bold; run: EditorCommand };
+const inlineTools: readonly FormatTool[] = [
+  { name: "bold", label: "Negrito (Ctrl+B)", Icon: Bold, run: (chain) => chain.toggleBold() },
+  { name: "italic", label: "Itálico (Ctrl+I)", Icon: Italic, run: (chain) => chain.toggleItalic() },
+  {
+    name: "underline",
+    label: "Sublinhado (Ctrl+U)",
+    Icon: Underline,
+    run: (chain) => chain.toggleUnderline(),
+  },
+  {
+    name: "strike",
+    label: "Tachado (Ctrl+Shift+S)",
+    Icon: Strikethrough,
+    run: (chain) => chain.toggleStrike(),
+  },
+  { name: "code", label: "Código (Ctrl+E)", Icon: Code, run: (chain) => chain.toggleCode() },
+];
+const blockTools: readonly FormatTool[] = [
+  { name: "bulletList", label: "Lista", Icon: List, run: (chain) => chain.toggleBulletList() },
+  {
+    name: "orderedList",
+    label: "Lista numerada",
+    Icon: ListOrdered,
+    run: (chain) => chain.toggleOrderedList(),
+  },
+  {
+    name: "taskList",
+    label: "Lista de tarefas",
+    Icon: ListChecks,
+    run: (chain) => chain.toggleTaskList(),
+  },
+  { name: "blockquote", label: "Citação", Icon: Quote, run: (chain) => chain.toggleBlockquote() },
+];
+const formatTools = [...inlineTools, ...blockTools];
+const levels = [1, 2, 3] as const;
+const slashChoices: readonly EditorChoice[] = [
+  ...levels.map((level): EditorChoice => ({
+    id: "heading-" + level,
+    label: "Título " + level,
+    run: (chain) => chain.setHeading({ level }),
+  })),
+  ...blockTools.map(({ name: id, label, run }) => ({ id, label, run })),
+  { id: "table", label: "Tabela 3×2", run: insertTable },
+  { id: "rule", label: "Linha divisória", run: (chain) => chain.setHorizontalRule() },
+  { id: "soap", label: "Estruturar SOAP", run: "soap" },
+];
+
+const tableCommands = [
+  { label: "+ Linha", run: (chain) => chain.addRowAfter() },
+  { label: "− Linha", run: (chain) => chain.deleteRow() },
+  { label: "+ Coluna", run: (chain) => chain.addColumnAfter() },
+  { label: "− Coluna", run: (chain) => chain.deleteColumn() },
+  { label: "Cabeçalho", run: (chain) => chain.toggleHeaderRow() },
+  { label: "Excluir tabela", run: (chain) => chain.deleteTable() },
+] satisfies readonly { label: string; run: EditorCommand }[];
+
+type EditorTrigger = { marker: "/" | ";"; query: string; from: number; to: number };
+
+function readTrigger(state: Editor["state"], to = state.selection.from): EditorTrigger | null {
+  if (!state.selection.empty) return null;
+  const cursor = state.doc.resolve(to);
+  const block = cursor.parent;
+  if (!block.isTextblock || block.type.spec.code) return null;
+
+  const text = block.textBetween(0, cursor.parentOffset, "", (node) =>
+    node.type.name === "hardBreak" ? "\n" : "\ufffc",
+  );
+  const match = /((?<!\S)\/|;)([\p{L}\p{M}\p{N}_-]*)$/u.exec(text);
+  const marker = match?.[1];
+  const query = match?.[2];
+  if ((marker !== "/" && marker !== ";") || query === undefined) return null;
+  return { marker, query, from: to - query.length - 1, to };
+}
+
+function triggerKey(trigger: EditorTrigger) {
+  return [trigger.from, trigger.marker, trigger.query].join(":");
+}
+
+function searchable(text: string) {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+}
+
+function choicesFor(
+  trigger: EditorTrigger,
+  macros: readonly ClinicalMacro[],
+  variables: readonly ClinicalEditorVariable[] | undefined,
+): readonly EditorChoice[] {
+  const query = searchable(trigger.query);
+  if (trigger.marker === ";") {
+    return macros
+      .filter(
+        ({ trigger: shortcut, label }) =>
+          shortcut.slice(1).startsWith(query) || searchable(label).includes(query),
+      )
+      .map((macro) => ({
+        id: macro.id,
+        label: macro.trigger + " · " + macro.label,
+        detail: macro.text,
+        run: (chain) => chain.insertContent({ type: "text", text: macro.text + " " }),
+      }));
+  }
+
+  const variableChoices = (variables ?? []).map(({ key, label, value }): EditorChoice => ({
+    id: "variable-" + key,
+    label,
+    detail: "{{" + key + "}}",
+    run: (chain) => chain.insertContent({ type: "text", text: value ?? "{{" + key + "}}" }),
+  }));
+  return [...slashChoices, ...variableChoices].filter(({ label, detail }) =>
+    searchable(label + " " + (detail ?? "")).includes(query),
+  );
+}
+
+type EditorPanel = "link" | "soap" | "preferences";
+
+function useCollaborativeHistory(editor: Editor | null, doc: Doc | undefined) {
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      doc?.on("afterAllTransactions", notify);
+      return () => doc?.off("afterAllTransactions", notify);
+    },
+    [doc],
+  );
+  const canUndo = useSyncExternalStore(subscribe, () =>
+    Boolean(doc && editor && !editor.isDestroyed && editor.can().undo()),
+  );
+  const canRedo = useSyncExternalStore(subscribe, () =>
+    Boolean(doc && editor && !editor.isDestroyed && editor.can().redo()),
+  );
+  return { canUndo, canRedo };
+}
+
+export function ClinicalEditor({
+  value,
+  onChange,
+  yjsDoc,
+  yjsField = clinicalYjsField,
+  onReady,
+  editable = true,
+  placeholder,
+  variables,
+  ariaLabel = "Evolução detalhada",
+  compact = false,
+}: {
+  value?: RichTextContent;
+  onChange: (value: RichTextContent, remote?: boolean) => void;
+  yjsDoc?: Doc;
+  yjsField?: string;
+  onReady?: (editor: Editor | null) => void;
+  editable?: boolean;
+  placeholder?: string;
+  variables?: readonly ClinicalEditorVariable[];
+  ariaLabel?: string;
+  compact?: boolean;
+}) {
+  const { state: dictationState, toggle } = useLocalDictation(editable);
+  const { preferences, updatePreferences, resetPreferences } = useEditorPreferences();
+  const { macros } = useClinicalMacros();
+  const [copyFeedback, setCopyFeedback] = useState("");
+  const [panel, setPanel] = useState<EditorPanel | null>(null);
+  const [macrosOpen, setMacrosOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [dismissedTrigger, setDismissedTrigger] = useState("");
+  const [highlight, setHighlight] = useState({ trigger: "", index: 0 });
+  const mountedRef = useRef(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const menuId = useId();
+
+  useLayoutEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const editor = useEditor(
+    {
+      extensions: createClinicalEditorExtensions(
+        yjsDoc,
+        yjsField,
+        placeholder === undefined ? undefined : { placeholder },
+      ),
+      ...(!yjsDoc && { content: toEditorContent(value ?? emptyDoc) }),
+      editable,
+      immediatelyRender: false,
+      shouldRerenderOnTransaction: false,
+      editorProps: {
+        attributes: {
+          class: "clinical-content min-w-0 border px-3 py-2 text-clinical-text md:px-4",
+          role: "textbox",
+          "aria-label": ariaLabel,
+          "aria-multiline": "true",
+        },
+      },
+      onUpdate: ({ editor: updatedEditor, transaction }) => {
+        if (!mountedRef.current) return;
+        setCopyFeedback("");
+        setDismissedTrigger("");
+        const content = readRichText(updatedEditor.getJSON());
+        if (yjsDoc) onChange(content, isChangeOrigin(transaction));
+        else onChange(content);
+      },
+    },
+    [yjsDoc, yjsField, placeholder],
+  );
+
+  const collaborativeHistory = useCollaborativeHistory(editor, yjsDoc);
+  const formatting = useEditorState({
+    editor,
+    selector: () => {
+      const current = editor;
+      if (!current) return null;
+      const listItem = current.isActive("taskItem") ? "taskItem" : "listItem";
+      const can = current.can();
+      return {
+        level: levels.find((level) => current.isActive("heading", { level })) ?? 0,
+        align:
+          alignments.find(({ value: alignment }) => current.isActive({ textAlign: alignment }))
+            ?.value ?? "left",
+        marks: formatTools.filter(({ name }) => current.isActive(name)).map(({ name }) => name),
+        listItem,
+        canLift: can.liftListItem(listItem),
+        canSink: can.sinkListItem(listItem),
+        canUndo: !yjsDoc && can.undo(),
+        canRedo: !yjsDoc && can.redo(),
+        isLink: current.isActive("link"),
+        isTable: current.isActive("table"),
+        trigger: current.isFocused ? readTrigger(current.state) : null,
+        words: preferences.showWordCount ? current.storage.characterCount.words() : 0,
+        characters: preferences.showWordCount ? current.storage.characterCount.characters() : 0,
+      };
+    },
+  });
+
+  const trigger = formatting?.trigger;
+  const menuKey = trigger ? triggerKey(trigger) : "";
+  const choices =
+    editable && !macrosOpen && !panel && trigger && menuKey !== dismissedTrigger
+      ? choicesFor(trigger, macros, variables)
+      : [];
+  const selectedIndex =
+    highlight.trigger === menuKey ? Math.min(highlight.index, choices.length - 1) : 0;
+  const menuOpen = choices.length > 0;
+  const activeOptionId = menuOpen ? menuId + "-" + selectedIndex : null;
+
+  useEffect(() => {
+    editor?.setEditable(editable, false);
+  }, [editor, editable]);
+
+  useEffect(() => {
+    onReady?.(editor);
+    return () => onReady?.(null);
+  }, [editor, onReady]);
+
+  useEffect(() => {
+    if (!editor || yjsDoc) return;
+    const nextContent = toEditorContent(value ?? emptyDoc);
+    if (JSON.stringify(editor.getJSON()) !== JSON.stringify(nextContent)) {
+      editor.commands.setContent(nextContent, { emitUpdate: false });
+    }
+  }, [editor, value, yjsDoc]);
+
+  function applySoap(current: Editor) {
+    const structured = structureClinicalNote(readRichText(current.getJSON()));
+    current.chain().focus().setContent(toEditorContent(structured)).run();
+    setPanel(null);
+  }
+
+  function requestSoap(current: Editor) {
+    if (current.isEmpty) applySoap(current);
+    else setPanel("soap");
+  }
+
+  function executeChoice(current: Editor, choice: EditorChoice) {
+    const currentTrigger = readTrigger(current.state);
+    if (!currentTrigger || triggerKey(currentTrigger) !== menuKey) return;
+    const chain = current.chain().focus().deleteRange(currentTrigger);
+    if (choice.run === "soap") {
+      chain.run();
+      requestSoap(current);
+    } else {
+      choice.run(chain).run();
+    }
+  }
+
+  const closeOverlay = useEffectEvent(() => {
+    if (macrosOpen) return false;
+    if (panel) setPanel(null);
+    else if (focusMode) setFocusMode(false);
+    else return false;
+    editor?.commands.focus();
+    return true;
+  });
+
+  const handleEditorKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!editor || event.isComposing) return false;
+    const currentTrigger = readTrigger(editor.state);
+    if (!choices.length || !currentTrigger || triggerKey(currentTrigger) !== menuKey) {
+      if (event.key !== "Escape" || !closeOverlay()) return false;
+      event.stopPropagation();
+      return true;
+    }
+    switch (event.key) {
+      case "Escape":
+        setDismissedTrigger(menuKey);
+        setHighlight({ trigger: "", index: 0 });
+        event.stopPropagation();
+        return true;
+      case "ArrowDown":
+      case "ArrowUp": {
+        const change = event.key === "ArrowDown" ? 1 : -1;
+        setHighlight(({ trigger: prior, index }) => ({
+          trigger: menuKey,
+          index: ((prior === menuKey ? index : 0) + change + choices.length) % choices.length,
+        }));
+        return true;
+      }
+      case "Tab":
+        if (event.shiftKey) return false;
+        break;
+      case "Enter":
+        if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+        break;
+      default:
+        return false;
+    }
+
+    const choice = choices[selectedIndex];
+    if (!choice) return false;
+    executeChoice(editor, choice);
+    return true;
+  });
+
+  const expandMacro = useEffectEvent((state: Editor["state"], from: number) => {
+    const token = readTrigger(state, from);
+    if (token?.marker !== ";") return null;
+    const shortcut = normalizeMacroTrigger(";" + token.query);
+    const macro = macros.find((item) => item.trigger === shortcut);
+    return macro ? { from: token.from, text: macro.text + " " } : null;
+  });
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.setOptions({
+      editorProps: {
+        ...editor.options.editorProps,
+        handleKeyDown: (_view, event) => handleEditorKey(event),
+        handleTextInput(view, from, to, text) {
+          if (text !== " " || from !== to || view.composing) return false;
+          const expansion = expandMacro(view.state, from);
+          if (!expansion) return false;
+          view.dispatch(view.state.tr.insertText(expansion.text, expansion.from, to));
+          return true;
+        },
+      },
+    });
+  }, [editor]);
+
+  useLayoutEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    dom.setAttribute("aria-label", ariaLabel);
+    if (activeOptionId) {
+      dom.setAttribute("aria-controls", menuId);
+      dom.setAttribute("aria-activedescendant", activeOptionId);
+      dom.setAttribute("aria-autocomplete", "list");
+    } else {
+      dom.removeAttribute("aria-controls");
+      dom.removeAttribute("aria-activedescendant");
+      dom.removeAttribute("aria-autocomplete");
+    }
+  }, [editor, ariaLabel, menuId, activeOptionId]);
+
+  const anchorPosition = trigger?.to;
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const toolbar = menu?.offsetParent;
+    if (
+      !menuOpen ||
+      !editor ||
+      !menu ||
+      !(toolbar instanceof HTMLElement) ||
+      anchorPosition === undefined
+    )
+      return undefined;
+
+    const viewport = window.visualViewport;
+    const placeMenu = () => {
+      const caret = editor.view.coordsAtPos(anchorPosition);
+      const bounds = toolbar.getBoundingClientRect();
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
+      const below = Math.max(bounds.bottom, caret.bottom);
+      const above = caret.top - Math.max(bounds.bottom, viewportTop);
+      const roomBelow = viewportBottom - below;
+      const placeAbove = roomBelow < 144 && above > roomBelow;
+
+      menu.style.left =
+        Math.max(4, Math.min(caret.left - bounds.left, bounds.width - menu.offsetWidth - 4)) + "px";
+      menu.style.top = (placeAbove ? caret.top - 4 : below + 4) - bounds.top + "px";
+      menu.style.maxHeight =
+        Math.max(64, Math.min(256, (placeAbove ? above : roomBelow) - 8)) + "px";
+      menu.style.transform = placeAbove ? "translateY(-100%)" : "";
+    };
+
+    placeMenu();
+    window.addEventListener("scroll", placeMenu, true);
+    window.addEventListener("resize", placeMenu);
+    viewport?.addEventListener("resize", placeMenu);
+    return () => {
+      window.removeEventListener("scroll", placeMenu, true);
+      window.removeEventListener("resize", placeMenu);
+      viewport?.removeEventListener("resize", placeMenu);
+    };
+  }, [editor, anchorPosition, menuOpen]);
+
+  useLayoutEffect(() => {
+    if (!activeOptionId) return;
+    const menu = menuRef.current;
+    const item = document.getElementById(activeOptionId);
+    if (!menu || !item) return;
+    const top = item.offsetTop;
+    const bottom = top + item.offsetHeight;
+    if (top < menu.scrollTop) menu.scrollTop = top;
+    else if (bottom > menu.scrollTop + menu.clientHeight)
+      menu.scrollTop = bottom - menu.clientHeight;
+  }, [activeOptionId]);
+  useEffect(() => {
+    if (!panel && !focusMode) return undefined;
+    function handleOverlayKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || macrosOpen) return;
+      if (event.key === "Escape" && closeOverlay()) {
+        event.preventDefault();
+      } else if (event.key === "Tab" && focusMode) {
+        const selector = 'button:enabled, select:enabled, input:enabled, [contenteditable="true"]';
+        const controls = [
+          ...(wrapperRef.current?.querySelectorAll<HTMLElement>(selector) ?? []),
+        ].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first && last) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last && first) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }
+    document.addEventListener("keydown", handleOverlayKey);
+    return () => document.removeEventListener("keydown", handleOverlayKey);
+  }, [focusMode, macrosOpen, panel]);
+
+  if (!editor || !formatting) {
+    return (
+      <div className="rounded-md border border-clinical-border p-4 text-sm text-clinical-muted">
+        Carregando editor...
+      </div>
+    );
+  }
+
+  function closePanel() {
+    setPanel(null);
+    editor?.commands.focus();
+  }
+
+  const href: unknown = panel === "link" ? editor.getAttributes("link").href : undefined;
+  const run = (command: EditorCommand) => command(editor.chain().focus()).run();
+
+  return (
+    <div
+      ref={wrapperRef}
+      className={
+        focusMode
+          ? "fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-clinical-bg p-2 md:p-4"
+          : "min-w-0"
+      }
+      data-clinical-focus={focusMode ? "" : undefined}
+      data-testid={yjsDoc ? "clinical-editor-yjs" : undefined}
+      role={focusMode ? "dialog" : undefined}
+      aria-modal={focusMode || undefined}
+      aria-label={focusMode ? "Modo foco da evolução" : undefined}
+    >
+      <div className={focusMode ? "mx-auto flex min-h-full max-w-7xl flex-col" : undefined}>
+        <div className={compact && !focusMode ? "relative z-[5]" : "sticky top-0 z-[5]"}>
+          <fieldset
+            disabled={!editable}
+            aria-label="Formatação da evolução"
+            className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-t-md border border-b-0 border-clinical-border bg-clinical-surface-subtle/80 px-1.5 py-1 backdrop-blur-sm"
+          >
+            <Select
+              aria-label="Título"
+              className="w-auto min-w-28 text-xs!"
+              value={formatting.level}
+              onChange={(event) => {
+                const level = levels.find((item) => String(item) === event.target.value);
+                run((chain) => (level ? chain.setHeading({ level }) : chain.setParagraph()));
+              }}
+            >
+              <option value="0">Texto normal</option>
+              {levels.map((level) => (
+                <option key={level} value={level}>
+                  Título {level}
+                </option>
+              ))}
+            </Select>
+            {[inlineTools, blockTools].map((group, index) => (
+              <div key={index === 0 ? "inline" : "block"} className="flex items-center gap-0.5">
+                <ToolbarDivider />
+                {group.map(({ name, label, Icon, run: command }) => (
+                  <ToolbarButton
+                    key={name}
+                    label={label}
+                    active={formatting.marks.includes(name)}
+                    onClick={() => run(command)}
+                  >
+                    <Icon size={15} />
+                  </ToolbarButton>
+                ))}
+                {index === 1 ? (
+                  <>
+                    <ToolbarButton
+                      label="Subir hierarquia"
+                      disabled={!formatting.canLift}
+                      onClick={() => run((chain) => chain.liftListItem(formatting.listItem))}
+                    >
+                      <IndentDecrease size={15} />
+                    </ToolbarButton>
+                    <ToolbarButton
+                      label="Descer hierarquia"
+                      disabled={!formatting.canSink}
+                      onClick={() => run((chain) => chain.sinkListItem(formatting.listItem))}
+                    >
+                      <IndentIncrease size={15} />
+                    </ToolbarButton>
+                  </>
+                ) : null}
+              </div>
+            ))}
+            <div className="flex items-center gap-0.5">
+              <ToolbarDivider />
+              {alignments.map(({ value: align, label, Icon }) => (
+                <ToolbarButton
+                  key={align}
+                  label={label}
+                  active={formatting.align === align}
+                  onClick={() =>
+                    run((chain) =>
+                      chain.updateAttributes(formatting.level ? "heading" : "paragraph", {
+                        textAlign: align,
+                      }),
+                    )
+                  }
+                >
+                  <Icon size={15} />
+                </ToolbarButton>
+              ))}
+            </div>
+            <div className="flex items-center gap-0.5">
+              <ToolbarDivider />
+              <ToolbarButton label="Inserir tabela" onClick={() => run(insertTable)}>
+                <Table2 size={15} />
+              </ToolbarButton>
+              <ToolbarButton
+                label="Inserir link"
+                active={formatting.isLink}
+                expanded={panel === "link"}
+                controls={panel === "link" ? panelId : undefined}
+                onClick={() => {
+                  if (panel === "link") closePanel();
+                  else setPanel("link");
+                }}
+              >
+                <Link2 size={15} />
+              </ToolbarButton>
+              <ToolbarButton
+                label="Linha divisória"
+                onClick={() => run((chain) => chain.setHorizontalRule())}
+              >
+                <Minus size={15} />
+              </ToolbarButton>
+            </div>
+            <div className="flex items-center gap-0.5">
+              <ToolbarDivider />
+              <ToolbarButton
+                label="Desfazer (Ctrl+Z)"
+                disabled={!(yjsDoc ? collaborativeHistory.canUndo : formatting.canUndo)}
+                onClick={() => run((chain) => chain.undo())}
+              >
+                <Undo2 size={15} />
+              </ToolbarButton>
+              <ToolbarButton
+                label="Refazer (Ctrl+Y)"
+                disabled={!(yjsDoc ? collaborativeHistory.canRedo : formatting.canRedo)}
+                onClick={() => run((chain) => chain.redo())}
+              >
+                <Redo2 size={15} />
+              </ToolbarButton>
+            </div>
+            <div className="flex items-center gap-0.5">
+              <ToolbarDivider />
+              <ToolbarButton
+                active={dictationState === "listening"}
+                disabled={dictationState === "checking"}
+                onClick={() =>
+                  void toggle((text) => {
+                    if (editor.isEditable)
+                      run((chain) =>
+                        chain.insertContent({
+                          type: "paragraph",
+                          content: [{ type: "text", text }],
+                        }),
+                      );
+                  })
+                }
+                label={
+                  dictationState === "unsupported"
+                    ? "Ditado indisponível neste navegador"
+                    : "Ditado por voz"
+                }
+              >
+                {dictationState === "listening" ? <MicOff size={15} /> : <Mic size={15} />}
+              </ToolbarButton>
+              <ToolbarButton label="Estruturar SOAP" onClick={() => requestSoap(editor)}>
+                <WandSparkles size={15} />
+              </ToolbarButton>
+              <ToolbarButton
+                label="Preferências do editor"
+                active={panel === "preferences"}
+                expanded={panel === "preferences"}
+                controls={panel === "preferences" ? panelId : undefined}
+                onClick={() => {
+                  if (panel === "preferences") closePanel();
+                  else setPanel("preferences");
+                }}
+              >
+                <Settings2 size={15} />
+              </ToolbarButton>
+              <ToolbarButton
+                label={focusMode ? "Sair do modo foco" : "Modo foco"}
+                active={focusMode}
+                onClick={() => {
+                  setFocusMode(!focusMode);
+                  closePanel();
+                }}
+              >
+                {focusMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+              </ToolbarButton>
+            </div>
+          </fieldset>
+
+          {editable && formatting.isTable ? (
+            <fieldset
+              aria-label="Editar tabela"
+              className="flex flex-wrap items-center gap-0.5 border-x border-t border-clinical-border bg-clinical-surface px-1.5 py-0.5"
+            >
+              {tableCommands.map(({ label, run: command }) => (
+                <Button
+                  key={label}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => run(command)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </fieldset>
+          ) : null}
+
+          {editable && panel === "soap" ? (
+            <fieldset
+              aria-label="Confirmar estruturação em SOAP"
+              className="grid gap-1.5 border-x border-t border-clinical-border bg-clinical-surface-subtle px-2 py-1.5 text-xs"
+            >
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-auto font-medium text-clinical-text">
+                  Prévia da organização em SOAP (preserva formatação)
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => applySoap(editor)}
+                >
+                  Aplicar SOAP
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={closePanel}
+                >
+                  Cancelar
+                </Button>
+              </div>
+              <pre className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded border border-clinical-border bg-clinical-surface p-2 font-sans text-xs text-clinical-muted">
+                {richTextToPlainText(structureClinicalNote(readRichText(editor.getJSON())))}
+              </pre>
+            </fieldset>
+          ) : null}
+
+          {editable && panel === "link" ? (
+            <EditorLinkForm
+              id={panelId}
+              editor={editor}
+              initialHref={typeof href === "string" ? href : "https://"}
+              editing={formatting.isLink}
+              onClose={closePanel}
+            />
+          ) : null}
+          {editable && panel === "preferences" ? (
+            <EditorPreferencesForm
+              id={panelId}
+              preferences={preferences}
+              onChange={updatePreferences}
+              onReset={resetPreferences}
+              onClose={closePanel}
+            />
+          ) : null}
+
+          {activeOptionId && trigger ? (
+            <>
+              {/* eslint-disable jsx-a11y/prefer-tag-over-role -- Rich suggestions must use the editor caret and expose their active descendant without moving focus to a native select. */}
+              <div
+                ref={menuRef}
+                id={menuId}
+                role="listbox"
+                aria-label={trigger.marker === "/" ? "Comandos do editor" : "Macros de texto"}
+                className="absolute top-full z-10 max-h-64 w-[calc(100%-0.5rem)] max-w-xs overflow-y-auto rounded-md border border-clinical-border bg-clinical-surface p-1 shadow-lg"
+              >
+                {choices.map((choice, index) => (
+                  <button
+                    key={choice.id}
+                    id={menuId + "-" + index}
+                    type="button"
+                    role="option"
+                    aria-selected={index === selectedIndex}
+                    tabIndex={-1}
+                    className="block w-full rounded px-2 py-1.5 text-left text-sm text-clinical-text hover:bg-clinical-surface-subtle aria-selected:bg-clinical-primary/15"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => executeChoice(editor, choice)}
+                  >
+                    <span className="block truncate font-medium">{choice.label}</span>
+                    {choice.detail ? (
+                      <span className="block truncate text-xs text-clinical-muted">
+                        {choice.detail}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+              {/* eslint-enable jsx-a11y/prefer-tag-over-role */}
+            </>
+          ) : null}
+        </div>
+
+        <EditorContent
+          editor={editor}
+          className={
+            "clinical-editor-content min-w-0 bg-clinical-surface" +
+            (focusMode ? " flex flex-1 flex-col [&>.ProseMirror]:flex-1" : "") +
+            (compact && !focusMode ? " [&>.ProseMirror]:min-h-32!" : "")
+          }
+          data-font-size={preferences.fontSize}
+          data-line-height={preferences.lineHeight}
+          data-reading-width={preferences.readingWidth}
+        />
+
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-b-md border border-t-0 border-clinical-border bg-clinical-surface-subtle px-1.5 py-0.5 text-xs text-clinical-muted">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(richTextToPlainText(editor.getJSON()));
+                setCopyFeedback("Copiado");
+              } catch {
+                setCopyFeedback("Não foi possível copiar o texto.");
+              }
+            }}
+          >
+            Copiar
+          </Button>
+          {copyFeedback ? <output>{copyFeedback}</output> : null}
+          <Button type="button" variant="ghost" size="sm" onClick={() => setMacrosOpen(true)}>
+            Macros (;)
+          </Button>
+          {preferences.showWordCount ? (
+            <span className="tabular-nums">
+              {formatting.words} {formatting.words === 1 ? "palavra" : "palavras"} ·{" "}
+              {formatting.characters} {formatting.characters === 1 ? "caractere" : "caracteres"}
+            </span>
+          ) : null}
+          {editable ? <span className="ml-auto">/ comandos · ; macros</span> : null}
+        </div>
+
+        {dictationState === "unsupported" ? (
+          <output className="mt-1 block text-xs text-clinical-warning-ink">
+            Ditado local em português indisponível neste navegador.
+          </output>
+        ) : null}
+        {dictationState === "error" ? (
+          <p className="mt-1 text-xs text-clinical-danger-ink" role="alert">
+            O ditado foi interrompido. O texto já inserido foi mantido. Confira a permissão do
+            microfone e tente novamente.
+          </p>
+        ) : null}
+      </div>
+      <ClinicalMacrosDialog open={macrosOpen} onClose={() => setMacrosOpen(false)} />
+    </div>
+  );
+}
+
+function ToolbarDivider() {
+  return <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-clinical-border" />;
+}
+
+function ToolbarButton({
+  active,
+  controls,
+  expanded,
+  onClick,
+  children,
+  disabled = false,
+  label,
+}: {
+  active?: boolean;
+  controls?: string | undefined;
+  expanded?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  disabled?: boolean;
+  label: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className={
+        "min-h-9 min-w-9 md:min-h-8 md:min-w-8 " +
+        (active
+          ? "bg-clinical-primary/15 text-clinical-primary! hover:bg-clinical-primary/20!"
+          : "")
+      }
+      disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      aria-controls={controls}
+      aria-expanded={expanded}
+      aria-pressed={active}
+    >
+      {children}
+    </Button>
+  );
+}
+
+const editorPopover =
+  "absolute inset-x-0 top-full z-20 grid w-full max-w-md gap-2 rounded-md border border-clinical-border bg-clinical-surface p-3 text-sm shadow-lg";
+
+function EditorLinkForm({
+  editor,
+  id,
+  initialHref,
+  editing,
+  onClose,
+}: {
+  editor: Editor;
+  id: string;
+  initialHref: string;
+  editing: boolean;
+  onClose: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [href, setHref] = useState(initialHref);
+  const [error, setError] = useState("");
+
+  useLayoutEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  function applyLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const address = href.trim();
+    if (!/^(?:https?:\/\/|mailto:)\S+$/iu.test(address) || !URL.canParse(address)) {
+      setError("Informe um endereço válido que comece com https://, http:// ou mailto:.");
+      return;
+    }
+
+    const chain = editor.chain().focus();
+    if (!editing && editor.state.selection.empty) {
+      chain
+        .insertContent([
+          {
+            type: "text",
+            text: address,
+            marks: [{ type: "link", attrs: { href: address } }],
+          },
+          { type: "text", text: " " },
+        ])
+        .unsetMark("link")
+        .run();
+    } else {
+      chain.extendMarkRange("link").setLink({ href: address }).run();
+    }
+    onClose();
+    editor.view.focus();
+  }
+
+  return (
+    <form id={id} className={editorPopover} aria-label="Inserir link" onSubmit={applyLink}>
+      <Field label="Endereço do link">
+        <Input
+          ref={inputRef}
+          value={href}
+          onChange={(event) => {
+            setHref(event.target.value);
+            setError("");
+          }}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? id + "-erro" : undefined}
+          autoComplete="off"
+          inputMode="url"
+          spellCheck={false}
+        />
+      </Field>
+      {error ? (
+        <p id={id + "-erro"} role="alert" className="text-xs text-clinical-danger-ink">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-1">
+        <Button type="submit" size="sm">
+          Aplicar
+        </Button>
+        {editing ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              editor.chain().focus().extendMarkRange("link").unsetLink().run();
+              onClose();
+            }}
+          >
+            Remover link
+          </Button>
+        ) : null}
+        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+const preferencesFields = [
+  {
+    key: "fontSize",
+    label: "Tamanho do texto",
+    options: { compact: "Pequeno", normal: "Normal", comfortable: "Grande" },
+  },
+  {
+    key: "lineHeight",
+    label: "Espaçamento entre linhas",
+    options: { compact: "Compacto", normal: "Normal", relaxed: "Amplo" },
+  },
+  {
+    key: "readingWidth",
+    label: "Largura de leitura",
+    options: { comfortable: "Confortável", full: "Completa" },
+  },
+] as const;
+
+function EditorPreferencesForm({
+  id,
+  preferences,
+  onChange,
+  onReset,
+  onClose,
+}: {
+  id: string;
+  preferences: EditorPreferences;
+  onChange: (patch: Partial<EditorPreferences>) => void;
+  onReset: () => void;
+  onClose: () => void;
+}) {
+  const firstField = useRef<HTMLSelectElement>(null);
+
+  useLayoutEffect(() => {
+    firstField.current?.focus();
+  }, []);
+
+  return (
+    <fieldset id={id} aria-label="Preferências do editor" className={editorPopover}>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {preferencesFields.map(({ key, label, options }, index) => (
+          <Field key={key} label={label}>
+            <Select
+              ref={index === 0 ? firstField : null}
+              value={preferences[key]}
+              onChange={(event) => onChange({ [key]: event.target.value })}
+            >
+              {Object.entries(options).map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ))}
+      </div>
+      <label className="flex items-center gap-2 text-xs">
+        <input
+          type="checkbox"
+          className="accent-clinical-primary"
+          checked={preferences.showWordCount}
+          onChange={(event) => onChange({ showWordCount: event.target.checked })}
+        />
+        Mostrar contagem de palavras e caracteres
+      </label>
+      <div className="flex flex-wrap justify-between gap-1">
+        <Button type="button" size="sm" variant="ghost" onClick={onReset}>
+          Restaurar padrão
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+          Fechar
+        </Button>
+      </div>
+    </fieldset>
+  );
+}

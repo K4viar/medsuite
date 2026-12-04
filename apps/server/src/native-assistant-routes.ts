@@ -1,0 +1,220 @@
+import { plaintextChartExportQuerySchema } from "@medsuite/contracts/chart-export";
+import {
+  assistantDocumentAssistInputSchema,
+  assistantDocumentAssistOutputSchema,
+  assistantThreadSchema,
+  createAssistantThreadInputSchema,
+  sendAssistantMessageInputSchema,
+  updateAssistantThreadInputSchema,
+} from "@medsuite/contracts/ai/assistant";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import type { Permission } from "@medsuite/contracts/permissions";
+import { ZdrPolicyViolationError } from "@medsuite/contracts/primitives/errors";
+import { UuidString } from "@medsuite/contracts/schema";
+import { ClinicalAssistantService } from "@medsuite/server-runtime/clinical-assistant";
+import type { NativeRuntime } from "@medsuite/server-runtime/native-runtime";
+import { AppError } from "@medsuite/shared/errors";
+import { Cause, Effect, Exit, Schema, Struct } from "effect";
+import type { Context, Hono } from "hono";
+import { streamSSE } from "hono/streaming";
+
+const threads = "/api/assistant/threads";
+const thread = threads + "/:id";
+const id = (c: Context) => Schema.decodeUnknownSync(UuidString)(c.req.param("id"));
+const threadQuery = Schema.Struct({
+  search: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
+  patientId: Schema.optional(UuidString),
+  consultationId: Schema.optional(UuidString),
+  trashed: Schema.optional(Schema.Literal("true")),
+});
+const body = async <A>(c: Context, schema: Schema.Decoder<A>) =>
+  Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(await c.req.json());
+
+function streamError(error: unknown) {
+  return error instanceof AppError ||
+    error instanceof ZdrPolicyViolationError ||
+    (error instanceof Error && "_tag" in error && error._tag === "AiPipelineError")
+    ? error.message
+    : "Não foi possível concluir esta geração.";
+}
+
+export function registerNativeAssistantRoutes(
+  app: Hono,
+  input: {
+    runtime: NativeRuntime;
+    actor: (c: Context, permission: Permission) => Promise<NativeActor>;
+  },
+) {
+  const run = async <A, E>(
+    signal: AbortSignal,
+    work: Effect.Effect<A, E, ClinicalAssistantService>,
+  ) => {
+    const result = await input.runtime.runPromiseExit(work, { signal });
+    if (Exit.isFailure(result)) throw Cause.squash(result.cause);
+    return result.value;
+  };
+  const respond = async <A, I, E>(
+    c: Context,
+    schema: Schema.Codec<A, I>,
+    work: Effect.Effect<A, E, ClinicalAssistantService>,
+    status: 200 | 201 = 200,
+  ) => {
+    const result = await run(c.req.raw.signal, work);
+    return c.json(Schema.encodeSync(schema)(result), status);
+  };
+  const auth = (c: Context) => input.actor(c, "clinical:write");
+
+  app.post("/api/exports/patients/:id/anonymized-case", async (c) => {
+    const actor = await auth(c);
+    await body(c, plaintextChartExportQuerySchema.mapFields(Struct.pick(["confirmation"])));
+    const patientId = id(c);
+    const result = await run(
+      c.req.raw.signal,
+      Effect.flatMap(ClinicalAssistantService, (service) => service.exportCase(actor, patientId)),
+    );
+    await auth(c);
+    c.header("Cache-Control", "no-store");
+    return c.json(result);
+  });
+
+  app.get(threads, async (c) => {
+    const actor = await auth(c);
+    const { trashed, ...query } = Schema.decodeUnknownSync(threadQuery)(c.req.query());
+    return respond(
+      c,
+      Schema.Array(assistantThreadSchema),
+      Effect.flatMap(ClinicalAssistantService, (service) =>
+        service.listThreads(actor, { ...query, trashed: trashed === "true" }),
+      ),
+    );
+  });
+  app.post(threads, async (c) => {
+    const actor = await auth(c);
+    const command = await body(c, createAssistantThreadInputSchema);
+    return respond(
+      c,
+      assistantThreadSchema,
+      Effect.flatMap(ClinicalAssistantService, (service) => service.createThread(actor, command)),
+      201,
+    );
+  });
+  app.get(thread, async (c) => {
+    const actor = await auth(c);
+    return respond(
+      c,
+      assistantThreadSchema,
+      Effect.flatMap(ClinicalAssistantService, (service) => service.getThread(actor, id(c))),
+    );
+  });
+  app.patch(thread, async (c) => {
+    const actor = await auth(c);
+    const { title } = await body(c, updateAssistantThreadInputSchema);
+    return respond(
+      c,
+      assistantThreadSchema,
+      Effect.flatMap(ClinicalAssistantService, (service) =>
+        service.renameThread(actor, id(c), title),
+      ),
+    );
+  });
+  app.delete(thread, async (c) => {
+    const actor = await auth(c);
+    await run(
+      c.req.raw.signal,
+      Effect.flatMap(ClinicalAssistantService, (service) => service.trashThread(actor, id(c))),
+    );
+    return c.json({ trashed: true });
+  });
+  app.post(thread + "/restore", async (c) => {
+    const actor = await auth(c);
+    return respond(
+      c,
+      assistantThreadSchema,
+      Effect.flatMap(ClinicalAssistantService, (service) => service.restoreThread(actor, id(c))),
+    );
+  });
+  app.post(thread + "/cancel", async (c) => {
+    const actor = await auth(c);
+    const result = await run(
+      c.req.raw.signal,
+      Effect.flatMap(ClinicalAssistantService, (service) => service.cancelGeneration(actor, id(c))),
+    );
+    return c.json(result);
+  });
+  app.post(thread + "/messages", async (c) => {
+    const actor = await auth(c);
+    const threadId = id(c);
+    const command = await body(c, sendAssistantMessageInputSchema);
+    if (
+      !c.req
+        .header("Accept")
+        ?.split(",")
+        .some((type) => type.split(";")[0]?.trim() === "text/event-stream")
+    ) {
+      return respond(
+        c,
+        assistantThreadSchema,
+        Effect.flatMap(ClinicalAssistantService, (service) =>
+          service.sendMessage(actor, threadId, command),
+        ),
+        201,
+      );
+    }
+    await run(
+      c.req.raw.signal,
+      Effect.flatMap(ClinicalAssistantService, (service) => service.getThread(actor, threadId)),
+    );
+    c.header("Cache-Control", "no-store");
+    c.header("X-Accel-Buffering", "no");
+    return streamSSE(c, async (stream) => {
+      const closed = new AbortController();
+      stream.onAbort(() => closed.abort());
+      const signal = AbortSignal.any([c.req.raw.signal, closed.signal]);
+      let writes = Promise.resolve();
+      const emit = (event: string, data: unknown) => {
+        writes = writes
+          .then(async () => {
+            if (!signal.aborted) await stream.writeSSE({ event, data: JSON.stringify(data) });
+            return undefined;
+          })
+          .catch(() => closed.abort());
+      };
+      const keepAlive = setInterval(() => {
+        writes = writes
+          .then(async () => {
+            if (!signal.aborted) await stream.write(":\n\n");
+            return undefined;
+          })
+          .catch(() => closed.abort());
+      }, 4000);
+      try {
+        const saved = await run(
+          signal,
+          Effect.flatMap(ClinicalAssistantService, (service) =>
+            service.sendMessage(actor, threadId, command, {
+              signal,
+              onDelta: (delta) => emit("delta", { delta }),
+            }),
+          ),
+        );
+        emit("done", Schema.encodeSync(assistantThreadSchema)(saved));
+      } catch (error) {
+        emit("error", { error: streamError(error) });
+      } finally {
+        clearInterval(keepAlive);
+      }
+      await writes;
+    });
+  });
+  app.post("/api/assistant/improve-document", async (c) => {
+    const actor = await auth(c);
+    const command = await body(c, assistantDocumentAssistInputSchema);
+    return respond(
+      c,
+      assistantDocumentAssistOutputSchema,
+      Effect.flatMap(ClinicalAssistantService, (service) =>
+        service.improveDocument(actor, command),
+      ),
+    );
+  });
+}

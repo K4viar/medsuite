@@ -1,0 +1,1846 @@
+[
+  {
+    "protocolId": "ref-bradiarritmias",
+    "name": "Bradiarritmias",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "bradiarritmia",
+      "bradicardia sintomática",
+      "bloqueio atrioventricular",
+      "BAVT",
+      "BAV total",
+      "atropina"
+    ],
+    "indications": "Avaliação e manejo de bradicardia sintomática ou instável e bloqueios atrioventriculares no pronto-socorro.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 14,
+        "label": "Fonte p014",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 15,
+        "label": "Fonte p015",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0004"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0003",
+        "dcb": "Adrenalina"
+      },
+      {
+        "sourceId": "FRM-0013",
+        "dcb": "Atropina"
+      },
+      {
+        "sourceId": "FRM-0051",
+        "dcb": "Dopamina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0004:1",
+        "title": "Paciente instável",
+        "text": "A fonte atribui as seguintes intervenções ao ACLS.",
+        "sourcePages": [
+          {
+            "page": 14,
+            "label": "Fonte p014",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0004:2",
+        "title": "Atropina",
+        "text": "Atropina — 1 mg EV em bolus\n\n- Repetir a cada 3 a 5 minutos.\n- Dose total máxima descrita: 3 mg.",
+        "sourcePages": [
+          {
+            "page": 14,
+            "label": "Fonte p014",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0004:3",
+        "title": "Se persistir bradicardia",
+        "text": "Opção 1: dopamina em infusão\n\n- Apresentação citada: 50 mg/10 mL.\n- Preparo descrito: 5 ampolas em 200 mL de SG 5%.\n- Faixa de dose descrita: 5 a 20 mcg/kg/min.\n\nOU: adrenalina em infusão\n\n- Apresentação: 1 mg/mL.\n- Preparo descrito: 4 ampolas em 234 mL de SG 5%.\n- Faixa descrita: 2 a 10 mcg/min.\n\nOU: marcapasso transcutâneo\n\n- O guia menciona o marcapasso transcutâneo como alternativa, com necessidade de analgesia e avaliação especializada.",
+        "sourcePages": [
+          {
+            "page": 14,
+            "label": "Fonte p014",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0004:4",
+        "title": "Bloqueio atrioventricular total",
+        "text": "O guia alerta que a atropina pode não ser eficaz no BAVT e orienta considerar precocemente marcapasso transcutâneo ou transvenoso. Se necessário, providenciar transferência.",
+        "sourcePages": [
+          {
+            "page": 14,
+            "label": "Fonte p014",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0004:5",
+        "title": "Após estabilização",
+        "text": "Monitorizar o paciente, solicitar avaliação especializada e transferir conforme necessidade.",
+        "sourcePages": [
+          {
+            "page": 14,
+            "label": "Fonte p014",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-disseccao-aguda-de-aorta",
+    "name": "Dissecção aguda de aorta",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "dissecção de aorta",
+      "dissecção aórtica",
+      "síndrome aórtica aguda",
+      "dor torácica rasgante",
+      "Stanford",
+      "DeBakey"
+    ],
+    "indications": "Controle imediato de frequência cardíaca, pressão arterial e analgesia na suspeita de dissecção aguda de aorta.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 24,
+        "label": "Fonte p024",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 25,
+        "label": "Fonte p025",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 26,
+        "label": "Fonte p026",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0008"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0054",
+        "dcb": "Esmolol"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0088",
+        "dcb": "Metoprolol"
+      },
+      {
+        "sourceId": "FRM-0097",
+        "dcb": "Nitroprussiato"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0008:1",
+        "title": "Objetivos descritos no guia",
+        "text": "A fonte enfatiza reduzir o estresse de cisalhamento aórtico por controle da frequência cardíaca e da pressão arterial, iniciando controle da frequência antes de vasodilatar para evitar taquicardia reflexa.",
+        "sourcePages": [
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 25,
+            "label": "Fonte p025",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0008:2",
+        "title": "Controle da frequência: alternativas citadas",
+        "text": "Esmolol\n\n- Ataque: 500 mcg/kg IV.\n- Infusão contínua subsequente: 50 a 200 mcg/kg/min, segundo o guia.\n\nOU: metoprolol 5 mg/5 mL\n\n- Uma ampola (5 mg EV) em 5 minutos.\n- Possível repetição até mais duas vezes.\n- Após estabilização: a fonte menciona 5 mg a cada 4 a 6 horas.",
+        "sourcePages": [
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 25,
+            "label": "Fonte p025",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0008:3",
+        "title": "Analgesia mencionada",
+        "text": "Morfina 10 mg/mL\n\n- Uma ampola em 9 mL de água destilada, obtendo solução diluída.\n- O guia cita 2 mL EV, conforme dor.",
+        "sourcePages": [
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 25,
+            "label": "Fonte p025",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0008:4",
+        "title": "Vasodilatador citado",
+        "text": "Nitroprussiato de sódio (Nipride®) 50 mg/2 mL\n\n- Uma ampola em 248 mL de SF 0,9%.\n- Concentração declarada: 200 mcg/mL.\n- O guia menciona BIC iniciada em 5 mL/h, com titulação pela PA.\n\nNão iniciar sem controle hemodinâmico apropriado\n\nConfirmar pressão, frequência, perfusão e parâmetros de infusão. O uso de vasodilatador antes de controle da resposta cronotrópica pode agravar a situação.",
+        "sourcePages": [
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 25,
+            "label": "Fonte p025",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0008:5",
+        "title": "Avaliação especializada",
+        "text": "O PDF menciona classificação de Stanford e DeBakey e indica avaliação pela cirurgia cardiovascular/vascular conforme o tipo de dissecção.",
+        "sourcePages": [
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 25,
+            "label": "Fonte p025",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-emergencia-hipertensiva",
+    "name": "Emergência hipertensiva",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "emergência hipertensiva",
+      "crise hipertensiva",
+      "encefalopatia hipertensiva",
+      "lesão de órgão-alvo",
+      "nitroprussiato",
+      "pico hipertensivo grave"
+    ],
+    "indications": "Redução controlada da pressão arterial em pacientes com lesão aguda de órgão-alvo no pronto-socorro.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 23,
+        "label": "Fonte p023",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 24,
+        "label": "Fonte p024",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0007"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0096",
+        "dcb": "Nitroglicerina"
+      },
+      {
+        "sourceId": "FRM-0097",
+        "dcb": "Nitroprussiato"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0007:1",
+        "title": "Nitroprussiato de sódio (Nipride®)",
+        "text": "Apresentação: 50 mg/2 mL.\n\nPreparo 1\n\n- Uma ampola em 248 mL de SF 0,9%.\n- Concentração descrita: 200 mcg/mL.\n- Início em BIC: 5 mL/h.\n\nOU, preparo 2\n\n- Duas ampolas em 246 mL de SF 0,9%.\n- Concentração descrita: 400 mcg/mL.\n- Início em BIC: 2 a 3 mL/h.\n\nPara ambos, o guia cita dose inicial entre 0,25 e 0,5 mcg/kg/min e máxima de 10 mcg/kg/min, com titulação segundo PA.",
+        "sourcePages": [
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0007:2",
+        "title": "Nitroglicerina (Tridil®)",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0007:3",
+        "title": "Elevação pressórica sem lesão aguda",
+        "text": "O guia observa que PA elevada isolada no pronto-socorro em geral não exige redução imediata e recomenda investigar fatores como dor, ansiedade e falta de adesão ao tratamento habitual.",
+        "sourcePages": [
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 24,
+            "label": "Fonte p024",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-fibrilacao-atrial-e-flutter",
+    "name": "Fibrilação atrial e flutter",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "fibrilação atrial",
+      "FA",
+      "flutter atrial",
+      "taquiarritmia supraventricular irregular",
+      "cardioversão",
+      "controle de frequência"
+    ],
+    "indications": "Estabilização, controle de frequência ou ritmo e anticoagulação na fibrilação atrial e flutter atrial.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 10,
+        "label": "Fonte p010",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 11,
+        "label": "Fonte p011",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 12,
+        "label": "Fonte p012",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 13,
+        "label": "Fonte p013",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0003"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0011",
+        "dcb": "Apixabana"
+      },
+      {
+        "sourceId": "FRM-0007",
+        "dcb": "Amiodarona"
+      },
+      {
+        "sourceId": "FRM-0029",
+        "dcb": "Cetoconazol"
+      },
+      {
+        "sourceId": "FRM-0043",
+        "dcb": "Dabigatrana"
+      },
+      {
+        "sourceId": "FRM-0053",
+        "dcb": "Edoxabana"
+      },
+      {
+        "sourceId": "FRM-0088",
+        "dcb": "Metoprolol"
+      },
+      {
+        "sourceId": "FRM-0114",
+        "dcb": "Rivaroxabana"
+      },
+      {
+        "sourceId": "FRM-0130",
+        "dcb": "Verapamil"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0003:1",
+        "title": "Paciente hemodinamicamente instável",
+        "text": "O guia indica cardioversão elétrica sincronizada.\n\nSinais de instabilidade citados:\n\n- Hipotensão ou choque.\n- Rebaixamento do nível de consciência.\n- Dor torácica anginosa.\n- Dispneia de origem cardíaca.",
+        "sourcePages": [
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 11,
+            "label": "Fonte p011",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 12,
+            "label": "Fonte p012",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 13,
+            "label": "Fonte p013",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0003:2",
+        "title": "Antes de considerar cardioversão",
+        "text": "A fonte recomenda excluir trombo intracardíaco ou verificar o tempo de início da arritmia e o regime de anticoagulação. São citadas FA com menos de 24 horas, ecocardiograma sem trombo ou anticoagulação adequada por 3 a 4 semanas.\n\nCritérios de cardioversão\n\nOs limites temporais e critérios de segurança mencionados no PDF não foram validados. Consultar recomendações atuais para risco tromboembólico, ecocardiografia e anticoagulação.",
+        "sourcePages": [
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 11,
+            "label": "Fonte p011",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 12,
+            "label": "Fonte p012",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 13,
+            "label": "Fonte p013",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0003:3",
+        "title": "Cardioversão farmacológica descrita",
+        "text": "Amiodarona — 150 mg/3 mL\n\n- Preparo de ataque: 2 ampolas (300 mg) em 250 mL de SG 5%, administrados em 30 minutos.\n- Impregnação subsequente: 6 ampolas (900 mg) em 500 mL de SG 5%.\n- Velocidade citada: 34 mL/h (1 mg/min) nas primeiras 6 horas; depois 17 mL/h (0,5 mg/min) nas 18 horas seguintes.",
+        "sourcePages": [
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 11,
+            "label": "Fonte p011",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 12,
+            "label": "Fonte p012",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 13,
+            "label": "Fonte p013",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0003:4",
+        "title": "Controle da frequência: alternativas citadas",
+        "text": "Metoprolol — 5 mg/5 mL, EV\n\n- Uma ampola em 3 a 5 minutos, preferencialmente 1 mg/min.\n- Repetição a cada 5 minutos, até 15 mg (três ampolas).\n\nVerapamil — 5 mg/2 mL, EV\n\n- Uma ampola (5 mg) em 2 a 5 minutos.\n- Se não houver resposta, o guia descreve 10 mg EV após 30 minutos.\n- Manutenção oral citada: 40 mg a cada 8 horas.\n- A fonte contraindica o uso em insuficiência ventricular esquerda.\n\nDeslanosídeo — 0,4 mg/2 mL, EV\n\n- Dose inicial de 0,4 mg em bolus.\n- Dose máxima citada: 1,6 mg.",
+        "sourcePages": [
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 11,
+            "label": "Fonte p011",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 12,
+            "label": "Fonte p012",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 13,
+            "label": "Fonte p013",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0003:5",
+        "title": "Anticoagulação oral listada no guia",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 11,
+            "label": "Fonte p011",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 12,
+            "label": "Fonte p012",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 13,
+            "label": "Fonte p013",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0003:6",
+        "title": "Após a cardioversão",
+        "text": "O guia descreve impregnação oral de amiodarona até uma dose cumulativa de aproximadamente 10 g:\n\n- 200 mg a cada 8 horas por 10 dias.\n- Depois, 200 mg a cada 12 horas por 10 dias.\n- Em seguida, 200 mg uma vez ao dia.",
+        "sourcePages": [
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 11,
+            "label": "Fonte p011",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 12,
+            "label": "Fonte p012",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 13,
+            "label": "Fonte p013",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-insuficiencia-cardiaca-descompensada-e-edema-agudo-de-pulmao",
+    "name": "Insuficiência cardíaca descompensada e edema agudo de pulmão",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular", "Pneumologia"],
+    "keywords": [
+      "insuficiência cardíaca descompensada",
+      "ICAD",
+      "EAP",
+      "edema agudo de pulmão",
+      "SCAPE",
+      "congestão pulmonar",
+      "IC descompensada"
+    ],
+    "indications": "Manejo de descompensação aguda de insuficiência cardíaca e edema agudo de pulmão com diuréticos, vasodilatadores e VNI.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 18,
+        "label": "Fonte p018",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 19,
+        "label": "Fonte p019",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 20,
+        "label": "Fonte p020",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 21,
+        "label": "Fonte p021",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 22,
+        "label": "Fonte p022",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 23,
+        "label": "Fonte p023",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0006"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0049",
+        "dcb": "Dobutamina"
+      },
+      {
+        "sourceId": "FRM-0064",
+        "dcb": "Furosemida"
+      },
+      {
+        "sourceId": "FRM-0096",
+        "dcb": "Nitroglicerina"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0097",
+        "dcb": "Nitroprussiato"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0006:1",
+        "title": "Fenótipos descritos no guia",
+        "text": "SCAPE (edema hiperagudo): o material descreve predomínio de redistribuição de fluidos, enfatizando pressão positiva e vasodilatadores.\n\nFOSPE (sobrecarga volêmica subaguda): o material descreve congestão e uso de diuréticos.\n\nA fonte recomenda avaliação da perfusão e da congestão, podendo usar POCUS para diagnóstico e seguimento.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0006:2",
+        "title": "Medidas de suporte",
+        "text": "- Considerar ventilação não invasiva (VNI) conforme quadro respiratório.\n- Avaliar necessidade de diurese, vasodilatação ou suporte inotrópico.\n- O PDF desaconselha morfina rotineira para EAP.\n- Quando há congestão importante, o guia prefere diurético intravenoso por causa da absorção oral imprevisível.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0006:3",
+        "title": "Furosemida intravenosa",
+        "text": "Furosemida — apresentação 20 mg/2 mL\n\n- Ataque descrito: 1,0 a 1,5 mg/kg EV.\n- Em usuários prévios, o material recomenda considerar a dose crônica e registra a equivalência exemplificada de 40 mg VO ≈ 20 mg EV.\n- A manutenção deve ser individualizada pela volemia, peso, diurese e resposta clínica.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0006:4",
+        "title": "Nitroglicerina intravenosa",
+        "text": "Nitroglicerina (Tridil®) — 50 mg/10 mL\n\n- Preparo descrito: uma ampola em 240 mL de SF 0,9%.\n- Concentração declarada: 200 mcg/mL.\n- Administração em bomba de infusão, titulada pela pressão e resposta clínica.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0006:5",
+        "title": "Bolus citados para SCAPE",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0006:6",
+        "title": "Infusão citada para FOSPE",
+        "text": "- A fonte descreve início em 5 mL/h, titulando à resposta pressórica e clínica.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0006:7",
+        "title": "Nitroprussiato de sódio",
+        "text": "Nitroprussiato (Nipride®) — 50 mg/2 mL\n\nPreparo 1:\n\n- Uma ampola em 248 mL de SF 0,9%.\n- Concentração declarada: 200 mcg/mL.\n- Início descrito em 5 mL/h.\n\nOU, preparo 2:\n\n- Duas ampolas em 246 mL de SF 0,9%.\n- Concentração declarada: 400 mcg/mL.\n- Início descrito em 2 a 3 mL/h.\n\nPara ambos, o material cita faixa inicial de 0,25 a 0,5 mcg/kg/min e máximo de 10 mcg/kg/min, com titulação por pressão arterial.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0006:8",
+        "title": "Dobutamina",
+        "text": "Dobutamina — 250 mg/20 mL\n\nPreparo 1:\n\n- Quatro ampolas em 170 mL de SF 0,9%.\n- Concentração declarada: 4 mg/mL.\n- Velocidade inicial descrita: 2 mL/h.\n\nOU, preparo 2:\n\n- Duas ampolas em 210 mL de SF 0,9%.\n- Concentração declarada: 2 mg/mL.\n- Velocidade inicial descrita: 4 mL/h.\n\nA fonte menciona dose usual de 2 a 20 mcg/kg/min, mas suas aproximações entre mL/h e mcg/kg/min não substituem cálculo pelo peso e concentração.\n\nCálculo e monitorização\n\nConfirmar as diluições, velocidade real em mcg/kg/min, acesso, contraindicações e monitorização antes de utilizar bombas de infusão.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0006:9",
+        "title": "Ajustes de VNI descritos no documento",
+        "text": "Para SCAPE, o PDF descreve:\n\n- Pressão de suporte (PS): 12 cmH₂O.\n- PEEP: 6 a 7 cmH₂O.\n- Ajuste de FiO₂ conforme saturação.\n- Acompanhamento próximo durante adaptação da interface.\n- Ajuste da PS se houver baixo volume e retenção de CO₂.\n- Desmame da PS em passos de 2 cmH₂O.\n- Cita PEEP máxima de 8 cmH₂O no esquema, sugerindo reavaliar necessidade de intubação acima desse patamar.\n\nEsses valores são exemplos da fonte, não parâmetros universais de VNI.",
+        "sourcePages": [
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 19,
+            "label": "Fonte p019",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 20,
+            "label": "Fonte p020",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 21,
+            "label": "Fonte p021",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 22,
+            "label": "Fonte p022",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 23,
+            "label": "Fonte p023",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-sindrome-coronariana-aguda",
+    "name": "Síndrome coronariana aguda",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "síndrome coronariana aguda",
+      "SCA",
+      "infarto agudo do miocárdio",
+      "IAM",
+      "IAMCSST",
+      "IAMSSST",
+      "angina instável",
+      "dor torácica isquêmica"
+    ],
+    "indications": "Antiagregação, suporte anti-isquêmico e fibrinólise na suspeita de síndrome coronariana aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 15,
+        "label": "Fonte p015",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 16,
+        "label": "Fonte p016",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 17,
+        "label": "Fonte p017",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 18,
+        "label": "Fonte p018",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0005"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0131",
+        "dcb": "Ácido acetilsalicílico"
+      },
+      {
+        "sourceId": "FRM-0012",
+        "dcb": "Atorvastatina"
+      },
+      {
+        "sourceId": "FRM-0037",
+        "dcb": "Clopidogrel"
+      },
+      {
+        "sourceId": "FRM-0096",
+        "dcb": "Nitroglicerina"
+      },
+      {
+        "sourceId": "FRM-0125",
+        "dcb": "Ticagrelor"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0005:1",
+        "title": "Ácido acetilsalicílico",
+        "text": "AAS — comprimido de 100 mg\n\n- Ataque indicado: 3 comprimidos mastigados (300 mg).\n- Manutenção citada: 100 mg VO a cada 24 horas.",
+        "sourcePages": [
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 16,
+            "label": "Fonte p016",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 17,
+            "label": "Fonte p017",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0005:2",
+        "title": "Segundo antiagregante: alternativas citadas",
+        "text": "Prasugrel\n\n- Ataque descrito: 60 mg.\n- Manutenção: 10 mg uma vez ao dia.\n- O material recomenda uso após conhecimento da anatomia coronariana e alerta contra uso em AVC prévio, peso menor que 60 kg e idade maior que 75 anos.\n\nOU: ticagrelor — comprimido de 90 mg\n\n- Ataque: 2 comprimidos (180 mg).\n- Manutenção: 90 mg a cada 12 horas.\n- A fonte pede atenção à bradicardia.\n\nOU: clopidogrel — comprimido de 75 mg\n\n- Sem supradesnivelamento: 300 mg em dose única, depois 75 mg a cada 24 horas.\n- Com supradesnivelamento tratado por trombólise: o guia descreve 300 mg, mas 75 mg em pacientes com idade maior que 75 anos.\n- Se encaminhado para intervenção coronariana percutânea: ataque de 600 mg.\n- Supradesnivelamento reconhecido tardiamente: ataque de 300 mg.\n\nA seleção não é intercambiável\n\nA fonte lista esquemas para cenários distintos. Não associar os três inibidores de P2Y12 nem selecionar uma alternativa sem avaliar estratégia de reperfusão e contraindicações.",
+        "sourcePages": [
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 16,
+            "label": "Fonte p016",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 17,
+            "label": "Fonte p017",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0005:3",
+        "title": "Outras medicações citadas",
+        "text": "Atorvastatina — 80 mg VO uma vez ao dia.\n\nNitrato sublingual descrito como “Isordil 5 mg”\n\n- Um comprimido sublingual em caso de dor.\n- O guia permite repetição a cada 5 minutos, até duas vezes adicionais.\n- Se houver dor persistente, menciona nitrato endovenoso.\n\nConferir a apresentação do nitrato\n\nO texto do guia identifica Isordil como \"mononitrato de isossorbida\". Conferir princípio ativo e formulação antes de selecionar o produto. O material contraindica nitratos em determinadas situações, como suspeita de infarto de ventrículo direito e uso recente de inibidores de PDE5.\n\nEnoxaparina SC\n\n- O guia descreve 1 mg/kg a cada 12 horas.\n- Para pacientes acima de 75 anos, descreve 0,75 mg/kg a cada 12 horas.\n- Quando ClCr é inferior a 30 mL/min, orienta reduzir a dose, sem detalhar aqui todos os cenários de reperfusão.\n\nNitroglicerina EV — Tridil® 25 mg/5 mL\n\n- A fonte orienta diluir uma ampola em 230 mL de SF 0,9%.\n- Iniciar em BIC com dose baixa (exemplo da fonte: 5 mL/h), titulando segundo pressão e resposta clínica.\n\nBetabloqueador VO\n\n- Exemplo citado: carvedilol 3,125 mg a cada 12 horas.\n\nOxigenoterapia\n\n- A fonte menciona oxigênio quando SpO₂ for inferior a 90%.",
+        "sourcePages": [
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 16,
+            "label": "Fonte p016",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 17,
+            "label": "Fonte p017",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0005:4",
+        "title": "Antes do fibrinolítico",
+        "text": "Enoxaparina 30 mg EV em bolus.\n\nA fonte orienta omitir esse bolus em pacientes com idade superior a 75 anos.",
+        "sourcePages": [
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 16,
+            "label": "Fonte p016",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 17,
+            "label": "Fonte p017",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0005:5",
+        "title": "Alteplase",
+        "text": "Alteplase — concentração indicada 1 mg/mL\n\n- Dose total máxima descrita: 100 mg.\n- Bolus inicial: 15 mg.\n- Depois, 0,75 mg/kg em 30 minutos (máximo de 50 mg).\n- Por fim, 0,5 mg/kg em 60 minutos (máximo de 35 mg).",
+        "sourcePages": [
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 16,
+            "label": "Fonte p016",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 17,
+            "label": "Fonte p017",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0005:6",
+        "title": "Contraindicações absolutas listadas pelo guia",
+        "text": "- AVC hemorrágico prévio.\n- AVC isquêmico nos últimos três meses.\n- Lesão estrutural do SNC.\n- Cirurgia do SNC ou medular nos últimos dois meses.\n- Suspeita de dissecção de aorta.\n- Sangramento ativo, exceto menstruação.\n- Trauma facial ou TCE grave nos últimos três meses.\n- Hipertensão arterial grave não controlada.\n\nReperfusão exige protocolo específico\n\nEsta nota não contém todos os critérios de indicação, avaliação de risco e fluxos de reperfusão. Conferir cada item antes de utilizar fármacos de alto risco.",
+        "sourcePages": [
+          {
+            "page": 15,
+            "label": "Fonte p015",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 16,
+            "label": "Fonte p016",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 17,
+            "label": "Fonte p017",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 18,
+            "label": "Fonte p018",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-taquicardia-supraventricular",
+    "name": "Taquicardia supraventricular",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "taquicardia supraventricular",
+      "TSV",
+      "TPSV",
+      "taquicardia paroxística supraventricular",
+      "manobra vagal",
+      "adenosina"
+    ],
+    "indications": "Reversão de taquicardia supraventricular regular por manobras vagais, adenosina ou cardioversão sincronizada.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 8,
+        "label": "Fonte p008",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 9,
+        "label": "Fonte p009",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0001"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0002",
+        "dcb": "Adenosina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0001:1",
+        "title": "Manobras vagais",
+        "text": "O guia cita manobras vasovagais como possível tratamento não farmacológico e orienta evitá-las em pacientes com doença pulmonar descompensada.",
+        "sourcePages": [
+          {
+            "page": 8,
+            "label": "Fonte p008",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 9,
+            "label": "Fonte p009",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0001:2",
+        "title": "Adenosina",
+        "text": "Adenosina — 6 mg/2 mL\n\n- Dose inicial (adulto): 6 mg (1 ampola) em bolus rápido, seguida de flush de 20 mL de SF 0,9%, com elevação do membro.\n- Se não houver resposta: 12 mg (2 ampolas).\n- Evitar veias distais, em razão da ação rápida do fármaco.\n\nEsquema pediátrico descrito\n\n- Dose inicial: 0,05 a 0,1 mg/kg, com máximo inicial de 6 mg.\n- Se não houver reversão em 1 a 2 minutos, elevar a dose em 0,05 a 0,1 mg/kg.\n- Dose única máxima descrita: 12 mg.\n\nObservações do guia\n\nNão administrar doses adicionais quando ocorrer bloqueio atrioventricular. A fonte alerta para risco de assistolia ou fibrilação ventricular.",
+        "sourcePages": [
+          {
+            "page": 8,
+            "label": "Fonte p008",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 9,
+            "label": "Fonte p009",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0001:3",
+        "title": "Paciente hemodinamicamente instável",
+        "text": "O guia indica cardioversão elétrica sincronizada para pacientes com sinais de instabilidade.\n\nSinais citados:\n\n- Hipotensão ou choque.\n- Rebaixamento do nível de consciência.\n- Dor torácica anginosa.\n- Dispneia de origem cardíaca.\n\nA fonte diferencia cardioversão sincronizada de desfibrilação.",
+        "sourcePages": [
+          {
+            "page": 8,
+            "label": "Fonte p008",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 9,
+            "label": "Fonte p009",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-taquicardia-ventricular",
+    "name": "Taquicardia ventricular",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "taquicardia ventricular",
+      "TV",
+      "TV monomórfica",
+      "taquicardia de QRS largo",
+      "amiodarona"
+    ],
+    "indications": "Conduta de emergência em taquicardia ventricular com pulso estável ou instável.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 9,
+        "label": "Fonte p009",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 10,
+        "label": "Fonte p010",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0002"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0007",
+        "dcb": "Amiodarona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0002:1",
+        "title": "Amiodarona: dose de ataque no guia",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 9,
+            "label": "Fonte p009",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0002:2",
+        "title": "Amiodarona: manutenção/impregnação descrita",
+        "text": "- Apresentação: 150 mg/3 mL.\n- 6 ampolas (900 mg) diluídas em 500 mL de SG 5%.\n- Infusão indicada: 34 mL/h (1 mg/min) nas primeiras 6 horas e 17 mL/h (0,5 mg/min) nas 18 horas seguintes.\n\nObservações do guia\n\n- Interromper o tratamento se surgir bloqueio atrioventricular.\n- Considerar cardioversão elétrica sincronizada em caso de falha.",
+        "sourcePages": [
+          {
+            "page": 9,
+            "label": "Fonte p009",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0002:3",
+        "title": "Paciente hemodinamicamente instável",
+        "text": "O guia indica cardioversão elétrica sincronizada.\n\nSinais de instabilidade citados:\n\n- Hipotensão ou choque.\n- Rebaixamento do nível de consciência.\n- Dor torácica anginosa.\n- Dispneia de origem cardíaca.",
+        "sourcePages": [
+          {
+            "page": 9,
+            "label": "Fonte p009",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 10,
+            "label": "Fonte p010",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-trombose-venosa-profunda-e-tromboembolismo-pulmonar",
+    "name": "Trombose venosa profunda e tromboembolismo pulmonar",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Cardiologia e vascular"],
+    "keywords": [
+      "trombose venosa profunda",
+      "TVP",
+      "tromboembolismo pulmonar",
+      "TEP",
+      "embolia pulmonar",
+      "anticoagulação venosa"
+    ],
+    "indications": "Profilaxia, anticoagulação terapêutica e critérios de fibrinólise em TVP e tromboembolismo pulmonar.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 26,
+        "label": "Fonte p026",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 27,
+        "label": "Fonte p027",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0009"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0056",
+        "dcb": "Estreptoquinase"
+      },
+      {
+        "sourceId": "FRM-0069",
+        "dcb": "Heparina"
+      },
+      {
+        "sourceId": "FRM-0114",
+        "dcb": "Rivaroxabana"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0009:1",
+        "title": "Profilaxia tromboembólica citada",
+        "text": "Enoxaparina 40 mg/0,4 mL\n\n- Uma seringa SC a cada 24 horas, conforme o guia.",
+        "sourcePages": [
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0009:2",
+        "title": "Anticoagulação terapêutica descrita",
+        "text": "Enoxaparina SC\n\n- 1 mg/kg a cada 12 horas.\n\nHeparina não fracionada 25.000 UI/5 mL\n\n- Preparo: 25.000 UI em 245 mL de SF 0,9%, concentração declarada de 100 UI/mL.\n- Ataque descrito: 80 UI/kg EV.\n- Manutenção citada: 18 UI/kg/h, em bomba.\n- O material recomenda monitorização por TTPA, com alvo relativo citado de 1,5 a 2,3 vezes.",
+        "sourcePages": [
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0009:3",
+        "title": "Anticoagulação oral descrita",
+        "text": "Rivaroxabana\n\n- 15 mg VO a cada 12 horas por três semanas.\n- Em seguida, 20 mg uma vez ao dia, por pelo menos três meses, segundo o guia.",
+        "sourcePages": [
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0009:4",
+        "title": "Tromboembolismo pulmonar com instabilidade",
+        "text": "A fonte orienta considerar fibrinólise em TEP instável.",
+        "sourcePages": [
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0009:5",
+        "title": "Alteplase",
+        "text": "Alteplase 50 mg/50 mL\n\n- O documento cita 100 mg EV em duas horas, reconstituídos/diluídos conforme apresentação.\n- Informa dose máxima de 1,5 mg/kg, sem detalhar todos os critérios clínicos.",
+        "sourcePages": [
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0009:6",
+        "title": "Estreptoquinase",
+        "text": "Estreptoquinase, frasco de 250.000 UI\n\n- Opção 1: 1.500.000 UI EV em duas horas.\n- Opção 2: 250.000 UI EV em 30 minutos, seguidos de 100.000 UI/h durante 24 horas.\n\nFibrinolíticos são de alto risco\n\nConfirmar indicação, contraindicações, peso, via, apresentação, monitorização e estratégia de reperfusão antes de prescrever.",
+        "sourcePages": [
+          {
+            "page": 26,
+            "label": "Fonte p026",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

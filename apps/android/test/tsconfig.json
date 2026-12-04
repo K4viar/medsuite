@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun", "node", "react"]
+  },
+  "include": ["*.ts"]
+}

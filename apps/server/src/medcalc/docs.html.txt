@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MedCalc · Explorer da API</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font:
+          100%/1.55 system-ui,
+          sans-serif;
+      }
+      body {
+        max-width: 75rem;
+        margin: auto;
+        padding: clamp(1rem, 4vw, 3rem);
+      }
+      header {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid GrayText;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0 0 0.65rem;
+      }
+      h1 {
+        line-height: 1.15;
+      }
+      a {
+        color: LinkText;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+        margin-top: 1.5rem;
+      }
+      @media (min-width: 54rem) {
+        .layout {
+          grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+        }
+      }
+      label,
+      summary {
+        font-weight: 650;
+      }
+      input,
+      textarea,
+      button,
+      select {
+        font: inherit;
+        box-sizing: border-box;
+        padding: 0.45rem 0.6rem;
+        border-radius: 0.3rem;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+      }
+      select {
+        margin-block: 0.5rem;
+      }
+      textarea,
+      pre {
+        font:
+          0.9rem/1.5 ui-monospace,
+          monospace;
+      }
+      textarea {
+        resize: vertical;
+      }
+      pre {
+        padding: 0.8rem;
+        overflow: auto;
+        max-height: 24rem;
+        border: 1px solid GrayText;
+        border-radius: 0.3rem;
+      }
+      output {
+        display: block;
+        margin-block: 0.5rem;
+      }
+      details,
+      form {
+        margin-block: 1rem;
+      }
+      summary {
+        cursor: pointer;
+      }
+      .path {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>MedCalc · Explorer da API</h1>
+      <a href="/openapi">Especificação OpenAPI em JSON</a>
+    </header>
+    <main class="layout">
+      <nav aria-label="Endpoints">
+        <label for="search">Buscar calculadoras e endpoints</label>
+        <input id="search" type="search" autocomplete="off" placeholder="Nome, categoria ou caminho" />
+        <label for="operations">Endpoint</label>
+        <select id="operations" size="12" disabled></select>
+        <output id="catalog-status" aria-live="polite">Carregando especificação…</output>
+      </nav>
+      <section aria-labelledby="operation-title" id="operation" hidden>
+        <h2 id="operation-title"></h2>
+        <p class="path"><code id="operation-path"></code></p>
+        <p id="description"></p>
+        <details id="request-details">
+          <summary>Schema da entrada</summary>
+          <pre id="request-schema" tabindex="0"></pre>
+        </details>
+        <details>
+          <summary>Schemas das respostas</summary>
+          <pre id="response-schema" tabindex="0"></pre>
+        </details>
+        <details>
+          <summary>Definições compartilhadas</summary>
+          <pre id="component-schemas" tabindex="0"></pre>
+        </details>
+        <form id="evaluate" hidden>
+          <label for="input">Entrada JSON para avaliação local</label>
+          <textarea id="input" rows="8" spellcheck="false" autocomplete="off">{}</textarea>
+          <button type="submit">Executar avaliação</button>
+          <output id="evaluation-status" aria-live="polite"></output>
+          <pre id="result" tabindex="0" hidden></pre>
+        </form>
+      </section>
+    </main>
+    <script>
+      const el = (id) => document.getElementById(id)
+      const search = el('search')
+      const options = el('operations')
+      const form = el('evaluate')
+      const input = el('input')
+      const result = el('result')
+      const status = el('evaluation-status')
+      const catalogStatus = el('catalog-status')
+      const mediaType = 'application/json'
+      let operations = []
+      let selected
+      let pending
+
+      function showOperation() {
+        pending?.abort()
+        selected = operations[options.value]
+        el('operation').hidden = !selected
+        form.reset()
+        result.hidden = true
+        status.textContent = ''
+        if (!selected) return
+        const {method, path, operation} = selected
+        const requestSchema = operation.requestBody?.content[mediaType]?.schema
+        el('operation-title').textContent = operation.summary
+        el('operation-path').textContent = method.toUpperCase() + ' ' + path
+        el('description').textContent = operation.description ?? ''
+        el('request-details').hidden = !requestSchema
+        el('request-schema').textContent = JSON.stringify(requestSchema, null, 2)
+        el('response-schema').textContent = JSON.stringify(operation.responses, null, 2)
+        form.hidden = method !== 'post' || !/^\/api\/medcalc\/calculators\/[a-z0-9-]+\/evaluate$/.test(path)
+        if (!form.hidden) {
+          const values = Object.fromEntries(
+            (requestSchema?.required ?? []).map((name) => {
+              const field = requestSchema.properties?.[name]
+              return [name, field?.default ?? field?.const ?? field?.enum?.[0] ?? null]
+            }),
+          )
+          input.value = JSON.stringify(values, null, 2)
+        }
+      }
+
+      function renderOptions() {
+        const selection = options.value
+        const query = search.value.trim().toLocaleLowerCase('pt-BR')
+        const matches = operations.flatMap(({method, path, operation}, index) => {
+          const label = method.toUpperCase() + ' · ' + operation.summary
+          const haystack = [label, path, ...(operation.tags ?? [])].join(' ').toLocaleLowerCase('pt-BR')
+          return haystack.includes(query) ? [new Option(label, index)] : []
+        })
+        options.replaceChildren(...matches)
+        options.disabled = matches.length === 0
+        catalogStatus.textContent = matches.length ? matches.length + ' endpoints' : 'Nenhum endpoint encontrado.'
+        if (matches.some((option) => option.value === selection)) options.value = selection
+        else if (matches.length) options.selectedIndex = 0
+        if (selected !== operations[options.value]) showOperation()
+      }
+
+      options.addEventListener('change', showOperation)
+      search.addEventListener('input', renderOptions)
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        if (!selected || form.hidden) return
+        pending?.abort()
+        const controller = new AbortController()
+        pending = controller
+        result.hidden = true
+        const body = input.value
+        try {
+          const value = JSON.parse(body)
+          if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error()
+        } catch {
+          status.textContent = 'Informe um objeto JSON válido.'
+          return
+        }
+        status.textContent = 'Executando avaliação…'
+        try {
+          const response = await fetch(selected.path, {
+            method: 'POST',
+            headers: {'content-type': mediaType},
+            body,
+            signal: controller.signal,
+          })
+          const payload = await response.json()
+          if (controller.signal.aborted) return
+          status.textContent = 'HTTP ' + response.status
+          result.textContent = JSON.stringify(payload, null, 2)
+          result.hidden = false
+        } catch {
+          if (!controller.signal.aborted) status.textContent = 'Falha ao consultar a API local.'
+        }
+      })
+
+      fetch('/openapi')
+        .then((response) => {
+          if (!response.ok) throw new Error()
+          return response.json()
+        })
+        .then((spec) => {
+          el('component-schemas').textContent = JSON.stringify(spec.components.schemas, null, 2)
+          operations = Object.entries(spec.paths).flatMap(([path, methods]) =>
+            Object.entries(methods).map(([method, operation]) => ({method, path, operation})),
+          )
+          renderOptions()
+        })
+        .catch(() => {
+          catalogStatus.textContent = 'Não foi possível carregar a especificação OpenAPI.'
+        })
+    </script>
+  </body>
+</html>

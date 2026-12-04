@@ -1,0 +1,298 @@
+import type { AppointmentStatus } from "@medsuite/contracts/appointment";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import { civilDate } from "@medsuite/shared/agenda-calendar";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { CalendarPlus, ListPlus, Settings2 } from "lucide-react";
+import { useState } from "react";
+import { ListSkeleton } from "../../components/page-skeleton";
+import { Button, Panel } from "../../components/ui/primitives";
+import { getPatient, getSession, listAppointments, queryKeys } from "../../lib/api";
+import * as schedule from "../../lib/api/schedule";
+import { AgendaFilters } from "./agenda-filters";
+import { AgendaList } from "./agenda-list";
+import { AppointmentActions, useAppointmentActions } from "./appointment-actions";
+import {
+  appointmentDayWindow,
+  formatAppointmentDate,
+  formatAppointmentTime,
+  localDateTimeInput,
+  todayLocalDate,
+} from "./appointment-editor";
+import { AppointmentPopover } from "./appointment-popover";
+import {
+  calendarDays,
+  type AgendaScope,
+  type AgendaSearch,
+  type AgendaView,
+} from "./calendar-dates";
+import { CalendarGrid } from "./calendar-grid";
+import { NewAppointment, type AppointmentSeed } from "./new-appointment";
+import { agendaPageSize as pageSize, listCalendarAppointments } from "./schedule-queries";
+import { ScheduleDialog } from "./schedule-controls";
+import { WaitlistDrawer } from "./waitlist-drawer";
+
+export function AgendaPage({
+  scope,
+  date,
+  status,
+  newAppointment,
+  requestedPatientId,
+}: {
+  scope: AgendaScope;
+  date?: string | undefined;
+  status?: AppointmentStatus | undefined;
+  newAppointment?: boolean | undefined;
+  requestedPatientId?: string | undefined;
+}) {
+  const navigate = useNavigate();
+  const selectedDate = date ?? todayLocalDate();
+  const [calendarView, setCalendarView] = useState<AgendaView>("Lista");
+  const view = scope === "day" ? calendarView : "Lista";
+  const [clinician, setClinician] = useState("");
+  const [page, setPage] = useState({ key: "", offset: 0 });
+  const [seed, setSeed] = useState<AppointmentSeed | null>(null);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [inspection, setInspection] = useState<{ id: string; anchor: HTMLElement } | null>(null);
+  const session = useQuery({ queryKey: queryKeys.session, queryFn: getSession });
+  const actor = session.data?.user;
+  const role = actor?.role ?? "viewer";
+  const canWrite = roleHasPermission(role, "clinical:write");
+  const canRegisterPatient = roleHasPermission(role, "patients:write");
+  const routedPatientId = newAppointment && !seed && requestedPatientId ? requestedPatientId : "";
+  const routedPatient = useQuery({
+    queryKey: queryKeys.patient(routedPatientId),
+    queryFn: () => getPatient(routedPatientId),
+    enabled: canWrite && Boolean(routedPatientId),
+  });
+  const professionals = useQuery({
+    queryKey: schedule.scheduleKeys.resource("professionals"),
+    queryFn: schedule.listScheduleProfessionals,
+    enabled: Boolean(actor),
+  });
+  const days = calendarDays(view, selectedDate);
+  const start = days[0] ?? selectedDate;
+  const end = days.at(-1) ?? selectedDate;
+  const queryInput = {
+    ...(scope === "day"
+      ? {
+          startsFrom: appointmentDayWindow(civilDate(start)).startsFrom,
+          startsBefore: appointmentDayWindow(civilDate(end)).startsBefore,
+        }
+      : scope === "upcoming"
+        ? { startsFrom: appointmentDayWindow(new Date()).startsFrom }
+        : {}),
+    ...(status ? { status } : {}),
+    ...(clinician ? { clinicianUserId: clinician } : {}),
+  };
+  const pageKey = JSON.stringify([queryInput, view]);
+  const offset = page.key === pageKey ? page.offset : 0;
+  const setOffset = (offsetLocal: number) => setPage({ key: pageKey, offset: offsetLocal });
+  const loadAll = view !== "Lista";
+  const appointmentsQuery = useQuery({
+    queryKey: queryKeys.appointments(JSON.stringify([queryInput, loadAll, loadAll ? 0 : offset])),
+    queryFn: async () => {
+      if (!loadAll) return listAppointments({ ...queryInput, limit: pageSize, offset });
+      const appointments = await listCalendarAppointments(queryInput);
+      return { appointments, total: appointments.length };
+    },
+  });
+  const blocks = useQuery({
+    queryKey: schedule.scheduleKeys.resource("blocks", "all"),
+    queryFn: () => schedule.listScheduleBlocks("all"),
+  });
+  const holidays = useQuery({
+    queryKey: schedule.scheduleKeys.resource("upcoming", start, days.length),
+    queryFn: () => schedule.listUpcomingHolidays(start, days.length),
+    enabled: view !== "Lista",
+  });
+  const actions = useAppointmentActions();
+  const appointments = appointmentsQuery.data?.appointments ?? [];
+  const total = appointmentsQuery.data?.total ?? 0;
+  const scheduleBlocks = (blocks.data ?? []).filter(
+    (block) => !clinician || !block.clinicianUserId || block.clinicianUserId === clinician,
+  );
+  const inspected = appointments.find(({ id }) => id === inspection?.id);
+  const newSeed = {
+    startsAt:
+      selectedDate === todayLocalDate() ? localDateTimeInput(new Date()) : selectedDate + "T09:00",
+    clinicianUserId: clinician || actor?.id,
+  };
+
+  const updateSearch = (next: AgendaSearch) => {
+    const nextScope = next.scope ?? scope;
+    const nextDate = nextScope === "day" ? (next.date ?? selectedDate) : undefined;
+    const nextStatus = "status" in next ? next.status : status;
+    void navigate({
+      to: "/agenda",
+      search: {
+        scope: nextScope,
+        ...(nextDate ? { date: nextDate } : {}),
+        ...(nextStatus ? { status: nextStatus } : {}),
+      },
+      replace: true,
+    });
+  };
+
+  function closeAppointment() {
+    setSeed(null);
+    if (newAppointment) updateSearch({});
+  }
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-clinical-text">Agenda</h1>
+          <Link to="/" className="text-sm text-clinical-muted underline underline-offset-2">
+            Voltar ao painel do dia
+          </Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="secondary" onClick={() => setWaitlistOpen(true)}>
+            <ListPlus size={16} aria-hidden="true" /> Lista de espera
+          </Button>
+          {roleHasPermission(role, "settings:read") ? (
+            <Link
+              to="/settings"
+              search={{ section: "schedule" }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-clinical-border bg-clinical-surface px-3 text-sm font-medium text-clinical-text hover:bg-clinical-surface-subtle focus-visible:outline-2 focus-visible:outline-clinical-primary"
+            >
+              <Settings2 size={16} aria-hidden="true" /> Configurações da agenda
+            </Link>
+          ) : null}
+          {canWrite ? (
+            <Button type="button" onClick={() => setSeed(newSeed)}>
+              <CalendarPlus size={16} aria-hidden="true" /> Novo agendamento
+            </Button>
+          ) : null}
+        </div>
+      </header>
+
+      <AgendaFilters
+        scope={scope}
+        status={status}
+        view={view}
+        selectedDate={selectedDate}
+        days={days}
+        clinician={clinician}
+        professionals={professionals.data}
+        updateSearch={updateSearch}
+        setCalendarView={setCalendarView}
+        setClinician={setClinician}
+      />
+
+      {appointmentsQuery.isPending ? (
+        <Panel>
+          <ListSkeleton rows={5} />
+        </Panel>
+      ) : view === "Lista" ? (
+        <AgendaList
+          scope={scope}
+          selectedDate={selectedDate}
+          total={total}
+          appointmentsQuery={appointmentsQuery}
+          appointments={appointments}
+          blocks={scheduleBlocks}
+          blocksFailed={blocks.isError}
+          canWrite={canWrite}
+          actions={actions}
+          offset={offset}
+          setOffset={setOffset}
+        />
+      ) : appointmentsQuery.isError ? (
+        <Panel>
+          <p role="alert">Não foi possível carregar a agenda.</p>
+          <Button variant="secondary" onClick={() => void appointmentsQuery.refetch()}>
+            Tentar novamente
+          </Button>
+        </Panel>
+      ) : (
+        <>
+          {blocks.isError || holidays.isError ? (
+            <p role="alert" className="text-sm text-clinical-danger">
+              Não foi possível carregar bloqueios ou feriados.
+            </p>
+          ) : null}
+          <CalendarGrid
+            view={view}
+            date={selectedDate}
+            days={days}
+            appointments={appointments}
+            blocks={scheduleBlocks}
+            holidays={holidays.data ?? []}
+            onInspect={(id, anchor) => setInspection({ id, anchor })}
+            onCreate={canWrite ? (startsAt) => setSeed({ ...newSeed, startsAt }) : undefined}
+          />
+        </>
+      )}
+      {inspected && inspection ? (
+        <AppointmentPopover
+          title={inspected.patientName}
+          anchor={inspection.anchor}
+          onClose={() => {
+            actions.close(inspected.id);
+            setInspection(null);
+          }}
+        >
+          <p className="text-sm text-clinical-muted">
+            {formatAppointmentDate(inspected.startsAt)} ·{" "}
+            {formatAppointmentTime(inspected.startsAt)} · {inspected.durationMinutes} min
+          </p>
+          {inspected.reason ? <p>{inspected.reason}</p> : null}
+          {inspected.notes ? (
+            <p className="text-sm text-clinical-muted">{inspected.notes}</p>
+          ) : null}
+          {inspected.teamContext ? (
+            <p className="text-sm text-clinical-muted">{inspected.teamContext}</p>
+          ) : null}
+          <AppointmentActions appointment={inspected} canWrite={canWrite} actions={actions} />
+          {actions.start.error || actions.updateStatus.error ? (
+            <p role="alert">{(actions.start.error ?? actions.updateStatus.error)?.message}</p>
+          ) : null}
+        </AppointmentPopover>
+      ) : null}
+      {waitlistOpen ? (
+        <WaitlistDrawer
+          canWrite={canWrite}
+          onClose={() => setWaitlistOpen(false)}
+          professionals={professionals.data ?? []}
+          onBook={(entry) => {
+            setWaitlistOpen(false);
+            setSeed({
+              ...newSeed,
+              clinicianUserId: entry.clinicianUserId ?? newSeed.clinicianUserId,
+              serviceId: entry.serviceId ?? undefined,
+              patient: { id: entry.patientId, fullName: entry.patientName },
+              waitlistId: entry.id,
+            });
+          }}
+        />
+      ) : null}
+      {canWrite && (seed || newAppointment) ? (
+        routedPatientId && !routedPatient.isSuccess ? (
+          <ScheduleDialog title="Novo agendamento" onClose={closeAppointment} drawer>
+            {routedPatient.isError ? (
+              <p role="alert">Não foi possível carregar o paciente para o agendamento.</p>
+            ) : (
+              <output>Carregando paciente...</output>
+            )}
+          </ScheduleDialog>
+        ) : (
+          <NewAppointment
+            key={routedPatientId}
+            seed={
+              seed ?? {
+                ...newSeed,
+                ...(routedPatient.data ? { patient: routedPatient.data.patient } : {}),
+              }
+            }
+            onClose={closeAppointment}
+            professionals={professionals.data ?? []}
+            canRegisterPatient={canRegisterPatient}
+          />
+        )
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,272 @@
+import { useAtomValue } from "@effect/atom-react";
+import { idleVoiceCaptureAtom, type VoiceCapture } from "@medsuite/client-runtime";
+import type {
+  EncounterConnectionState,
+  EncounterRealtimeClient,
+  TranscriptFeed,
+} from "@medsuite/client-runtime/realtime";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import { useQuery } from "@tanstack/react-query";
+import { EditorContent, useEditor } from "@tiptap/react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { createClinicalEditorExtensions } from "../../components/clinical-editor";
+import { Button } from "../../components/ui/primitives";
+import { VoiceLevelMeter } from "../../components/voice-level-meter";
+import { useAccessScope } from "../../lib/access-scope";
+import { connectionRegistry, getActiveApiBaseUrl } from "../../lib/api/client";
+import { queryKeys } from "../../lib/api/query-keys";
+import { getSession } from "../../lib/api/session";
+import { createCaptureSession } from "./capture-session";
+
+const panel =
+  "min-w-0 space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900";
+const muted = "text-sm text-slate-600 dark:text-slate-300";
+
+function connectionLabel(connection: EncounterConnectionState) {
+  if (connection === "connected") return "Conectado";
+  if (connection === "connecting" || connection === "reconnecting") return "Reconectando";
+  return "Offline";
+}
+
+function getSocketBaseUrl() {
+  return connectionRegistry.getActive()?.wsBaseUrl ?? getActiveApiBaseUrl();
+}
+
+export function MobileCapturePage({
+  encounterId,
+  captureToken,
+}: {
+  encounterId: string;
+  captureToken: string | null;
+}) {
+  const baseUrl = useSyncExternalStore(connectionRegistry.subscribe, getSocketBaseUrl);
+  const access = useAccessScope();
+  return (
+    <EncounterCapture
+      key={JSON.stringify([
+        baseUrl,
+        encounterId,
+        captureToken,
+        captureToken === null ? access.epoch : null,
+      ])}
+      encounterId={encounterId}
+      baseUrl={baseUrl}
+      captureToken={captureToken}
+    />
+  );
+}
+
+function EncounterCapture({
+  encounterId,
+  baseUrl,
+  captureToken,
+}: {
+  encounterId: string;
+  baseUrl: string;
+  captureToken: string | null;
+}) {
+  const paired = captureToken !== null;
+  const capture = useMemo(
+    () => createCaptureSession({ baseUrl, encounterId, captureToken }),
+    [baseUrl, encounterId, captureToken],
+  );
+  const { client, voice, connection, error, interims, finals } = useAtomValue(capture.state);
+  const session = useQuery({
+    queryKey: queryKeys.session,
+    queryFn: getSession,
+    enabled: !paired,
+  });
+  const role = session.data?.user?.role;
+  const canWrite = paired || (role !== undefined && roleHasPermission(role, "clinical:write"));
+
+  useEffect(() => capture.mount(), [capture]);
+
+  if (paired && connection === "auth-error") {
+    return (
+      <section className={panel} aria-label="Captura móvel">
+        <p role="alert">Sessão de captura expirada — gere um novo QR Code no computador</p>
+      </section>
+    );
+  }
+
+  return (
+    <div className="mx-auto grid w-full max-w-4xl gap-4 rounded-lg text-slate-950 dark:bg-slate-950 dark:p-2 dark:text-slate-50">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold">Captura móvel</h1>
+      </header>
+      <AudioControls
+        capture={voice}
+        canRecord={canWrite}
+        connection={connection}
+        connectionError={error}
+      />
+      {client ? (
+        <div
+          className={paired && connection !== "connected" ? "hidden" : "grid gap-4 xl:grid-cols-2"}
+        >
+          <QuickNotes client={client} editable={canWrite && connection === "connected"} />
+          <TranscriptPreview interims={interims} finals={finals} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function AudioControls({
+  capture,
+  canRecord,
+  connection,
+  connectionError,
+}: {
+  capture: VoiceCapture | undefined;
+  canRecord: boolean;
+  connection: EncounterConnectionState;
+  connectionError: string | undefined;
+}) {
+  const {
+    phase,
+    error,
+    warning,
+    queued,
+    acked,
+    elapsed,
+    wakeLock,
+    audioLevel,
+    audioBars,
+    silenceSeconds,
+  } = useAtomValue(capture?.state ?? idleVoiceCaptureAtom);
+  const timer = [Math.floor(elapsed / 60), elapsed % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+  const buttonLabel = {
+    idle: "Iniciar gravação",
+    starting: "Cancelar início da gravação",
+    recording: "Parar gravação",
+    stopping: "Finalizando gravação…",
+  }[phase];
+
+  return (
+    <section className={panel} aria-label="Gravação de áudio">
+      <div data-testid="mobile-audio-status" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Gravação de áudio</h2>
+          <output className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium dark:bg-slate-800">
+            {connectionLabel(connection)}
+          </output>
+        </div>
+        <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm tabular-nums">
+          <div>
+            <dt className={muted}>Duração</dt>
+            <dd>{timer}</dd>
+          </div>
+          <div>
+            <dt className={muted}>Quadros em fila</dt>
+            <dd>{queued}</dd>
+          </div>
+          <div>
+            <dt className={muted}>Quadros confirmados</dt>
+            <dd>{acked}</dd>
+          </div>
+        </dl>
+      </div>
+      <Button
+        type="button"
+        data-testid="mobile-audio-toggle"
+        className="min-h-12 w-full sm:w-auto"
+        variant={phase === "recording" ? "danger" : "primary"}
+        disabled={
+          phase === "stopping" || (phase === "idle" && (!canRecord || connection !== "connected"))
+        }
+        onClick={() => void (phase === "idle" ? capture?.start() : capture?.stop())}
+      >
+        {buttonLabel}
+      </Button>
+      {phase === "starting" && (
+        <output>Preparando microfone e motor de transcrição. Aguarde para falar.</output>
+      )}
+      {phase === "recording" && <output>Motor pronto · Gravando</output>}
+      <VoiceLevelMeter
+        active={phase === "recording"}
+        level={audioLevel}
+        bars={audioBars}
+        silenceSeconds={silenceSeconds}
+      />
+      <output data-testid="mobile-wakelock-notice" className={"block " + muted}>
+        {wakeLock === "active"
+          ? "Tela mantida ativa durante a gravação."
+          : wakeLock === "unavailable"
+            ? "Mantenha a tela ligada durante a gravação."
+            : "A tela será mantida ativa quando possível durante a gravação."}
+      </output>
+      {warning && <output className="block text-sm">{warning}</output>}
+      {error || connectionError ? (
+        <p className="text-sm text-red-700 dark:text-red-300" role="alert">
+          {error ?? connectionError}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function QuickNotes({ client, editable }: { client: EncounterRealtimeClient; editable: boolean }) {
+  const editor = useEditor(
+    {
+      extensions: createClinicalEditorExtensions(client.doc, "default", {
+        placeholder: "Anotações rápidas sincronizadas com o prontuário...",
+      }),
+      editable: false,
+      shouldRerenderOnTransaction: false,
+      editorProps: {
+        attributes: {
+          role: "textbox",
+          "aria-label": "Anotações rápidas",
+          "aria-multiline": "true",
+          "data-testid": "mobile-quick-notes",
+          class:
+            "clinical-content min-h-32! break-words rounded-md border border-clinical-border p-3 text-base",
+        },
+      },
+    },
+    [client],
+  );
+
+  useEffect(() => {
+    editor?.setEditable(editable, false);
+  }, [editor, editable]);
+
+  return (
+    <section className={panel}>
+      <h2 className="text-lg font-semibold">Anotações rápidas</h2>
+      <EditorContent editor={editor} />
+    </section>
+  );
+}
+
+function TranscriptPreview({ interims, finals }: Pick<TranscriptFeed, "finals" | "interims">) {
+  const live = Object.entries(interims);
+  const recent = useMemo(() => Object.values(finals).slice(-4), [finals]);
+  return (
+    <section className={panel} data-testid="mobile-transcript-preview">
+      <h2 className="text-lg font-semibold">Transcrição ao vivo</h2>
+      <div className="max-h-40 space-y-2 overflow-auto break-words text-sm">
+        {recent.map((turn) => (
+          <p key={turn.turnId}>
+            {turn.segment ? (
+              <span className="font-medium">Falante {turn.segment.speakerId} · </span>
+            ) : null}
+            {turn.text}
+          </p>
+        ))}
+        {live.map(([key, turn]) => (
+          <p className={muted} key={key}>
+            {turn.segment ? `Falante ${turn.segment.speakerId} · Prévia · ` : null}
+            {turn.text}
+          </p>
+        ))}
+        {live.length === 0 && recent.length === 0 ? (
+          <p className={muted}>Aguardando transcrição.</p>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,546 @@
+import { clinicDayBoundary } from "@medsuite/clinical-domain/clinic-calendar";
+import { patientPii } from "./patient-pii";
+import { richTextToPlainText } from "@medsuite/shared/rich-text";
+import {
+  ModelRegistry,
+  localTextRedactor,
+  ClinicalAssistantPipeline,
+  type AssistantContext,
+} from "@medsuite/ai-pipeline";
+import type {
+  AssistantCitation,
+  AssistantDocumentAssistInput,
+  AssistantMessage,
+  AssistantThread,
+  CreateAssistantThreadInput,
+  SendAssistantMessageInput,
+} from "@medsuite/contracts/ai/assistant";
+import type { LibraryScope } from "@medsuite/contracts/clinical/library";
+import type { NativeActor } from "@medsuite/contracts/native-patient";
+import { calculatorMetadata } from "@medsuite/medcalc-core";
+import {
+  listEncounterTranscriptTurns,
+  latestPossibleCollection,
+} from "@medsuite/projections/longitudinal";
+import { AppError } from "@medsuite/shared/errors";
+import { newId } from "@medsuite/shared/ids";
+import { Context, Effect, Layer } from "effect";
+import { aiSettings, AiSettingsService } from "./ai-settings";
+import { vaultAccessId } from "./encounter-identity";
+import { NativeClinicalService, type NativeClinicalRepository } from "./native-clinical";
+
+interface ThreadQuery {
+  trashed?: boolean;
+  search?: string | undefined;
+  patientId?: string | undefined;
+  consultationId?: string | undefined;
+}
+
+interface SendOptions {
+  onDelta?: (chunk: string) => void;
+  signal?: AbortSignal;
+}
+
+const normalize = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+
+function tokens(text: string) {
+  return [...new Set(normalize(text).match(/[\p{L}\d]{3,}/gu))]
+    .filter(
+      (word) =>
+        ![
+          "dos",
+          "das",
+          "com",
+          "que",
+          "para",
+          "uma",
+          "sobre",
+          "qual",
+          "como",
+          "pelo",
+          "pela",
+        ].includes(word),
+    )
+    .slice(0, 40);
+}
+
+function visible(scope: LibraryScope, ownerUserId: string, actor: NativeActor) {
+  return scope === "organization" || ownerUserId === actor.id;
+}
+
+function linkedPatient(
+  repo: NativeClinicalRepository,
+  patientId: string | null,
+  consultationId: string | null,
+) {
+  const encounter = consultationId ? repo.encounters.get(consultationId) : null;
+  if (patientId && encounter && encounter.patientId !== patientId)
+    throw new AppError("O atendimento não pertence ao paciente informado.", 409);
+  const resolved = encounter?.patientId ?? patientId;
+  return { encounter, patient: resolved ? repo.context.patient(resolved) : null };
+}
+
+function chartContext(
+  repo: NativeClinicalRepository,
+  patientId: string | null,
+  consultationId: string | null,
+) {
+  const { patient, encounter } = linkedPatient(repo, patientId, consultationId);
+  const contextPii: AssistantContext["contextPii"] = { clinicianNames: [repo.context.actor.name] };
+  const sources: AssistantCitation[] = [];
+  if (!patient) return { sources, contextPii };
+  const add = (
+    sourceKind: AssistantCitation["sourceKind"],
+    sourceId: string,
+    title: string,
+    excerpt: string,
+  ) => {
+    if (excerpt.trim())
+      sources.push({ sourceKind, sourceId, title, excerpt: excerpt.slice(0, 5000) });
+  };
+  if (encounter) {
+    const draft = repo.encounters.getDraft(encounter.id);
+    add(
+      "chart",
+      encounter.id,
+      "Anotação manual do atendimento",
+      [
+        ["Motivo", draft?.reasonForEncounter ?? encounter.reasonForEncounter],
+        ["Avaliação", draft?.assessment ?? encounter.assessment],
+        ["Conduta registrada", draft?.plan ?? encounter.plan],
+        ["Nota", richTextToPlainText((draft ?? encounter).richTextContentJson).trim()],
+      ]
+        .filter(([, value]) => value)
+        .map(([label, value]) => label + ": " + value)
+        .join("\n"),
+    );
+    const turns = listEncounterTranscriptTurns(repo.context.vault, patient.id, encounter.id);
+    for (const turn of turns.slice(-12))
+      add("transcript", turn.turnId, "Trecho da transcrição", turn.text);
+  }
+  const summary = repo.structured.summary(patient.id);
+  if (summary)
+    add(
+      "chart",
+      patient.id,
+      "Resumo clínico",
+      [
+        ["Problemas ativos", summary.activeProblems],
+        ["Alergias registradas", summary.allergies],
+        ["Medicações registradas", summary.currentMedications],
+        ["Antecedentes", summary.relevantHistory],
+      ]
+        .filter(([, value]) => value)
+        .map(([label, value]) => label + ": " + value)
+        .join("\n"),
+    );
+  const alerts = repo.structured.safety(patient.id).filter(({ status }) => status === "active");
+  for (const alert of alerts.slice(0, 12))
+    add("chart", alert.id, "Registro de segurança", alert.label);
+  const cutoff = Math.min(
+    Date.now(),
+    encounter ? clinicDayBoundary(encounter.consultationDate, "end") : Date.now(),
+  );
+  const labs = repo.structured
+    .labs(patient.id)
+    .filter((lab) => latestPossibleCollection(lab) <= cutoff);
+  for (const lab of labs.slice(-8))
+    add(
+      "chart",
+      lab.id,
+      "Resultado laboratorial",
+      `${lab.analyte}: ${typeof lab.value === "number" ? lab.value : lab.value.text} ${lab.unit ?? ""} (${lab.measuredAt})`,
+    );
+  return {
+    sources,
+    contextPii: patientPii(repo, patient),
+  };
+}
+
+function assistantContext(
+  repo: NativeClinicalRepository,
+  patientId: string | null,
+  consultationId: string | null,
+  query: string,
+): AssistantContext {
+  const chart = chartContext(repo, patientId, consultationId);
+  const words = tokens(query);
+  const score = (value: string) => {
+    const terms = new Set(normalize(value).match(/[\p{L}\d]+/gu));
+    return words.filter((word) => terms.has(word)).length;
+  };
+  const knowledge: AssistantCitation[] = repo.library.searchKnowledge(query, 5).map((hit) => ({
+    sourceKind: "knowledge_base",
+    sourceId: hit.documentId,
+    title: hit.title,
+    excerpt: [hit.sourceReference, hit.excerpt].filter(Boolean).join("\n"),
+  }));
+  const calculators: AssistantCitation[] = calculatorMetadata
+    .filter((entry) => entry.references.length > 0)
+    .map(({ id, name, description, tags, references }) => ({
+      id,
+      name,
+      description,
+      references,
+      relevance: score([name, description, ...tags].join(" ")),
+    }))
+    .filter(({ relevance }) => relevance > 0)
+    .toSorted((a, b) => b.relevance - a.relevance)
+    .slice(0, 6)
+    .map(({ id, name, description, references }) => ({
+      sourceKind: "medcalc",
+      sourceId: id,
+      title: name,
+      excerpt: [description, ...references].join("\n").slice(0, 1300),
+    }));
+  const memories = repo.library.activeInstructionsForActor().slice(0, 16);
+  return { ...chart, sources: [...chart.sources, ...knowledge, ...calculators], memories };
+}
+
+function ownedThread(repo: NativeClinicalRepository, id: string, deleted = false) {
+  repo.context.writePermission("assistantThread");
+  const record = repo.context.find("assistantThread", id);
+  if (!record || record.deleted !== deleted || record.entity.ownerUserId !== repo.context.actor.id)
+    throw new AppError("Conversa não encontrada.", 404);
+  return record.entity;
+}
+
+const cancelled = () => new AppError("Geração interrompida.", 409);
+
+function save(
+  repo: NativeClinicalRepository,
+  thread: AssistantThread,
+  reason: string,
+  type?: string,
+  tombstone?: boolean,
+) {
+  return repo.context.save(
+    "assistantThread",
+    thread.id,
+    thread,
+    { action: reason },
+    {
+      reason,
+      ...(type && { type }),
+      ...(tombstone !== undefined && { tombstone }),
+    },
+  );
+}
+
+const makeClinicalAssistant = Effect.gen(function* () {
+  const clinical = yield* NativeClinicalService;
+  const settings = yield* AiSettingsService;
+  const pipeline = yield* ClinicalAssistantPipeline;
+  const registry = yield* ModelRegistry;
+  const active = new Map<string, AbortController>();
+
+  const clear = Effect.sync(() => {
+    for (const controller of active.values()) controller.abort();
+    active.clear();
+  });
+  yield* Effect.addFinalizer(() => clear);
+
+  function withGeneration<A, E>(
+    key: string,
+    signal: AbortSignal | undefined,
+    work: (signal: AbortSignal) => Effect.Effect<A, E>,
+  ) {
+    return Effect.acquireUseRelease(
+      Effect.suspend(() => {
+        if (signal?.aborted) return Effect.fail(cancelled());
+        if (active.has(key))
+          return Effect.fail(new AppError("Já existe uma geração nesta conversa.", 409));
+        const controller = new AbortController();
+        active.set(key, controller);
+        return Effect.succeed(controller);
+      }),
+      (controller) => {
+        const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+        const stop = Effect.callback<never, AppError>((resume) => {
+          const abort = () => resume(Effect.fail(cancelled()));
+          if (combined.aborted) abort();
+          else combined.addEventListener("abort", abort, { once: true });
+          return Effect.sync(() => combined.removeEventListener("abort", abort));
+        });
+        return Effect.raceFirst(work(combined), stop);
+      },
+      (controller) =>
+        Effect.sync(() => {
+          if (active.get(key) === controller) active.delete(key);
+        }),
+    );
+  }
+
+  return {
+    clear,
+    exportCase: (actor: NativeActor, patientId: string) =>
+      withGeneration(newId(), undefined, (signal) =>
+        Effect.gen(function* () {
+          const { summary, config, pii, vaultId } = yield* clinical.perform(actor, (repo) => ({
+            summary: repo.workspaceOps.caseSummary(patientId),
+            config: aiSettings(repo.context),
+            pii: patientPii(repo, repo.context.patient(patientId)),
+            vaultId: vaultAccessId(repo.context.vault),
+          }));
+          const detector = yield* settings.withSettings(config, registry.getDeidentifierDetector());
+          if (!detector)
+            return yield* Effect.fail(
+              new AppError("Configure a desidentificação local antes de exportar o resumo.", 409),
+            );
+          const fields = [
+            summary.activeProblems,
+            summary.allergies,
+            summary.medications,
+            ...summary.latestLabs.flatMap(({ analyte, unit }) => [analyte, unit]),
+          ];
+          const redacted = yield* Effect.tryPromise({
+            try: async () => {
+              const redact = await localTextRedactor(fields, detector, pii, signal);
+              return {
+                ...summary,
+                activeProblems: redact(summary.activeProblems),
+                allergies: redact(summary.allergies),
+                medications: redact(summary.medications),
+                latestLabs: summary.latestLabs.map((lab) => ({
+                  ...lab,
+                  analyte: redact(lab.analyte),
+                  unit: redact(lab.unit),
+                })),
+              };
+            },
+            catch: () =>
+              new AppError("A desidentificação local falhou. O resumo não foi exportado.", 409),
+          });
+          yield* clinical.perform(actor, (repo) => {
+            if (signal.aborted || vaultAccessId(repo.context.vault) !== vaultId) throw cancelled();
+            repo.workspaceOps.recordCaseExport(patientId);
+          });
+          return redacted;
+        }),
+      ),
+    listThreads: (actor: NativeActor, query: ThreadQuery = {}) =>
+      clinical.perform(actor, (repo) => {
+        repo.context.writePermission("assistantThread");
+        const search = normalize(query.search?.trim() ?? "");
+        const records = query.trashed
+          ? repo.context
+              .listIncludingDeleted("assistantThread", query.patientId)
+              .filter(({ deleted }) => deleted)
+          : repo.context.list("assistantThread", query.patientId);
+        return records
+          .map(({ entity }) => entity)
+          .filter(
+            (thread) =>
+              thread.ownerUserId === repo.context.actor.id &&
+              (!query.consultationId || query.consultationId === thread.consultationId) &&
+              (!search || normalize(thread.title).includes(search)),
+          )
+          .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+          .map((thread) => ({ ...thread, messages: [] }));
+      }),
+    getThread: (actor: NativeActor, threadId: string) =>
+      clinical.perform(actor, (repo) => ownedThread(repo, threadId)),
+    createThread: (actor: NativeActor, input: CreateAssistantThreadInput) =>
+      clinical.perform(actor, (repo) => {
+        repo.context.writePermission("assistantThread");
+        const { patient, encounter } = linkedPatient(repo, input.patientId, input.consultationId);
+        const now = repo.context.now();
+        const title = input.title.trim();
+        if (!title) throw new AppError("Informe um título para a conversa.");
+        return save(
+          repo,
+          {
+            id: newId(),
+            title,
+            patientId: patient?.id ?? null,
+            consultationId: encounter?.id ?? null,
+            ownerUserId: repo.context.actor.id,
+            messages: [],
+            createdAt: now,
+            updatedAt: now,
+          },
+          "Conversa criada",
+        );
+      }),
+    renameThread: (actor: NativeActor, threadId: string, title: string) =>
+      clinical.perform(actor, (repo) => {
+        const thread = ownedThread(repo, threadId);
+        if (!title.trim()) throw new AppError("Informe um título para a conversa.");
+        return save(
+          repo,
+          { ...thread, title: title.trim(), updatedAt: repo.context.now(thread.updatedAt) },
+          "Conversa renomeada",
+        );
+      }),
+    trashThread: (actor: NativeActor, threadId: string, reason = "Conversa enviada à lixeira") =>
+      clinical.perform(actor, (repo) => {
+        const thread = ownedThread(repo, threadId);
+        const saved = save(
+          repo,
+          { ...thread, updatedAt: repo.context.now(thread.updatedAt) },
+          reason,
+          "AssistantThreadTrashed.v1",
+          true,
+        );
+        active.get(threadId)?.abort();
+        return saved;
+      }),
+    restoreThread: (actor: NativeActor, threadId: string) =>
+      clinical.perform(actor, (repo) => {
+        const thread = ownedThread(repo, threadId, true);
+        return save(
+          repo,
+          { ...thread, updatedAt: repo.context.now(thread.updatedAt) },
+          "Conversa restaurada",
+          "AssistantThreadRestored.v1",
+        );
+      }),
+    cancelGeneration: (actor: NativeActor, threadId: string) =>
+      clinical.perform(actor, (repo) => {
+        ownedThread(repo, threadId);
+        active.get(threadId)?.abort();
+        return { cancelled: true };
+      }),
+    sendMessage: (
+      actor: NativeActor,
+      threadId: string,
+      input: SendAssistantMessageInput,
+      options: SendOptions = {},
+    ) =>
+      Effect.gen(function* () {
+        const prepared = yield* clinical.perform(actor, (repo) => {
+          ownedThread(repo, threadId);
+          if (
+            input.attachments.length > 5 ||
+            input.attachments.some(
+              ({ mimeType }) => !["text/plain", "text/markdown"].includes(mimeType),
+            )
+          )
+            throw new AppError("Anexe até cinco arquivos de texto ou Markdown.");
+          const content = input.content.trim();
+          if (!content) throw new AppError("Escreva uma mensagem.");
+          const prompt = input.promptId
+            ? repo.context.require("savedPrompt", input.promptId).entity
+            : null;
+          if (prompt && !visible(prompt.scope, prompt.ownerUserId, repo.context.actor))
+            throw new AppError("Prompt não encontrado.", 404);
+          return {
+            content,
+            instruction: prompt ? `${prompt.body}\n\n${content}` : content,
+            config: aiSettings(repo.context),
+            vaultId: vaultAccessId(repo.context.vault),
+          };
+        });
+        return yield* withGeneration(threadId, options.signal, (signal) =>
+          Effect.gen(function* () {
+            const snapshot = yield* clinical.perform(
+              actor,
+              (repo) => {
+                const thread = ownedThread(repo, threadId);
+                if (signal.aborted || vaultAccessId(repo.context.vault) !== prepared.vaultId)
+                  throw cancelled();
+                return {
+                  thread,
+                  context: assistantContext(
+                    repo,
+                    thread.patientId,
+                    thread.consultationId,
+                    prepared.instruction,
+                  ),
+                };
+              },
+              { operation: "/api/assistant/threads/:id/messages", subjectId: threadId },
+            );
+            const message = {
+              ...snapshot.context,
+              effort: input.effort,
+              quickAction: input.quickAction,
+              history: snapshot.thread.messages.slice(-12),
+              attachments: input.attachments,
+              content: prepared.instruction,
+            };
+            const response = yield* settings.withSettings(
+              prepared.config,
+              options.onDelta
+                ? pipeline.streamRespond(message, options.onDelta, signal)
+                : pipeline.respond(message),
+            );
+            return yield* clinical.perform(actor, (repo) => {
+              if (signal.aborted || vaultAccessId(repo.context.vault) !== prepared.vaultId)
+                throw cancelled();
+              const thread = ownedThread(repo, threadId);
+              const base = { effort: input.effort, quickAction: input.quickAction };
+              const createdAt = repo.context.now(thread.updatedAt);
+              const updatedAt = repo.context.now(createdAt);
+              const messages: AssistantMessage[] = [
+                {
+                  ...base,
+                  id: newId(),
+                  role: "user",
+                  content: prepared.content,
+                  attachments: input.attachments,
+                  citations: [],
+                  createdAt,
+                },
+                {
+                  ...base,
+                  ...response,
+                  id: newId(),
+                  role: "assistant",
+                  attachments: [],
+                  createdAt: updatedAt,
+                },
+              ];
+              return save(
+                repo,
+                { ...thread, updatedAt, messages: [...thread.messages, ...messages] },
+                "Mensagens da conversa salvas",
+              );
+            });
+          }),
+        );
+      }),
+    improveDocument: (actor: NativeActor, input: AssistantDocumentAssistInput) =>
+      Effect.gen(function* () {
+        const prepared = yield* clinical.perform(
+          actor,
+          (repo) => {
+            repo.context.writePermission("assistantThread");
+            return {
+              config: aiSettings(repo.context),
+              vaultId: vaultAccessId(repo.context.vault),
+              context: assistantContext(
+                repo,
+                null,
+                input.consultationId,
+                input.documentTitle + " " + input.instruction,
+              ),
+            };
+          },
+          { operation: "/api/assistant/improve-document", subjectId: input.consultationId },
+        );
+        return yield* withGeneration(newId(), undefined, (signal) =>
+          Effect.gen(function* () {
+            const proposal = yield* settings.withSettings(
+              prepared.config,
+              pipeline.improveDocument({ ...input, ...prepared.context }),
+            );
+            return yield* clinical.perform(actor, (repo) => {
+              repo.context.writePermission("assistantThread");
+              if (signal.aborted || vaultAccessId(repo.context.vault) !== prepared.vaultId)
+                throw cancelled();
+              return proposal;
+            });
+          }),
+        );
+      }),
+  };
+});
+
+export class ClinicalAssistantService extends Context.Service<
+  ClinicalAssistantService,
+  Effect.Success<typeof makeClinicalAssistant>
+>()("@medsuite/ClinicalAssistantService") {}
+
+export const ClinicalAssistantLive = Layer.effect(ClinicalAssistantService, makeClinicalAssistant);

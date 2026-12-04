@@ -1,0 +1,8 @@
+{
+  "schemaHash": "ZLTSDLl9h5TJTRazsgFHWYbC3Ep2KfnekkVt_rtP4wc",
+  "tables": 18,
+  "triggers": 15,
+  "merklePrefixSizes": 257,
+  "graphCountsBySize": [1, 1, 2, 8, 56, 624],
+  "graphs": 692
+}

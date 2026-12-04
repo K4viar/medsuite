@@ -1,0 +1,266 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import {
+  labAnalyteLabel,
+  labApproval,
+  reviewRows,
+  type LabReviewRow,
+} from "@medsuite/client-runtime/lab-review";
+import { ocrMediaTypes, type LabExtractionProposal } from "@medsuite/contracts/ai/ocr";
+import { Button, Field, Input } from "../../components/ui/primitives";
+import { clinicalApi } from "../../lib/api/client";
+import { readOcrUpload } from "../../lib/ocr-upload";
+import { useAbortableFileRead } from "../../lib/use-abortable-file-read";
+import { LibraryDialog } from "../library/library-controls";
+import { AiSetupLink } from "../settings/ai-setup-link";
+
+export function LabImport({
+  patientId,
+  consultationId,
+  onSaved,
+}: {
+  patientId: string;
+  consultationId: string | null;
+  onSaved: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+        Importar laudo (PDF ou foto)
+      </Button>
+      {open && (
+        <LabImportDialog
+          patientId={patientId}
+          consultationId={consultationId}
+          onClose={() => setOpen(false)}
+          onSaved={onSaved}
+        />
+      )}
+    </>
+  );
+}
+
+function LabImportDialog({
+  patientId,
+  consultationId,
+  onClose,
+  onSaved,
+}: {
+  patientId: string;
+  consultationId: string | null;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [refineLabels, setRefineLabels] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [error, setError] = useState("");
+  const [proposal, setProposal] = useState<typeof LabExtractionProposal.Type>();
+  const [rows, setRows] = useState<LabReviewRow[]>([]);
+  const request = useAbortableFileRead();
+  const approval = proposal ? labApproval(rows, proposal.revision) : null;
+  const save = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: NonNullable<typeof approval> }) =>
+      clinicalApi.approveExtractedLabs(patientId, id, input),
+    onSuccess: async () => {
+      await onSaved();
+      onClose();
+    },
+  });
+
+  const discard = (id: string) =>
+    clinicalApi.discardExtractedLabs(patientId, id).catch(() => undefined);
+  const close = () => {
+    request.cancel();
+    if (proposal?.rows.length) void discard(proposal.proposalId);
+    onClose();
+  };
+  const upload = async (file: File) => {
+    const signal = request.start();
+    setReading(true);
+    setFileName(file.name);
+    setError("");
+    const work = async () => {
+      if (proposal?.rows.length) await discard(proposal.proposalId);
+      if (signal.aborted) return;
+      setProposal(undefined);
+      setRows([]);
+      save.reset();
+      const input = await readOcrUpload(file, signal);
+      const result = await clinicalApi.extractLabs(
+        patientId,
+        {
+          ...input,
+          ...(consultationId && { consultationId }),
+          ...(refineLabels && { refineLabels }),
+        },
+        signal,
+      );
+      if (signal.aborted) {
+        if (result.rows.length) void discard(result.proposalId);
+        return;
+      }
+      setProposal(result);
+      setRows(reviewRows(result));
+    };
+    return work()
+      .catch((cause: unknown) => {
+        if (!signal.aborted)
+          setError(cause instanceof Error ? cause.message : "Não foi possível ler o laudo.");
+      })
+      .finally(() => {
+        if (!signal.aborted) setReading(false);
+      });
+  };
+  const edit = (id: string, change: Partial<Omit<LabReviewRow, "source">>) =>
+    setRows((current) =>
+      current.map((row) => (row.source.id === id ? { ...row, ...change } : row)),
+    );
+
+  return (
+    <LibraryDialog title="Importar laudo (PDF ou foto)" onClose={close} busy={save.isPending}>
+      <div className="grid gap-4">
+        <label className="grid gap-1.5 text-sm font-medium">
+          <span>Arquivo do laudo</span>
+          <input
+            type="file"
+            className="peer sr-only"
+            accept={ocrMediaTypes.join(",")}
+            disabled={reading || save.isPending}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void upload(file);
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="cursor-pointer break-words rounded-lg border border-clinical-border px-3 py-2 peer-focus-visible:ring-2 peer-focus-visible:ring-clinical-primary peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
+          >
+            {fileName || "Selecionar PDF ou foto"}
+          </span>
+        </label>
+        <p className="text-sm text-clinical-muted">
+          A leitura precisa do OCR no computador da clínica. Confira a instalação em <AiSetupLink />
+          .
+        </p>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={refineLabels}
+            disabled={reading || save.isPending}
+            onChange={(event) => setRefineLabels(event.target.checked)}
+          />
+          Revisar rótulos incomuns com IA após desidentificação local (nuvem ZDR)
+        </label>
+        {reading && <output>Reconhecendo o texto no computador da clínica…</output>}
+        {proposal && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="min-w-0">
+              <h3 className="font-semibold">Texto reconhecido no laudo</h3>
+              <div className="mt-2 grid gap-2">
+                {proposal.report.pages.map(({ page, text }) => (
+                  <details key={page} className="rounded-lg border border-clinical-border p-3">
+                    <summary className="cursor-pointer">Página {page}</summary>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+                      {text || "Sem texto reconhecido."}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </section>
+            <section className="grid min-w-0 gap-3">
+              <h3 className="font-semibold">Resultados para conferência</h3>
+              <p>Ao confirmar, o laudo original será arquivado com os exames selecionados.</p>
+              {!rows.length && (
+                <p>Nenhum exame compatível foi reconhecido. Confira o texto do laudo.</p>
+              )}
+              {rows.map(({ source, included, value, unit, collectionDate }) => (
+                <fieldset
+                  key={source.id}
+                  className="grid min-w-0 gap-2 rounded-lg border border-clinical-border p-3"
+                  disabled={save.isPending}
+                >
+                  <legend className="px-1 font-semibold">{labAnalyteLabel(source.analyte)}</legend>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={included}
+                      onChange={(event) => edit(source.id, { included: event.target.checked })}
+                    />
+                    Incluir resultado
+                  </label>
+                  <blockquote className="break-words text-sm text-clinical-muted">
+                    Página {source.evidence.page} · {source.evidence.excerpt}
+                  </blockquote>
+                  {source.collectionEvidence && (
+                    <p className="break-words text-sm text-clinical-muted">
+                      Página {source.collectionEvidence.page} · {source.collectionEvidence.excerpt}
+                    </p>
+                  )}
+                  {included && (
+                    <>
+                      <Field label="Valor">
+                        <Input
+                          value={value}
+                          onChange={(event) => edit(source.id, { value: event.target.value })}
+                        />
+                      </Field>
+                      <Field label={!source.unit ? "Unidade · ausente no laudo" : "Unidade"}>
+                        <Input
+                          value={unit}
+                          aria-invalid={typeof source.value === "number" && !unit.trim()}
+                          onChange={(event) => edit(source.id, { unit: event.target.value })}
+                        />
+                      </Field>
+                      <Field
+                        label={
+                          !source.collectionDate
+                            ? "Data da coleta · ausente no laudo"
+                            : "Data da coleta"
+                        }
+                      >
+                        <Input
+                          placeholder="DD/MM/AAAA"
+                          maxLength={10}
+                          aria-invalid={!collectionDate}
+                          value={collectionDate}
+                          onChange={(event) =>
+                            edit(source.id, { collectionDate: event.target.value })
+                          }
+                        />
+                      </Field>
+                    </>
+                  )}
+                </fieldset>
+              ))}
+            </section>
+          </div>
+        )}
+        {(error || save.error) && (
+          <p role="alert" className="text-sm text-clinical-danger">
+            {error || save.error?.message}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" disabled={save.isPending} onClick={close}>
+            Cancelar
+          </Button>
+          {proposal && rows.length > 0 && (
+            <Button
+              type="button"
+              disabled={!approval || save.isPending || reading}
+              onClick={() => {
+                if (approval) save.mutate({ id: proposal.proposalId, input: approval });
+              }}
+              className="h-auto whitespace-normal"
+            >
+              Confirmar e salvar exames no prontuário
+            </Button>
+          )}
+        </div>
+      </div>
+    </LibraryDialog>
+  );
+}

@@ -1,0 +1,298 @@
+import {
+  AiRole,
+  aiRoleLabels,
+  type PublicClinicianAiSettings,
+} from "@medsuite/contracts/ai/provider-config";
+import { useToast } from "@medsuite/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  Badge,
+  Button,
+  Field,
+  Input,
+  Panel,
+  Select,
+  SectionHeader,
+} from "../../components/ui/primitives";
+import { getAiSettings, queryKeys, updateAiSettings } from "../../lib/api";
+import {
+  emptyProvider,
+  providerForm,
+  validateAiSettings,
+  type ProviderForm,
+} from "@medsuite/client-runtime/ai-settings-form";
+import { AiSetupGuide } from "./ai-setup-guide";
+
+const textRoles = ["scribe", "score_router", "score_extractor", "rx_selector"] as const;
+
+export function AiSettingsSection() {
+  const settings = useQuery({
+    queryKey: queryKeys.aiSettings,
+    queryFn: getAiSettings,
+    refetchOnWindowFocus: false,
+  });
+  return (
+    <Panel>
+      <div data-testid="ai-settings-section">
+        <SectionHeader title="Provedores de IA" />
+        {settings.data ? (
+          <AiProviderForm initial={settings.data} />
+        ) : settings.isError ? (
+          <div className="grid justify-items-start gap-2">
+            <p role="alert">Não foi possível carregar os provedores de IA.</p>
+            <Button variant="secondary" onClick={() => void settings.refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        ) : (
+          <output className="block">Carregando provedores de IA...</output>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function AiProviderForm({ initial }: { initial: typeof PublicClinicianAiSettings.Type }) {
+  const cache = useQueryClient();
+  const { toast } = useToast();
+  const queryKey = queryKeys.aiSettings;
+  const [saved, setSaved] = useState(initial);
+  const [edits, setEdits] = useState<Partial<Record<AiRole, ProviderForm>>>({});
+  const emptyTextRoles = textRoles.filter(
+    (role) => (edits[role] ?? providerForm(saved[role])).kind === "disabled",
+  );
+  const mutation = useMutation({
+    mutationFn: async () =>
+      updateAiSettings(
+        validateAiSettings(
+          Object.fromEntries(
+            AiRole.literals.map((role) => [role, edits[role] ?? providerForm(saved[role])]),
+          ),
+        ),
+      ),
+    onSuccess: (settings) => {
+      cache.setQueryData(queryKey, settings);
+      void cache.invalidateQueries({ queryKey: queryKeys.aiServicesStatus });
+      setSaved(settings);
+      setEdits({});
+      toast({ title: "Configurações de IA atualizadas", tone: "success" });
+    },
+  });
+
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        mutation.mutate();
+      }}
+    >
+      <AiSetupGuide
+        hasEmptyTextRoles={emptyTextRoles.length > 0}
+        onFill={(baseUrl, model) => {
+          mutation.reset();
+          const provider = {
+            kind: "local",
+            baseUrl,
+            model,
+            apiKey: "",
+            hasApiKey: false,
+            removeKey: false,
+          } satisfies ProviderForm;
+          setEdits((current) => ({
+            ...current,
+            ...Object.fromEntries(emptyTextRoles.map((role) => [role, provider])),
+          }));
+        }}
+      />
+      <p className="text-sm text-clinical-muted">
+        O salvamento atualiza todas as funções. Informe novamente as credenciais dos provedores
+        ativos.
+      </p>
+      <div className="grid gap-3 xl:grid-cols-2">
+        {AiRole.literals.map((role) => (
+          <ProviderFields
+            key={role}
+            role={role}
+            saved={saved[role]}
+            value={edits[role] ?? providerForm(saved[role])}
+            disabled={mutation.isPending}
+            onChange={(value) => {
+              mutation.reset();
+              setEdits((current) => ({ ...current, [role]: value }));
+            }}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={mutation.isPending || Object.keys(edits).length === 0}>
+          {mutation.isPending ? "Salvando..." : "Salvar provedores de IA"}
+        </Button>
+        {mutation.isSuccess && <output className="block">Provedores de IA salvos.</output>}
+        {mutation.isSuccess && saved.scribe && (
+          <Link to="/chat" search={{ new: 1 }} className="text-sm font-medium underline">
+            Testar no Assistente Clínico
+          </Link>
+        )}
+        {mutation.error ? (
+          <p className="text-sm text-clinical-danger-ink" role="alert">
+            {mutation.error.message}
+          </p>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+function ProviderFields({
+  role,
+  saved,
+  value,
+  disabled,
+  onChange,
+}: {
+  role: AiRole;
+  saved: (typeof PublicClinicianAiSettings.Type)[AiRole];
+  value: ProviderForm;
+  disabled: boolean;
+  onChange: (value: ProviderForm) => void;
+}) {
+  return (
+    <fieldset
+      disabled={disabled}
+      className="grid content-start gap-3 rounded-md border border-clinical-border-strong p-3"
+    >
+      <legend className="px-1 font-medium">
+        {role === "scribe" ? "Rascunho clínico" : aiRoleLabels[role]}
+      </legend>
+      <Field label="Provedor">
+        <Select
+          aria-label="Provedor"
+          value={value.kind}
+          onChange={(event) => {
+            const kind = event.target.value;
+            if (
+              kind === "disabled" ||
+              kind === "local" ||
+              kind === "cloud_zdr" ||
+              (role === "stt" && kind === "nemotron") ||
+              (role === "deidentifier" && kind === "openmed_pii") ||
+              ((role === "score_router" || role === "rx_selector") && kind === "d1_2b")
+            ) {
+              onChange(saved?.kind === kind ? providerForm(saved) : emptyProvider(kind));
+            }
+          }}
+        >
+          <option value="disabled">Sem provedor</option>
+          <option value="local">Provedor Local</option>
+          {role === "stt" ? <option value="nemotron">NVIDIA Nemotron</option> : null}
+          {role === "deidentifier" ? (
+            <option value="openmed_pii">OpenMed PII Português (568M GPU)</option>
+          ) : null}
+          {role === "score_router" || role === "rx_selector" ? (
+            <option value="d1_2b">Liquid d1-2B Q8_0 (Decision Model CPU)</option>
+          ) : null}
+          <option value="cloud_zdr" disabled={role === "stt" || role === "deidentifier"}>
+            Cloud ZDR
+          </option>
+        </Select>
+      </Field>
+      {role === "stt" ? (
+        <p className="text-xs text-clinical-muted">
+          {value.kind === "nemotron"
+            ? "Transcrição e identificação de até quatro vozes em português brasileiro. O áudio permanece no servidor da clínica."
+            : "O áudio permanece no servidor da clínica."}
+        </p>
+      ) : null}
+      {role === "deidentifier" ? (
+        <p className="text-xs text-clinical-muted">
+          {value.kind === "openmed_pii"
+            ? "OpenMed-PII-Portuguese-SnowflakeMed-Large-568M roda localmente em BF16 na GPU com carregamento sob demanda."
+            : "Um modelo pequeno roda no servidor da clínica e remove identificadores pessoais antes de cada requisição ao Cloud ZDR."}
+        </p>
+      ) : null}
+      {(role === "score_router" || role === "rx_selector") && value.kind === "d1_2b" ? (
+        <p className="text-xs text-clinical-muted">
+          Modelo de decisão Liquid d1-2B Q8_0 na CPU via /v1/systemone (decisão em uma passada sem
+          geração de tokens).
+        </p>
+      ) : null}
+      {role === "score_extractor" ? (
+        <p className="text-xs text-clinical-muted">
+          Opcional. Quando não configurado, reutiliza o modelo de seleção de escores (se for LLM) ou
+          o modelo de rascunho clínico para extrair campos estruturados.
+        </p>
+      ) : null}
+      {value.kind === "local" || value.kind === "cloud_zdr" ? (
+        <>
+          <Field label="URL do provedor">
+            <Input
+              inputMode="url"
+              value={value.baseUrl}
+              onChange={(event) => onChange({ ...value, baseUrl: event.target.value })}
+            />
+          </Field>
+          <Field label="Modelo">
+            <Input
+              value={value.model}
+              onChange={(event) => onChange({ ...value, model: event.target.value })}
+            />
+          </Field>
+        </>
+      ) : null}
+      {value.kind === "local" ? (
+        <>
+          <Field
+            label={
+              value.hasApiKey ? "Chave de API local cadastrada" : "Chave de API local (opcional)"
+            }
+          >
+            <Input
+              type="password"
+              autoComplete="new-password"
+              disabled={value.removeKey}
+              value={value.apiKey}
+              onChange={(event) => onChange({ ...value, apiKey: event.target.value })}
+            />
+          </Field>
+          {value.hasApiKey ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={value.removeKey}
+                onChange={(event) => onChange({ ...value, removeKey: event.target.checked })}
+              />
+              Remover chave cadastrada
+            </label>
+          ) : null}
+        </>
+      ) : null}
+      {value.kind === "cloud_zdr" ? (
+        <>
+          <Field label="Identificador do provedor">
+            <Input
+              value={value.providerId}
+              onChange={(event) => onChange({ ...value, providerId: event.target.value })}
+            />
+          </Field>
+          <Field label="Referência da chave no servidor">
+            <Input
+              value={value.apiKeyRef}
+              autoComplete="off"
+              onChange={(event) => onChange({ ...value, apiKeyRef: event.target.value })}
+            />
+          </Field>
+          <Field label="Identificador da lista autorizada">
+            <Input
+              value={value.zdrAllowlistId}
+              onChange={(event) => onChange({ ...value, zdrAllowlistId: event.target.value })}
+            />
+          </Field>
+          <Badge tone="blue">Desidentificação reversível obrigatória ativa</Badge>
+        </>
+      ) : null}
+    </fieldset>
+  );
+}

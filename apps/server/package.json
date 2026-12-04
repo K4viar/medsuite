@@ -1,0 +1,32 @@
+{
+  "name": "@medsuite/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/server.ts --web-origin http://127.0.0.1:5173",
+    "start": "bun src/server.ts",
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@hono/bun": "1.0.1",
+    "@medsuite/clinical-facts": "workspace:*",
+    "@medsuite/contracts": "workspace:*",
+    "@medsuite/medcalc-core": "workspace:*",
+    "@medsuite/projections": "workspace:*",
+    "@medsuite/realtime-sync": "workspace:*",
+    "@medsuite/server-runtime": "workspace:*",
+    "@medsuite/shared": "workspace:*",
+    "@medsuite/vault-store": "workspace:*",
+    "effect": "catalog:",
+    "hono": "catalog:"
+  },
+  "devDependencies": {
+    "ai": "catalog:",
+    "yjs": "catalog:",
+    "@types/node": "catalog:",
+    "@types/ws": "8.18.2",
+    "typescript": "catalog:",
+    "ws": "8.23.0"
+  }
+}

@@ -1,0 +1,50 @@
+appId: br.com.medsuite.peplocal
+productName: Pluma Health
+directories:
+  app: apps/desktop
+  output: output/desktop
+files:
+  - dist/**/*
+  - package.json
+extends: ./packaging/native-resources.cjs
+extraResources:
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
+  - from: licenses
+    to: licenses
+  - from: packages/medcalc-presentation/assets/nihss/PROVENANCE.md
+    to: packages/medcalc-presentation/assets/nihss/PROVENANCE.md
+  - from: output/release
+    to: server
+    filter:
+      - pep-local
+      - pep-local.exe
+      - medcalc_native
+      - medcalc_native.exe
+      - nemotron/*.py
+      - nemotron/funnel1-defaults.json
+      - uv.exe
+      - local-ai/ocr_sidecar.py
+      - local-ai/portable/**/*
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+linux:
+  executableName: pluma-health
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  category: Science;MedicalSoftware
+  icon: packaging/linux/pep-local.svg
+mac:
+  target: dmg
+  category: public.app-category.medical

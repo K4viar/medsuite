@@ -1,0 +1,394 @@
+import { withAsyncCleanup } from "../../lib/async-cleanup";
+import { roleHasPermission } from "@medsuite/contracts/permissions";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { useAccessScope } from "../../lib/access-scope";
+import {
+  deleteAssistantThread,
+  listAssistantThreads,
+  renameAssistantThread,
+  restoreAssistantThread,
+} from "../../lib/api/assistant";
+import { queryKeys } from "../../lib/api/query-keys";
+import { getSession } from "../../lib/api/session";
+import { AssistantChatPanel, assistantThreadKeys } from "./assistant-chat-panel";
+
+interface AssistantSearch {
+  threadId?: string | undefined;
+  promptId?: string | undefined;
+  patientId?: string | undefined;
+  consultationId?: string | undefined;
+  new?: 1 | undefined;
+}
+
+const string = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+
+export function parseAssistantSearch(search: Record<string, unknown>): AssistantSearch {
+  return {
+    threadId: string(search.threadId),
+    promptId: string(search.promptId),
+    patientId: string(search.patientId),
+    consultationId: string(search.consultationId),
+    new: search.new === 1 || search.new === "1" ? 1 : undefined,
+  };
+}
+
+const control =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-clinical-border bg-clinical-surface px-3 text-sm font-medium hover:bg-clinical-surface-subtle focus-visible:outline-2 focus-visible:outline-clinical-accent disabled:opacity-50";
+
+function AssistantAccess({ children }: { children: ReactNode }) {
+  const { data } = useQuery({ queryKey: queryKeys.session, queryFn: getSession });
+  if (!data?.user) return null;
+  if (!roleHasPermission(data.user.role, "clinical:write"))
+    return (
+      <output className="block text-sm text-clinical-muted">
+        Seu perfil não tem acesso ao Assistente Clínico.
+      </output>
+    );
+  return children;
+}
+
+export function AssistantPage() {
+  return (
+    <AssistantAccess>
+      <ChatWorkspace />
+    </AssistantAccess>
+  );
+}
+
+function ChatWorkspace() {
+  const { epoch } = useAccessScope();
+  const navigate = useNavigate();
+  const search = useLocation({ select: (location) => location.searchStr });
+  const {
+    threadId,
+    promptId,
+    patientId,
+    consultationId,
+    new: newChat,
+  } = parseAssistantSearch(Object.fromEntries(new URLSearchParams(search)));
+  const scope = { patientId, consultationId, promptId };
+  const [instance, setInstance] = useState(0);
+  const recent = useQuery({
+    queryKey: [...assistantThreadKeys(epoch), "recent"],
+    queryFn: () => listAssistantThreads(),
+    retry: false,
+  });
+  return (
+    <div className="flex h-[calc(100dvh-7rem)] min-h-[32rem] flex-col overflow-hidden rounded-2xl border border-clinical-border bg-clinical-surface text-clinical-text md:flex-row">
+      <aside
+        aria-label="Conversas recentes"
+        className="flex shrink-0 flex-col gap-2 border-b border-clinical-border bg-clinical-bg p-3 md:w-56 md:border-b-0 md:border-r xl:w-64"
+      >
+        <div className="flex items-center gap-2 md:flex-col md:items-stretch">
+          <Link
+            className={control}
+            to="/chat"
+            search={{ new: 1, patientId, consultationId }}
+            onClick={() => setInstance((value) => value + 1)}
+          >
+            <Plus size={16} /> Nova conversa
+          </Link>
+          <h2 className="px-1 text-sm font-semibold md:mt-2">Conversas recentes</h2>
+        </div>
+        {recent.isError && (
+          <p role="alert" className="p-1 text-xs text-clinical-danger">
+            {recent.error.message}
+          </p>
+        )}
+        <nav className="flex min-h-0 gap-1 overflow-auto md:flex-col">
+          {recent.data?.slice(0, 15).map((thread) => (
+            <Link
+              key={thread.id}
+              to="/chat"
+              search={{ threadId: thread.id }}
+              title={thread.title}
+              aria-current={thread.id === threadId ? "page" : undefined}
+              className="flex min-w-0 shrink-0 items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-clinical-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-clinical-accent aria-[current=page]:bg-clinical-accent-surface"
+            >
+              <MessageCircle className="shrink-0 text-clinical-muted" size={15} />
+              <span className="max-w-48 truncate">{thread.title}</span>
+            </Link>
+          ))}
+          {recent.data?.length === 0 && (
+            <p className="px-1 py-2 text-xs text-clinical-muted">Nenhuma conversa ainda.</p>
+          )}
+        </nav>
+      </aside>
+      <div className="min-h-0 min-w-0 flex-1">
+        <AssistantChatPanel
+          key={JSON.stringify([
+            epoch,
+            threadId,
+            newChat,
+            patientId,
+            consultationId,
+            promptId,
+            instance,
+          ])}
+          threadId={threadId}
+          scope={scope}
+          onThreadCreated={(id) =>
+            void navigate({ to: "/chat", search: { threadId: id }, replace: true })
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+export function AssistantHistoryPage() {
+  return (
+    <AssistantAccess>
+      <ChatHistory />
+    </AssistantAccess>
+  );
+}
+
+function ChatHistory() {
+  const { epoch } = useAccessScope();
+  const client = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("recent");
+  const [trashed, setTrashed] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; title: string }>();
+  const [confirmTrash, setConfirmTrash] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("");
+  const history = useQuery({
+    queryKey: [...assistantThreadKeys(epoch), "history", search.trim(), String(trashed)],
+    queryFn: () => listAssistantThreads({ search: search.trim(), trashed }),
+    retry: false,
+  });
+  const sorted = sort === "oldest" ? history.data?.slice().toReversed() : history.data;
+
+  async function change(work: () => Promise<unknown>, id: string, message: string) {
+    setPending(true);
+    setNotice("");
+    await withAsyncCleanup(
+      async () => {
+        try {
+          await work();
+          await Promise.all([
+            client.invalidateQueries({ queryKey: assistantThreadKeys(epoch) }),
+            client.invalidateQueries({ queryKey: ["private", epoch, "assistantThread", id] }),
+          ]);
+          setEditing(undefined);
+          setConfirmTrash(undefined);
+          setNotice(message);
+        } catch (error) {
+          setNotice(
+            error instanceof Error ? error.message : "Não foi possível atualizar a conversa.",
+          );
+        }
+      },
+      async () => {
+        setPending(false);
+      },
+    );
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-4xl space-y-5 text-clinical-text">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link
+            to="/chat"
+            className="inline-flex items-center gap-1 text-sm text-clinical-accent hover:underline focus-visible:outline-2"
+          >
+            <ArrowLeft size={15} /> Assistente Clínico
+          </Link>
+          <h1 className="mt-2 text-2xl font-semibold">Todos os chats</h1>
+        </div>
+        <Link to="/chat" search={{ new: 1 }} className={control}>
+          <Plus size={16} /> Nova conversa
+        </Link>
+      </header>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-h-10 min-w-48 flex-1 items-center gap-2 rounded-lg border border-clinical-border bg-clinical-surface px-3 focus-within:border-clinical-accent">
+          <Search size={16} className="text-clinical-muted" />
+          <input
+            type="search"
+            aria-label="Buscar chat"
+            placeholder="Buscar chat..."
+            maxLength={200}
+            className="min-w-0 flex-1 py-2 text-sm outline-none"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Ordenar chats"
+          className={control}
+          value={sort}
+          onChange={(event) => setSort(event.target.value)}
+        >
+          <option value="recent">Mais recentes primeiro</option>
+          <option value="oldest">Mais antigos primeiro</option>
+        </select>
+        <button
+          type="button"
+          aria-pressed={trashed}
+          className={control + " aria-pressed:bg-clinical-accent-surface"}
+          disabled={pending}
+          onClick={() => {
+            setTrashed(!trashed);
+            setEditing(undefined);
+            setConfirmTrash(undefined);
+            setNotice("");
+          }}
+        >
+          <Trash2 size={15} /> Lixeira
+        </button>
+      </div>
+      {history.isPending && (
+        <output className="block text-sm text-clinical-muted">Carregando conversas…</output>
+      )}
+      {history.isError && (
+        <p role="alert" className="text-sm text-clinical-danger">
+          {history.error.message}
+        </p>
+      )}
+      {notice && <output className="block text-sm">{notice}</output>}
+      {sorted?.length === 0 && (
+        <p className="rounded-xl border border-clinical-border bg-clinical-surface p-5 text-sm text-clinical-muted">
+          {trashed ? "Nenhuma conversa na lixeira." : "Nenhuma conversa encontrada."}
+        </p>
+      )}
+      {Boolean(sorted?.length) && (
+        <ul className="divide-y divide-clinical-border rounded-xl border border-clinical-border bg-clinical-surface">
+          {sorted?.map((thread) => (
+            <li key={thread.id} className="flex flex-wrap items-center gap-2 p-3">
+              <div className="mr-auto min-w-36 flex-1">
+                {trashed ? (
+                  <p className="break-words text-sm font-semibold">{thread.title}</p>
+                ) : (
+                  <Link
+                    to="/chat"
+                    search={{ threadId: thread.id }}
+                    className="break-words text-sm font-semibold hover:underline focus-visible:outline-2"
+                  >
+                    {thread.title}
+                  </Link>
+                )}
+                <p className="mt-1 text-xs text-clinical-muted">
+                  {new Intl.DateTimeFormat("pt-BR", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(thread.updatedAt))}
+                </p>
+              </div>
+              {trashed ? (
+                <button
+                  type="button"
+                  className={control}
+                  disabled={pending}
+                  onClick={() =>
+                    void change(
+                      () => restoreAssistantThread(thread.id),
+                      thread.id,
+                      "Conversa restaurada.",
+                    )
+                  }
+                >
+                  Restaurar
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={control}
+                    disabled={pending}
+                    onClick={() => {
+                      setEditing({ id: thread.id, title: thread.title });
+                      setConfirmTrash(undefined);
+                    }}
+                  >
+                    Renomear
+                  </button>
+                  <button
+                    type="button"
+                    className={control}
+                    disabled={pending}
+                    onClick={() => {
+                      setConfirmTrash(thread.id);
+                      setEditing(undefined);
+                    }}
+                  >
+                    Mover para a lixeira
+                  </button>
+                </>
+              )}
+              {editing?.id === thread.id && (
+                <form
+                  className="flex w-full flex-wrap gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (editing.title.trim())
+                      void change(
+                        () => renameAssistantThread(thread.id, editing.title.trim()),
+                        thread.id,
+                        "Título atualizado.",
+                      );
+                  }}
+                >
+                  <input
+                    aria-label="Novo título"
+                    className={control + " min-w-0 flex-1"}
+                    maxLength={200}
+                    value={editing.title}
+                    onChange={(event) => setEditing({ ...editing, title: event.target.value })}
+                  />
+                  <button
+                    type="submit"
+                    className={control}
+                    disabled={pending || !editing.title.trim()}
+                  >
+                    Salvar
+                  </button>
+                  <button
+                    type="button"
+                    className={control}
+                    disabled={pending}
+                    onClick={() => setEditing(undefined)}
+                  >
+                    Cancelar
+                  </button>
+                </form>
+              )}
+              {confirmTrash === thread.id && (
+                <div className="flex w-full flex-wrap items-center gap-2 rounded-lg bg-clinical-warning-surface p-2 text-sm">
+                  <span className="mr-auto">Mover esta conversa para a lixeira?</span>
+                  <button
+                    type="button"
+                    className={control}
+                    disabled={pending}
+                    onClick={() =>
+                      void change(
+                        () => deleteAssistantThread(thread.id),
+                        thread.id,
+                        "Conversa movida para a lixeira.",
+                      )
+                    }
+                  >
+                    Confirmar
+                  </button>
+                  <button
+                    type="button"
+                    className={control}
+                    disabled={pending}
+                    onClick={() => setConfirmTrash(undefined)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

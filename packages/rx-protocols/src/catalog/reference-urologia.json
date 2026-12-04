@@ -1,0 +1,199 @@
+[
+  {
+    "protocolId": "ref-ureterolitiase",
+    "name": "Ureterolitíase",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Urologia"],
+    "keywords": [
+      "ureterolitíase",
+      "nefrolitíase",
+      "cálculo renal",
+      "cólica nefrética",
+      "cólica renal",
+      "pedra nos rins",
+      "tansulosina"
+    ],
+    "indications": "Analgesia, antieméticos e terapia médica expulsiva na cólica nefrética por ureterolitíase.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 113,
+        "label": "Fonte p113",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 114,
+        "label": "Fonte p114",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0061"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0121",
+        "dcb": "Tansulosina"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0061:1",
+        "title": "Considerações da fonte",
+        "text": "O guia afirma que eliminação espontânea e benefício de terapia expulsiva variam com o tamanho do cálculo. Cita maior eficácia medicamentosa com cálculos até 4 a 5 mm e possibilidade de procedimento acima de 10 mm.",
+        "sourcePages": [
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0061:2",
+        "title": "Medicações orais descritas",
+        "text": "Dipirona 1 g VO\n\n- Um comprimido a cada 6 horas.\n\nCetoprofeno 100 mg VO\n\n- Um comprimido a cada 12 horas, por 5 dias.\n\nTansulosina 0,4 mg VO\n\n- Um comprimido à noite, por até 6 semanas.\n\nTerapia expulsiva\n\nA indicação depende da localização e tamanho do cálculo, tolerância e avaliação do risco de obstrução.",
+        "sourcePages": [
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0061:3",
+        "title": "Medicações intravenosas citadas",
+        "text": "Cetoprofeno 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, administrada em 20 minutos.\n\nDipirona 1 g/2 mL\n\n- Uma a duas ampolas (1 a 2 g), EV em bolus lento.",
+        "sourcePages": [
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0061:4",
+        "title": "Opioides em dor intensa",
+        "text": "Tramadol 50 mg/mL\n\n- Uma a duas ampolas (50 a 100 mg) EV, segundo a fonte.\n\nMorfina 10 mg/mL\n\n- O documento propõe uma ampola diluída em 10 mL de água destilada e administração de 4 a 5 mL EV.\n\nCalcular dose a partir da concentração\n\nNão copiar volumes de opioides sem verificar apresentação, dose em mg e resposta do paciente.",
+        "sourcePages": [
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0061:5",
+        "title": "Antieméticos citados",
+        "text": "Bromoprida 5 mg/mL\n\n- Uma ou duas ampolas (10 a 20 mg), EV ou IM.\n\nOndansetrona — apresentação descrita como 4 mg/mL\n\n- Uma ampola em 100 mL de SF 0,9%, durante 20 minutos.",
+        "sourcePages": [
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0061:6",
+        "title": "Orientações de alta mencionadas",
+        "text": "Retorno imediato em caso de febre, sinais de infecção, dor refratária, vômitos persistentes ou piora clínica.",
+        "sourcePages": [
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

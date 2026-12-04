@@ -1,0 +1,544 @@
+@import "tailwindcss";
+@import "@medsuite/design-tokens/web.css";
+@source "../../../packages/medcalc-ui/src";
+@source "../../../packages/ui/src";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@utility soft-shadow {
+  box-shadow: var(--clinical-shadow-soft);
+}
+
+@utility text-clinical-success-ink {
+  color: color-mix(in srgb, var(--clinical-success) 60%, var(--clinical-text));
+}
+
+@utility text-clinical-warning-ink {
+  color: color-mix(in srgb, var(--clinical-warning) 60%, var(--clinical-text));
+}
+
+@utility text-clinical-danger-ink {
+  color: color-mix(in srgb, var(--clinical-danger) 60%, var(--clinical-text));
+}
+
+@utility text-clinical-info-ink {
+  color: color-mix(in srgb, var(--clinical-info) 60%, var(--clinical-text));
+}
+
+@utility tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+.performance-mode,
+.performance-mode *,
+.performance-mode *::before,
+.performance-mode *::after,
+.performance-mode *::backdrop,
+.performance-mode::view-transition-group(*),
+.performance-mode::view-transition-old(*),
+.performance-mode::view-transition-new(*) {
+  transition: none !important;
+  animation: none !important;
+  box-shadow:
+    var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000) !important;
+  backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog:modal:not(.app-drawer):not(.app-dialog-persistent) {
+    animation: app-dialog-enter var(--motion-duration-normal) var(--ease-enter);
+  }
+
+  dialog:modal:not(.app-dialog-persistent)::backdrop {
+    animation: app-backdrop-enter var(--motion-duration-normal) var(--ease-standard);
+  }
+
+  dialog.app-dialog-persistent {
+    opacity: 0.01;
+    transform: translateY(8px) scale(0.985);
+    transition:
+      opacity var(--motion-duration-fast) var(--ease-exit),
+      transform var(--motion-duration-fast) var(--ease-exit),
+      overlay var(--motion-duration-fast) allow-discrete,
+      display var(--motion-duration-fast) allow-discrete;
+  }
+
+  dialog.app-dialog-persistent[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity var(--motion-duration-normal) var(--ease-enter),
+      transform var(--motion-duration-normal) var(--ease-enter),
+      overlay var(--motion-duration-normal) allow-discrete,
+      display var(--motion-duration-normal) allow-discrete;
+  }
+
+  @starting-style {
+    dialog.app-dialog-persistent[open] {
+      opacity: 0.01;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+
+  dialog.app-dialog-persistent::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--motion-duration-fast) var(--ease-exit),
+      overlay var(--motion-duration-fast) allow-discrete,
+      display var(--motion-duration-fast) allow-discrete;
+  }
+
+  dialog.app-dialog-persistent[open]::backdrop {
+    opacity: 1;
+    transition:
+      opacity var(--motion-duration-normal) var(--ease-standard),
+      overlay var(--motion-duration-normal) allow-discrete,
+      display var(--motion-duration-normal) allow-discrete;
+  }
+
+  @starting-style {
+    dialog.app-dialog-persistent[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .app-drawer {
+    animation: app-drawer-enter var(--motion-duration-slow) var(--ease-enter);
+  }
+
+  .app-popover,
+  [popover]:popover-open {
+    animation: app-popover-enter var(--motion-duration-fast) var(--ease-enter);
+  }
+
+  .app-toast {
+    animation: app-toast-enter var(--motion-duration-normal) var(--ease-enter);
+  }
+
+  .app-dock {
+    transform-origin: bottom right;
+    animation: app-dock-enter var(--motion-duration-normal) var(--ease-enter);
+  }
+
+  .app-tab-panel:not([hidden]),
+  #patient-tab-panel > *,
+  details[open] > :not(summary) {
+    animation: app-surface-enter var(--motion-duration-fast) var(--ease-enter);
+  }
+
+  .animate-reveal {
+    animation: app-surface-enter var(--motion-duration-normal) var(--ease-enter) backwards;
+  }
+
+  .app-route-enter {
+    animation: app-route-enter var(--motion-duration-normal) var(--ease-enter);
+  }
+
+  .mic-recording-pulse {
+    animation: mic-recording-pulse 1.8s var(--ease-standard) infinite;
+  }
+
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  ::view-transition-group(.app-dock-morph) {
+    animation-duration: var(--motion-duration-normal);
+    animation-timing-function: var(--ease-enter);
+  }
+
+  ::view-transition-old(.app-dock-morph),
+  ::view-transition-new(.app-dock-morph) {
+    animation-duration: var(--motion-duration-fast);
+    animation-timing-function: var(--ease-standard);
+  }
+}
+
+.app-drawer-left {
+  --drawer-origin: -100%;
+}
+
+.app-drawer-right {
+  --drawer-origin: 100%;
+}
+
+.app-popover-top {
+  --popover-offset-y: 6px;
+}
+
+@keyframes app-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-dialog-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(8px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes app-drawer-enter {
+  from {
+    opacity: 0.01;
+    transform: translateX(calc(var(--drawer-origin) * 0.92));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes app-popover-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(var(--popover-offset-y, -6px)) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes app-toast-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes app-dock-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes app-surface-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes app-route-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mic-recording-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 0.15;
+    transform: scale(1.16);
+  }
+}
+
+:root {
+  font-family: var(--clinical-font-sans);
+  background: var(--clinical-bg);
+  color: var(--clinical-text);
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--clinical-border-strong) transparent;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--clinical-bg);
+  color: var(--clinical-text);
+}
+
+.btn-primary {
+  background: var(--clinical-primary);
+  color: var(--clinical-primary-foreground);
+}
+
+.btn-primary:hover {
+  background: var(--clinical-primary-hover);
+}
+
+.print-surface {
+  background: var(--clinical-print-bg);
+  color: var(--clinical-print-text);
+  color-scheme: light;
+}
+
+.clinical-content {
+  line-height: var(--editor-line-height, 1.65);
+  color: var(--clinical-text);
+  overflow-wrap: anywhere;
+}
+
+.clinical-content h1 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 1rem 0 0.45rem;
+}
+
+.clinical-content h2 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0.9rem 0 0.35rem;
+}
+
+.clinical-content h3 {
+  font-size: 0.975rem;
+  line-height: 1.4;
+  font-weight: 600;
+  margin: 0.75rem 0 0.3rem;
+}
+
+.clinical-content p {
+  margin: 0.35rem 0;
+}
+
+.clinical-content ul,
+.clinical-content ol {
+  margin: 0.5rem 0 0.5rem 1.25rem;
+}
+
+.clinical-content ul {
+  list-style: disc;
+}
+
+.clinical-content ol {
+  list-style: decimal;
+}
+
+.clinical-content ul[data-type="taskList"] {
+  margin-inline-start: 0;
+  list-style: none;
+}
+
+.clinical-content ul[data-type="taskList"] ul[data-type="taskList"] {
+  margin-inline-start: 1.25rem;
+}
+
+.clinical-content ul[data-type="taskList"] > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.clinical-content ul[data-type="taskList"] > li > label {
+  flex: none;
+}
+
+.clinical-content ul[data-type="taskList"] > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.clinical-content ul[data-type="taskList"] > li[data-checked="true"] > div > p {
+  color: var(--clinical-muted);
+  text-decoration: line-through;
+}
+
+.clinical-content ul[data-type="taskList"] input {
+  accent-color: var(--clinical-primary);
+}
+
+.clinical-content blockquote {
+  border-inline-start: 3px solid var(--clinical-primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  color: var(--clinical-muted);
+  background: var(--clinical-surface-subtle);
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+}
+
+.clinical-content a {
+  color: var(--clinical-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.clinical-content code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--clinical-surface-subtle);
+  border: 1px solid var(--clinical-border);
+  border-radius: var(--radius-sm);
+  padding: 0.1em 0.35em;
+}
+
+.clinical-content pre {
+  background: var(--clinical-surface-subtle);
+  border: 1px solid var(--clinical-border);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.85rem;
+  overflow-x: auto;
+  margin: 0.65rem 0;
+}
+
+.clinical-content pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.clinical-content hr {
+  border: 0;
+  border-top: 1px solid var(--clinical-border-strong);
+  margin: 0.9rem 0;
+}
+
+.clinical-content s {
+  text-decoration: line-through;
+  color: var(--clinical-muted);
+}
+
+.clinical-content table {
+  width: 100%;
+  margin-block: 0.75rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.clinical-content th,
+.clinical-content td {
+  border: 1px solid var(--clinical-border-strong);
+  padding: 0.4rem 0.6rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.clinical-content th {
+  background: var(--clinical-surface-subtle);
+  font-weight: 600;
+}
+
+.clinical-content .selectedCell {
+  background: color-mix(in srgb, var(--clinical-primary) 12%, transparent);
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--clinical-muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.ProseMirror {
+  min-height: 220px;
+  outline: none;
+}
+
+.ProseMirror.clinical-content {
+  border-color: var(--clinical-border-strong);
+  background: var(--clinical-surface);
+}
+
+.ProseMirror.clinical-content:focus-visible {
+  border-color: var(--clinical-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--clinical-primary) 28%, transparent);
+  outline: none;
+}
+
+body:has([data-clinical-focus]) {
+  overflow: hidden;
+}
+
+.clinical-editor-content {
+  font-size: 14px;
+}
+
+.clinical-editor-content[data-font-size="compact"] {
+  font-size: 13px;
+}
+
+.clinical-editor-content[data-font-size="comfortable"] {
+  font-size: 16px;
+}
+
+.clinical-editor-content[data-line-height="compact"] {
+  --editor-line-height: 1.5;
+}
+
+.clinical-editor-content[data-line-height="relaxed"] {
+  --editor-line-height: 1.85;
+}
+
+.clinical-editor-content[data-reading-width="comfortable"] > .ProseMirror {
+  width: 100%;
+  max-width: 72ch;
+  margin-inline: auto;
+}
+
+@media print {
+  :root,
+  body {
+    background: var(--clinical-print-bg);
+    color: var(--clinical-print-text);
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-surface {
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+}

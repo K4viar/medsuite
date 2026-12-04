@@ -1,0 +1,1877 @@
+[
+  {
+    "protocolId": "ref-abdome-agudo-hemorragico",
+    "name": "Abdome agudo hemorrágico",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "abdome agudo hemorrágico",
+      "hemoperitônio",
+      "choque hemorrágico abdominal",
+      "trauma abdominal",
+      "ácido tranexâmico"
+    ],
+    "indications": "Reanimação volêmica, controle hemostático e suporte vasopressor inicial no abdome agudo hemorrágico.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 91,
+        "label": "Fonte p091",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 92,
+        "label": "Fonte p092",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0045"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0132",
+        "dcb": "Ácido tranexâmico"
+      },
+      {
+        "sourceId": "FRM-0098",
+        "dcb": "Noradrenalina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0045:1",
+        "title": "Medidas iniciais citadas",
+        "text": "- Obter acessos venosos calibrosos.\n- Monitorizar perfusão e sinais de choque.\n- A fonte alerta que hemoglobina inicial pode não refletir a perda sanguínea recente.\n- Considerar sondagem vesical de demora conforme contexto.",
+        "sourcePages": [
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0045:2",
+        "title": "Cristaloides",
+        "text": "Ringer lactato ou soro fisiológico 0,9%\n\n- O guia cita volume de até 1.000 mL IV.\n\nLimite de volume não universal\n\nA necessidade de cristaloide, hemocomponentes e estratégia de reanimação varia conforme a causa da hemorragia e o estado hemodinâmico.",
+        "sourcePages": [
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0045:3",
+        "title": "Ácido tranexâmico em trauma contuso",
+        "text": "Ácido tranexâmico — 250 mg/5 mL\n\n- O PDF descreve quatro frascos em 100 mL, administrados em 30 minutos.",
+        "sourcePages": [
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0045:4",
+        "title": "Hemocomponentes",
+        "text": "O material menciona concentrado de hemácias, mas não detalha critérios de transfusão nesta seção.",
+        "sourcePages": [
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0045:5",
+        "title": "Noradrenalina citada",
+        "text": "Noradrenalina — apresentação indicada 4 mg/4 mL\n\n- A fonte orienta cinco ampolas (20 mL) em 180 mL de SF 0,9%, em bomba IV.\n- Velocidade inicial citada: 5 mL/h, titulada pela resposta.\n\nVasopressor não substitui controle da hemorragia\n\nNão transformar essa velocidade em uma prescrição independente da avaliação clínica, dose por peso e disponibilidade de ressuscitação hemostática.",
+        "sourcePages": [
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 92,
+            "label": "Fonte p092",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-abdome-agudo-obstrutivo",
+    "name": "Abdome agudo obstrutivo",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "abdome agudo obstrutivo",
+      "obstrução intestinal",
+      "suboclusão intestinal",
+      "parada de eliminação de gases",
+      "distensão abdominal aguda"
+    ],
+    "indications": "Suporte clínico inicial, descompressão, hidratação e sintomáticos no abdome agudo obstrutivo.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 85,
+        "label": "Fonte p085",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 86,
+        "label": "Fonte p086",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0042"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      },
+      {
+        "sourceId": "FRM-0117",
+        "dcb": "Simeticona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0042:1",
+        "title": "Condutas gerais citadas",
+        "text": "- Dieta oral zero.\n- Sonda nasogástrica aberta, conforme necessidade clínica e orientação do guia.\n- Avaliação cirúrgica e investigação etiológica devem orientar a conduta.",
+        "sourcePages": [
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0042:2",
+        "title": "Analgesia e sintomáticos listados",
+        "text": "Dipirona 1 g VO\n\n- Um comprimido a cada 6 horas, no texto original. A via oral deve ser reavaliada diante da orientação de dieta zero.\n\nAntieméticos listados como alternativas\n\n- Bromoprida 10 mg VO: a cada 8 ou 12 horas.\n- Metoclopramida 10 mg VO: a cada 8 horas.\n- Ondansetrona 4 ou 8 mg VO: a cada 8 horas.\n\nSimeticona 75 mg/mL\n\n- O guia cita 60 a 80 gotas VO a cada 6 horas.",
+        "sourcePages": [
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0042:3",
+        "title": "Hidratação de manutenção: dois exemplos no PDF",
+        "text": "Exemplo 1: SF 0,9% 500 mL + 5 ampolas de SG 50% + 1 ampola de NaCl 20% + 1 ampola de KCl 19,1%, a cada 6 horas.\n\nExemplo 2: SG 5% 500 mL + NaCl 10% 10 mL (duas ampolas) + KCl 10% 10 mL (uma ampola), a cada 6 horas.\n\nNão transcrever misturas automaticamente\n\nVolumes dos eletrólitos concentrados e teor de glicose precisam de cálculo individualizado. Os exemplos não detalham necessidades hídricas, eletrólitos, perdas digestivas e função renal.",
+        "sourcePages": [
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0042:4",
+        "title": "Medicamentos associados à redução da motilidade",
+        "text": "O guia menciona suspensão de opioides, antidepressivos tricíclicos e anticolinérgicos, conforme risco e avaliação clínica.",
+        "sourcePages": [
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-abdome-agudo-perfurativo",
+    "name": "Abdome agudo perfurativo",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "abdome agudo perfurativo",
+      "pneumoperitônio",
+      "víscera oca perfurada",
+      "úlcera perfurada",
+      "peritonite difusa"
+    ],
+    "indications": "Suporte inicial, hidratação, analgesia e antibioticoterapia de amplo espectro no abdome agudo perfurativo.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 86,
+        "label": "Fonte p086",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 87,
+        "label": "Fonte p087",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 88,
+        "label": "Fonte p088",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 89,
+        "label": "Fonte p089",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0043"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0100",
+        "dcb": "Omeprazol"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0043:1",
+        "title": "Condutas gerais",
+        "text": "- Internar ou transferir para unidade apropriada.\n- Acionar cirurgia geral.\n- Manter jejum enquanto se define procedimento, segundo o guia.",
+        "sourcePages": [
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 87,
+            "label": "Fonte p087",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 88,
+            "label": "Fonte p088",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0043:2",
+        "title": "Hidratação e sintomas descritos",
+        "text": "SG 5% 500 mL + NaCl 10% 10 mL + KCl 10% 10 mL IV a cada 6 horas, conforme o PDF.\n\nDipirona 1 g/2 mL: uma ampola IV em bolus lento a cada 6 horas.\n\nTramadol 100 mg/2 mL: uma ampola em 100 mL de SF 0,9%, IV em 30 minutos a cada 8 horas.\n\nDomperidona 10 mg VO: um comprimido a cada 8 horas; ou bromoprida 10 mg VO a cada 8 ou 12 horas.\n\nOmeprazol 40 mg EV: uma ampola imediatamente e depois a cada 12 horas.",
+        "sourcePages": [
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 87,
+            "label": "Fonte p087",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 88,
+            "label": "Fonte p088",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0043:3",
+        "title": "Antibióticos citados",
+        "text": "- Ceftriaxona 1 g EV: a cada 24 horas.\n- Associada a metronidazol 500 mg EV: a cada 8 horas, por 7 a 10 dias.\n- OU: amoxicilina + clavulanato 1.000/200 mg IV: em 100 mL de SF 0,9% a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 87,
+            "label": "Fonte p087",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 88,
+            "label": "Fonte p088",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0043:4",
+        "title": "Monitorização",
+        "text": "- Sinais vitais a cada 6 horas, conforme a fonte.\n- Sonda vesical de demora.",
+        "sourcePages": [
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 87,
+            "label": "Fonte p087",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 88,
+            "label": "Fonte p088",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0043:5",
+        "title": "Perfuração traumática",
+        "text": "O documento repete o esquema de hidratação, analgesia, antieméticos, omeprazol e antibioticoterapia acima.\n\nDiferenças do monitoramento descrito:\n\n- Sinais vitais a cada 1 hora.\n- Sonda vesical de demora.\n- Avaliação de necessidade de drogas vasoativas.\n\nVerificação obrigatória\n\nA infusão com potássio não deve ser prescrita antes da avaliação de função renal, perfusão e eletrólitos. A escolha antibiótica e a necessidade de drenagem/cirurgia devem prevalecer sobre esquemas pré-preenchidos.",
+        "sourcePages": [
+          {
+            "page": 86,
+            "label": "Fonte p086",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 87,
+            "label": "Fonte p087",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 88,
+            "label": "Fonte p088",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-abdome-agudo-vascular",
+    "name": "Abdome agudo vascular",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "abdome agudo vascular",
+      "isquemia mesentérica",
+      "trombose mesentérica",
+      "infarto intestinal"
+    ],
+    "indications": "Suporte inicial, analgesia, antieméticos e anticoagulação na suspeita de isquemia mesentérica aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 89,
+        "label": "Fonte p089",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 90,
+        "label": "Fonte p090",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 91,
+        "label": "Fonte p091",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0044"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0044:1",
+        "title": "Suporte inicial citado",
+        "text": "- Dieta oral zero.\n- Sonda nasogástrica aberta.\n- Sondagem vesical de demora.\n- Avaliação cirúrgica urgente.",
+        "sourcePages": [
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 90,
+            "label": "Fonte p090",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0044:2",
+        "title": "Analgesia",
+        "text": "Dipirona 1 g/2 mL\n\n- Uma ampola IV em bolus lento a cada 6 horas.\n\nMorfina 10 mg/mL\n\n- O guia descreve uma ampola diluída para 10 mL, com administração de 4 mL IV a cada 4 horas, se necessário. Confirmar a concentração resultante antes de usar.",
+        "sourcePages": [
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 90,
+            "label": "Fonte p090",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0044:3",
+        "title": "Antieméticos: alternativas",
+        "text": "Bromoprida 10 mg/2 mL\n\n- Diluir para 20 mL e administrar IV lentamente a cada 8 ou 12 horas.\n\nOU: ondansetrona — apresentação descrita como 4 mg/mL\n\n- Uma ampola em 100 mL de SF 0,9%, IV em 20 minutos a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 90,
+            "label": "Fonte p090",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0044:4",
+        "title": "Anticoagulação citada",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 90,
+            "label": "Fonte p090",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0044:5",
+        "title": "Hidratação de manutenção: exemplos da fonte",
+        "text": "- SF 0,9% 500 mL + cinco ampolas de SG 50% + uma ampola de NaCl 20%, por via IV a cada 6 horas.\n- OU: SG 5% 500 mL + NaCl 10% 10 mL (duas ampolas), por via IV a cada 6 horas.\n\nEsses são exemplos didáticos, não prescrições automáticas de reposição volêmica.",
+        "sourcePages": [
+          {
+            "page": 89,
+            "label": "Fonte p089",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 90,
+            "label": "Fonte p090",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 91,
+            "label": "Fonte p091",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-apendicite-aguda",
+    "name": "Apendicite aguda",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "apendicite aguda",
+      "apendicite",
+      "dor em fossa ilíaca direita",
+      "sinal de Blumberg"
+    ],
+    "indications": "Hidratação em jejum, sintomáticos e cobertura antimicrobiana pré-operatória na apendicite aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 84,
+        "label": "Fonte p084",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 85,
+        "label": "Fonte p085",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0041"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0041:1",
+        "title": "Conduta inicial descrita",
+        "text": "- Internação ou transferência.\n- Avaliação da cirurgia geral.\n- Jejum para procedimento, segundo o guia.",
+        "sourcePages": [
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0041:2",
+        "title": "Hidratação em jejum: exemplo da fonte",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0041:3",
+        "title": "Analgesia e antieméticos",
+        "text": "Dipirona 1 g/2 mL\n\n- Uma ampola IV em bolus lento a cada 6 horas.\n\nTramadol 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, IV em 30 minutos a cada 8 horas.\n\nDomperidona 10 mg VO\n\n- Um comprimido a cada 8 horas.\n\nOU: bromoprida 10 mg VO\n\n- Um comprimido a cada 8 ou 12 horas.\n- Pediatria: 0,5 a 1 mg/kg/dia, divididos a cada 8 horas, conforme a fonte.",
+        "sourcePages": [
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0041:4",
+        "title": "Antimicrobianos descritos",
+        "text": "Ceftriaxona 1 g EV\n\n- Uma ampola a cada 24 horas.\n\nAssociada a metronidazol 500 mg EV\n\n- Uma bolsa a cada 8 horas, por 7 a 10 dias.\n\nOU: amoxicilina + clavulanato 1.000/200 mg IV\n\n- Reconstituir/diluir em 100 mL de SF 0,9% e administrar a cada 8 horas.\n\nDuração e cobertura\n\nA necessidade e o tempo de antibiótico variam entre apendicite simples, perfurada, abscesso e controle cirúrgico do foco. Não extrapolar a duração fixa do guia.",
+        "sourcePages": [
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 85,
+            "label": "Fonte p085",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-colangite",
+    "name": "Colangite",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "colangite aguda",
+      "colangite",
+      "tríade de Charcot",
+      "pêntade de Reynolds",
+      "infecção biliar"
+    ],
+    "indications": "Monitorização, analgesia e antibioticoterapia parenteral na colangite aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 75,
+        "label": "Fonte p075",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 76,
+        "label": "Fonte p076",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 77,
+        "label": "Fonte p077",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0039"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0023",
+        "dcb": "Cefepima"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0107",
+        "dcb": "Piperacilina e tazobactam"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0039:1",
+        "title": "Cuidados e monitorização descritos",
+        "text": "- Avaliar necessidade de exames e procedimentos para desobstrução biliar.\n- Monitorizar sinais vitais, balanço hídrico e sinais de choque séptico.\n- O texto cita a pêntade de Reynolds como alerta clínico.",
+        "sourcePages": [
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 76,
+            "label": "Fonte p076",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0039:2",
+        "title": "Analgesia citada",
+        "text": "Dipirona 1 g/2 mL\n\n- Uma ampola EV em bolus lento a cada 6 horas.\n\nTramadol 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, infundida EV em 30 minutos a cada 8 horas.\n\nMorfina 10 mg/mL\n\n- O guia descreve diluição de uma ampola em 10 mL de água destilada, com administração de 4 a 5 mL a cada 6 horas; conferir concentração real.",
+        "sourcePages": [
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 76,
+            "label": "Fonte p076",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0039:3",
+        "title": "Antiemético",
+        "text": "Ondansetrona — apresentação citada 4 mg/mL\n\n- Uma ampola em 100 mL de SF 0,9%, administrada em 20 minutos a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 76,
+            "label": "Fonte p076",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0039:4",
+        "title": "Monoterapia",
+        "text": "Ciprofloxacino 400 mg/200 mL IV\n\n- Uma bolsa a cada 12 horas, por 7 a 10 dias.\n\nOU: piperacilina + tazobactam 4,5 g IV\n\n- A cada 8 horas, por 7 a 10 dias.",
+        "sourcePages": [
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 76,
+            "label": "Fonte p076",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0039:5",
+        "title": "Terapia associada",
+        "text": "Metronidazol 500 mg IV\n\n- Uma bolsa a cada 8 horas, por 7 a 10 dias.\n\nAssociado a cefepima 2 g EV\n\n- Duas ampolas de 1 g a cada 8 horas, por 7 a 10 dias.",
+        "sourcePages": [
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 76,
+            "label": "Fonte p076",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0039:6",
+        "title": "Profilaxia de tromboembolismo",
+        "text": "Enoxaparina 40 mg SC\n\n- Uma aplicação a cada 24 horas, conforme o guia.\n\nAjustar ao paciente\n\nVerificar necessidade de drenagem, culturas, função renal, risco de sangramento e alternativa antibiótica apropriada.",
+        "sourcePages": [
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 76,
+            "label": "Fonte p076",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-colecistite",
+    "name": "Colecistite",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "colecistite aguda",
+      "colecistite",
+      "sinal de Murphy",
+      "Tokyo Guidelines",
+      "dor em hipocôndrio direito"
+    ],
+    "indications": "Classificação de gravidade, suporte venoso, analgesia e antibioticoterapia na colecistite aguda.",
+    "auditStatus": "partial",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": ["https://onlinelibrary.wiley.com/doi/full/10.1002/jhbp.515"],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 74,
+        "label": "Fonte p074",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 75,
+        "label": "Fonte p075",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [
+      "| Grau | Quando se aplica |\n| --- | --- |\n| I — Leve | Não preenche critérios dos graus II ou III |\n| II — Moderada | Pelo menos um critério local ou temporal abaixo |\n| III — Grave | Disfunção de pelo menos um órgão ou sistema abaixo |",
+      "Grau II — qualquer um:\n\n- Leucócitos >18.000/mm³.\n- Massa palpável e dolorosa no hipocôndrio direito.\n- Sintomas por mais de 72 horas.\n- Inflamação local importante: colecistite gangrenosa ou enfisematosa, abscesso pericolecístico ou hepático, peritonite biliar.\n\nGrau III — disfunção de qualquer um:\n\n- Cardiovascular: hipotensão exigindo dopamina ≥5 microgramas/kg/min ou noradrenalina em qualquer dose.\n- Neurológica: redução do nível de consciência.\n- Respiratória: PaO₂/FiO₂ <300.\n- Renal: oligúria ou creatinina >2,0 mg/dL.\n- Hepática: INR >1,5.\n- Hematológica: plaquetas <100.000/mm³.\n\nFonte: TG18 — Diagnóstico e gravidade da colecistite aguda. Conferir contexto e estado clínico. A classificação não substitui avaliação cirúrgica nem valida antibióticos ou preparo.\n\nA conduta depende da gravidade, da avaliação cirúrgica e do controle do foco."
+    ],
+    "sourceIds": ["PRT-0038"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0051",
+        "dcb": "Dopamina"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0098",
+        "dcb": "Noradrenalina"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0038:1",
+        "title": "Diagnóstico — Tokyo Guidelines 2018",
+        "text": "A — Inflamação local: sinal de Murphy ou massa, dor ou sensibilidade no hipocôndrio direito.\n\nB — Inflamação sistêmica: febre, PCR elevada ou leucocitose.\n\nC — Imagem: achados característicos de colecistite aguda.\n\n- Suspeita: ao menos um critério A + um B.\n- Confirmação: A + B + C. Excluir hepatite aguda, outras causas de abdome agudo e colecistite crônica.",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0038:2",
+        "title": "Gravidade — Tokyo Guidelines 2018",
+        "text": "| Grau | Quando se aplica |\n| --- | --- |\n| I — Leve | Não preenche critérios dos graus II ou III |\n| II — Moderada | Pelo menos um critério local ou temporal abaixo |\n| III — Grave | Disfunção de pelo menos um órgão ou sistema abaixo |",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0038:3",
+        "title": "Critérios de gravidade — detalhes",
+        "text": "Grau II — qualquer um:\n\n- Leucócitos >18.000/mm³.\n- Massa palpável e dolorosa no hipocôndrio direito.\n- Sintomas por mais de 72 horas.\n- Inflamação local importante: colecistite gangrenosa ou enfisematosa, abscesso pericolecístico ou hepático, peritonite biliar.\n\nGrau III — disfunção de qualquer um:\n\n- Cardiovascular: hipotensão exigindo dopamina ≥5 microgramas/kg/min ou noradrenalina em qualquer dose.\n- Neurológica: redução do nível de consciência.\n- Respiratória: PaO₂/FiO₂ <300.\n- Renal: oligúria ou creatinina >2,0 mg/dL.\n- Hepática: INR >1,5.\n- Hematológica: plaquetas <100.000/mm³.\n\nFonte: TG18 — Diagnóstico e gravidade da colecistite aguda. Conferir contexto e estado clínico. A classificação não substitui avaliação cirúrgica nem valida antibióticos ou preparo.\n\nA conduta depende da gravidade, da avaliação cirúrgica e do controle do foco.",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0038:4",
+        "title": "Conduta inicial descrita",
+        "text": "- Internação ou transferência para serviço adequado.\n- Avaliação pela cirurgia geral.\n- Jejum em preparação para procedimento, conforme o guia.",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0038:5",
+        "title": "Hidratação e eletrólitos",
+        "text": "O documento fornece como exemplo:\n\nSG 5% 500 mL + NaCl 10% 10 mL (2 ampolas) + KCl 10% 10 mL (1 ampola)\n\n- Administração IV a cada 6 horas se dieta suspensa.\n\nNão administrar solução padronizada sem exames\n\nO exemplo contém potássio e sódio concentrados. A necessidade e a velocidade devem ser prescritas conforme eletrólitos séricos, diurese, volume e função renal.",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0038:6",
+        "title": "Analgesia",
+        "text": "- Dipirona 1 g/2 mL: uma ampola IV em bolus lento a cada 6 horas.\n- Tramadol 100 mg/2 mL: uma ampola em 100 mL de SF 0,9%, infundida IV em 30 minutos a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0038:7",
+        "title": "Antieméticos",
+        "text": "- Domperidona 10 mg VO: um comprimido a cada 8 horas.\n- OU: bromoprida 10 mg VO: um comprimido a cada 8 ou 12 horas; pediatria 0,5 a 1 mg/kg/dia, divididos a cada 8 horas, segundo a fonte.",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0038:8",
+        "title": "Antibioticoterapia descrita",
+        "text": "Ceftriaxona 1 g IV\n\n- Uma ampola a cada 24 horas.\n\nAssociada a metronidazol — bolsa 500 mg\n\n- Uma bolsa IV a cada 8 horas, por 7 a 10 dias.\n\nOU: amoxicilina + clavulanato 1.000/200 mg EV\n\n- Diluir em 100 mL de SF 0,9% e administrar a cada 8 horas.\n\nCobertura e duração\n\nNão presumir esses esquemas adequados para todas as situações de obstrução, sepse ou resistência antimicrobiana. Avaliar o controle do foco cirúrgico e a microbiologia.",
+        "sourcePages": [
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 75,
+            "label": "Fonte p075",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": [
+      {
+        "id": "COL-01",
+        "name": "COL-01 · Diagnóstico de colecistite aguda — TG18",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Colecistite, PDF pp. 74–75: conduta e antibióticos sem critérios diagnósticos Tokyo",
+        "evidenceLocation": "F-22: Yokoe et al. TG18, J Hepatobiliary Pancreat Sci 2018;25(1):41–54, Tabela 1 (TG18/TG13 Diagnostic criteria). DOI 10.1002/jhbp.515",
+        "scope": "É classificação diagnóstica, não indicação de antibiótico, cirurgia ou alta; recomenda revisão clínica humana.",
+        "sourceIds": ["4169cf091fae813b9ec5d24ae394a5e2"],
+        "sourceReferences": [
+          {
+            "code": "F-22",
+            "title": "TG18 — Diagnóstico e gravidade da colecistite aguda",
+            "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/jhbp.515",
+            "version": "Tokyo Guidelines 2018 (TG18), J Hepatobiliary Pancreat Sci 25(1):41–54, janeiro 2018. DOI 10.1002/jhbp.515",
+            "limitations": "Quadros 1 e 7 conferidos na versão em texto integral do periódico; manuscrito revisado por pares disponível em repositório. Não foi demonstrado que seja a última diretriz existente; decisão terapêutica depende de documento e cenário adicionais."
+          }
+        ],
+        "decision": "Suspeita: ao menos um sinal local A e um sistêmico B. Confirmação: A + B + imagem característica C. Excluir causas alternativas de dor abdominal ou hepatite."
+      },
+      {
+        "id": "COL-03",
+        "name": "COL-03 · Gravidade TG18 — grau III e grau I",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Colecistite, PDF pp. 74–75: não separa gravidade TG18",
+        "evidenceLocation": "F-22: Yokoe et al. TG18 2018, Tabela 7: graus I e III; DOI 10.1002/jhbp.515",
+        "scope": "Limiar é critério de gravidade do TG18, não meta terapêutica ou prescrição de vasopressor; a classificação não substitui o estado geral/risco cirúrgico.",
+        "sourceIds": ["4169cf091fae813b9ec5d24ae394a5e2"],
+        "sourceReferences": [
+          {
+            "code": "F-22",
+            "title": "TG18 — Diagnóstico e gravidade da colecistite aguda",
+            "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/jhbp.515",
+            "version": "Tokyo Guidelines 2018 (TG18), J Hepatobiliary Pancreat Sci 25(1):41–54, janeiro 2018. DOI 10.1002/jhbp.515",
+            "limitations": "Quadros 1 e 7 conferidos na versão em texto integral do periódico; manuscrito revisado por pares disponível em repositório. Não foi demonstrado que seja a última diretriz existente; decisão terapêutica depende de documento e cenário adicionais."
+          }
+        ],
+        "decision": "Grau III: disfunção em ao menos um sistema — cardiovascular (dopamina ≥5 mcg/kg/min ou qualquer noradrenalina); neurológica (redução de consciência); respiratória (PaO2/FiO2 <300); renal (oligúria ou creatinina >2 mg/dL); hepática (INR >1,5); hematológica (plaquetas <100.000/mm³). Grau I: não preenche II nem III."
+      },
+      {
+        "id": "COL-02",
+        "name": "COL-02 · Gravidade TG18 — grau II",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Colecistite, PDF pp. 74–75: opções terapêuticas sem a estratificação TG18",
+        "evidenceLocation": "F-22: Yokoe et al. TG18 2018, Tabela 7 (TG18/TG13 severity grading), grau II; DOI 10.1002/jhbp.515",
+        "scope": "Classificação não seleciona isoladamente o antibiótico, duração ou via de drenagem. Necessária avaliação clínica.",
+        "sourceIds": ["4169cf091fae813b9ec5d24ae394a5e2"],
+        "sourceReferences": [
+          {
+            "code": "F-22",
+            "title": "TG18 — Diagnóstico e gravidade da colecistite aguda",
+            "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/jhbp.515",
+            "version": "Tokyo Guidelines 2018 (TG18), J Hepatobiliary Pancreat Sci 25(1):41–54, janeiro 2018. DOI 10.1002/jhbp.515",
+            "limitations": "Quadros 1 e 7 conferidos na versão em texto integral do periódico; manuscrito revisado por pares disponível em repositório. Não foi demonstrado que seja a última diretriz existente; decisão terapêutica depende de documento e cenário adicionais."
+          }
+        ],
+        "decision": "Grau II se qualquer um: leucócitos >18.000/mm³, massa palpável dolorosa em hipocôndrio direito, sintomas >72h ou inflamação local marcada (gangrena, abscessos, peritonite biliar, enfisematosa). Aplicar grau III quando houver disfunção orgânica correspondente."
+      }
+    ]
+  },
+  {
+    "protocolId": "ref-diverticulite-aguda",
+    "name": "Diverticulite aguda",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Cirurgia e abdome agudo"],
+    "keywords": [
+      "diverticulite aguda",
+      "diverticulite",
+      "dor em fossa ilíaca esquerda",
+      "doença diverticular complicada"
+    ],
+    "indications": "Esquemas ambulatoriais e hospitalares de antibioticoterapia e analgesia na diverticulite aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 80,
+        "label": "Fonte p080",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 81,
+        "label": "Fonte p081",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 82,
+        "label": "Fonte p082",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 83,
+        "label": "Fonte p083",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 84,
+        "label": "Fonte p084",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0040"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0038",
+        "dcb": "Cloreto de potássio"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0041",
+        "dcb": "Codeína"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0040:1",
+        "title": "Antibióticos citados",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 81,
+            "label": "Fonte p081",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 82,
+            "label": "Fonte p082",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 83,
+            "label": "Fonte p083",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0040:2",
+        "title": "Analgesia ambulatorial citada",
+        "text": "- Dipirona 1 g VO: um comprimido a cada 6 horas.\n- Ibuprofeno 400 mg VO: a cada 6 horas, até 3 dias, se dor importante.\n- OU: cetoprofeno 150 mg VO: a cada 12 horas, até 3 dias.\n- Paracetamol + codeína 500/30 mg: um comprimido a cada 6 horas, se dor intensa sem resposta a outros analgésicos.",
+        "sourcePages": [
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 81,
+            "label": "Fonte p081",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 82,
+            "label": "Fonte p082",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 83,
+            "label": "Fonte p083",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0040:3",
+        "title": "Antieméticos citados",
+        "text": "- Domperidona 10 mg VO: a cada 8 horas.\n- Bromoprida 10 mg VO: a cada 8 ou 12 horas.\n- Metoclopramida 10 mg VO: a cada 8 horas.\n- Ondansetrona 4 ou 8 mg VO: a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 81,
+            "label": "Fonte p081",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 82,
+            "label": "Fonte p082",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 83,
+            "label": "Fonte p083",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0040:4",
+        "title": "Dieta e hidratação",
+        "text": "O guia admite dieta branda/pastosa conforme tolerância e razão da internação. Para pacientes em jejum, descreve a solução:\n\nSG 5% 500 mL + NaCl 10% 10 mL + KCl 10% 10 mL, por via IV a cada 6 horas.\n\nNão prescrever eletrólitos sem indicação e exames\n\nA solução contém potássio concentrado. Confirmar função renal, diurese, eletrólitos e necessidades hídricas.",
+        "sourcePages": [
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 81,
+            "label": "Fonte p081",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 82,
+            "label": "Fonte p082",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 83,
+            "label": "Fonte p083",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0040:5",
+        "title": "Sintomáticos parenterais",
+        "text": "- Dipirona 1 g/2 mL: uma ampola IV em bolus lento a cada 6 horas.\n- Tramadol 100 mg/2 mL: uma ampola em 100 mL de SF 0,9%, infundida IV em 30 minutos a cada 8 horas.\n- Domperidona 10 mg VO: a cada 8 horas; ou bromoprida 10 mg VO: a cada 8 ou 12 horas.",
+        "sourcePages": [
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 81,
+            "label": "Fonte p081",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 82,
+            "label": "Fonte p082",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 83,
+            "label": "Fonte p083",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0040:6",
+        "title": "Antibióticos para internação descritos",
+        "text": "Ceftriaxona 1 g EV\n\n- Uma ampola a cada 24 horas.\n\nAssociada a metronidazol 500 mg EV\n\n- Uma bolsa a cada 8 horas por 7 a 10 dias.\n\nOU: amoxicilina + clavulanato 1.000/200 mg IV\n\n- Diluir em 100 mL de SF 0,9% e administrar a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 81,
+            "label": "Fonte p081",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 82,
+            "label": "Fonte p082",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 83,
+            "label": "Fonte p083",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0040:7",
+        "title": "Doença complicada com abscesso ou pneumoperitônio",
+        "text": "O documento tem a expressão “ascite complicada com abscesso ou pneumoperitônio” dentro da seção de diverticulite, aparentemente um erro de título. A orientação corresponde a abdome agudo inflamatório com possível necessidade de drenagem ou cirurgia.\n\n- Internação e avaliação por cirurgia geral.\n- Jejum e monitorização.\n- A fonte repete os mesmos esquemas de hidratação, analgesia e antibióticos citados acima.",
+        "sourcePages": [
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 81,
+            "label": "Fonte p081",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 82,
+            "label": "Fonte p082",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 83,
+            "label": "Fonte p083",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 84,
+            "label": "Fonte p084",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

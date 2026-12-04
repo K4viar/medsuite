@@ -1,0 +1,15 @@
+# Third-party notices
+
+The Sustainable Use License applies to Pluma Health's own code and materials. Third-party
+dependencies and the following bundled materials retain their respective terms.
+
+- The NIHSS Brazilian Portuguese reading card adapts Figure 4 of the Brazilian Ministry of
+  Health's 2020 _Linha de Cuidado do Acidente Vascular Cerebral (AVC) no Adulto_. The local
+  files and the transcribed sentences are available under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  [Source and adaptation details](packages/medcalc-presentation/assets/nihss/PROVENANCE.md)
+- The Android Gradle wrapper scripts and JAR are distributed under
+  [Apache License 2.0](licenses/Apache-2.0.txt). The Windows script also carries the
+  [React Native MIT notice](licenses/React-Native-MIT.txt).
+- Android drawable icons derived from Lucide retain the
+  [Lucide ISC and Feather MIT notices](licenses/Lucide.txt).

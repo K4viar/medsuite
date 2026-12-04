@@ -1,0 +1,365 @@
+import { knownInputs, reviewScoreInputs } from "@medsuite/medcalc-core/calculator-fields";
+import type {
+  ComputableScoreCard,
+  EvidenceRef,
+  PartialScoreCard,
+  ScoreProposalCard,
+  TriStateField,
+} from "@medsuite/contracts";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { CalculatorActionButton } from "./shared/components/calculator/CalculatorActionButton";
+import {
+  calculatorInteractiveFocusClassName,
+  calculatorToneStyles,
+} from "./shared/components/calculator/styles";
+import {
+  displayFieldValue,
+  ScoreFieldInputs,
+  scoreFieldLabel,
+  useScoreFieldMetadata,
+} from "./score-card-fields";
+import {
+  recalculateScore,
+  referencesFor,
+  updateScoreInput,
+  type FieldValue,
+  type ScoreInputs,
+} from "./score-card-model";
+
+export type EmbeddedScoreCardProps = {
+  card: ScoreProposalCard;
+  renderFieldReview?: (name: string) => React.ReactNode;
+  onInsertIntoNote?: (card: ComputableScoreCard) => void | Promise<void>;
+  onApproveScore?: (card: ComputableScoreCard) => void | Promise<void>;
+  onRecalculated?: (updated: ComputableScoreCard) => void;
+  approving?: boolean;
+  approved?: boolean;
+  className?: string;
+};
+
+const FullCalculator = lazy(() => import("./score-card-full-calculator"));
+
+const stateLabels: Record<TriStateField["state"], string> = {
+  Confirmed: "Confirmado",
+  ExplicitlyDenied: "Negado explicitamente",
+  Missing: "Ausente",
+};
+
+const sourceLabels: Record<EvidenceRef["sourceKind"], string> = {
+  manual_note: "Anotação manual",
+  structured_chart: "Prontuário estruturado",
+  audio_transcript: "Transcrição de áudio",
+  lab_result: "Resultado laboratorial",
+  vital_sign: "Sinal vital",
+  clinician_input: "Informado pelo profissional",
+};
+
+function severityBadge(severity: string) {
+  switch (severity) {
+    case "low":
+      return { text: "Baixa", tone: "success" } as const;
+    case "moderate":
+      return { text: "Moderada", tone: "warning" } as const;
+    case "high":
+      return { text: "Alta", tone: "danger" } as const;
+    case "critical":
+      return { text: "Crítica", tone: "danger" } as const;
+    case "none":
+      return { text: "Sem alerta", tone: "neutral" } as const;
+    case "info":
+      return { text: "Informativa", tone: "info" } as const;
+    default:
+      return { text: "Gravidade não classificada", tone: "neutral" } as const;
+  }
+}
+
+function FieldEvidence({ name, field }: { name: string; field: TriStateField }) {
+  const { evidence } = field;
+  return (
+    <details className="min-w-0">
+      <summary
+        className={`w-fit max-w-full cursor-pointer rounded-lg border border-slate-400 px-2 py-1.5 text-sm ${calculatorInteractiveFocusClassName}`}
+      >
+        <span className="font-medium">{scoreFieldLabel(name)}</span> · {stateLabels[field.state]}
+        {field.state === "Confirmed" ? ` · ${displayFieldValue(field.value)}` : ""}
+      </summary>
+      <dl className="mt-1 space-y-1 rounded-lg bg-slate-100 p-3 text-sm dark:bg-slate-800">
+        <div>
+          <dt className="font-semibold">Fonte</dt>
+          <dd>{sourceLabels[evidence.sourceKind]}</dd>
+        </div>
+        {evidence.sourceId !== null ? (
+          <div>
+            <dt className="font-semibold">Identificador da fonte</dt>
+            <dd>{evidence.sourceId}</dd>
+          </div>
+        ) : null}
+        {evidence.excerpt ? (
+          <div>
+            <dt className="font-semibold">Trecho</dt>
+            <dd>{evidence.excerpt}</dd>
+          </div>
+        ) : null}
+        {evidence.checkedSources ? (
+          <div>
+            <dt className="font-semibold">Fontes consultadas</dt>
+            <dd>{evidence.checkedSources.join(", ")}</dd>
+          </div>
+        ) : null}
+        {evidence.timestampMs !== undefined ? (
+          <div>
+            <dt className="font-semibold">Posição na fonte</dt>
+            <dd>{evidence.timestampMs} ms</dd>
+          </div>
+        ) : null}
+        {evidence.note ? (
+          <div>
+            <dt className="font-semibold">Observação</dt>
+            <dd>{evidence.note}</dd>
+          </div>
+        ) : null}
+        {field.state === "Missing" && field.reason ? (
+          <div>
+            <dt className="font-semibold">Motivo</dt>
+            <dd>{field.reason}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </details>
+  );
+}
+
+function PartialScoreFields({
+  card,
+  values,
+  onRecalculated,
+  onDraftChange,
+}: {
+  card: PartialScoreCard;
+  values: ScoreInputs;
+  onRecalculated: (updated: ComputableScoreCard) => void;
+  onDraftChange: (values: ScoreInputs) => void;
+}) {
+  const metadata = useScoreFieldMetadata(card.calculatorId);
+  const version = useRef(0);
+  const [status, setStatus] = useState<{ kind: "pending" } | { kind: "error"; message: string }>();
+  useEffect(
+    () => () => {
+      version.current += 1;
+    },
+    [],
+  );
+
+  async function calculateDraft(draft: ScoreInputs) {
+    const request = ++version.current;
+    setStatus(undefined);
+    if (!metadata) return;
+    const review = reviewScoreInputs(card, metadata.schema, draft);
+    if (review.missing.length) return;
+    setStatus({ kind: "pending" });
+
+    let result: ComputableScoreCard;
+    try {
+      result = await recalculateScore(card, review.values, review.fields);
+    } catch (error) {
+      if (request === version.current) {
+        setStatus({
+          kind: "error",
+          message: error instanceof Error ? error.message : "Não foi possível calcular o escore.",
+        });
+      }
+      return;
+    }
+    if (request === version.current) onRecalculated(result);
+  }
+
+  function update(id: string, value: FieldValue | undefined) {
+    const draft = updateScoreInput(values, id, value);
+    onDraftChange(draft);
+    void calculateDraft(draft);
+  }
+
+  return (
+    <section
+      aria-label="Dados pendentes"
+      aria-busy={status?.kind === "pending"}
+      className="space-y-2"
+    >
+      <h4 className="font-semibold">Dados pendentes</h4>
+      {metadata ? (
+        <ScoreFieldInputs
+          metadata={metadata.fields}
+          ids={reviewScoreInputs(card, metadata.schema, values).editable}
+          values={values}
+          onChange={update}
+        />
+      ) : metadata === null ? (
+        <p role="alert">Os campos da calculadora estão indisponíveis.</p>
+      ) : (
+        <output className="block">Carregando campos…</output>
+      )}
+      {status?.kind === "pending" ? <output className="block">Calculando escore…</output> : null}
+      {status?.kind === "error" ? (
+        <>
+          <p role="alert">{status.message}</p>
+          <CalculatorActionButton onClick={() => calculateDraft(values)}>
+            Calcular novamente
+          </CalculatorActionButton>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function ScoreSummary({ card }: { card: ComputableScoreCard }) {
+  const severity = severityBadge(card.severity);
+  const { engineStamp } = card;
+  const references = referencesFor(card);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <strong className="text-xl">{card.scoreDisplay}</strong>
+        <span
+          className={`rounded-full px-2 py-1 text-xs font-semibold ${calculatorToneStyles[severity.tone].badge}`}
+        >
+          {severity.text}
+        </span>
+      </div>
+      <p className="font-medium">{card.category}</p>
+      {card.interpretation !== card.category ? <p>{card.interpretation}</p> : null}
+      <p className="inline-block rounded-md bg-slate-100 px-2 py-1 text-xs dark:bg-slate-800">
+        Motor {engineStamp.engine} · v{engineStamp.engineVersion} · Calculadora v
+        {card.calculatorVersion}
+        {engineStamp.leanProofArtifact ? ` · ${engineStamp.leanProofArtifact}` : ""}
+        {" · "}
+        <time dateTime={engineStamp.computedAt}>
+          {new Date(engineStamp.computedAt).toLocaleString("pt-BR")}
+        </time>
+      </p>
+      {references.length ? (
+        <details>
+          <summary
+            className={`w-fit cursor-pointer rounded ${calculatorInteractiveFocusClassName}`}
+          >
+            Referências
+          </summary>
+          <ul className="list-disc ps-5 text-sm">
+            {references.map((citation) => (
+              <li key={citation}>{citation}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+export function EmbeddedScoreCard(props: EmbeddedScoreCardProps) {
+  const [source, setSource] = useState({ card: props.card, revision: 0 });
+  if (source.card !== props.card) setSource({ card: props.card, revision: source.revision + 1 });
+  return <ScoreCard key={source.revision} {...props} />;
+}
+
+function ScoreCard({
+  card,
+  onInsertIntoNote,
+  onApproveScore,
+  onRecalculated,
+  renderFieldReview,
+  approving,
+  approved,
+  className,
+}: EmbeddedScoreCardProps) {
+  const [completed, setCompleted] = useState<ComputableScoreCard>();
+  const [draft, setDraft] = useState<ScoreInputs>({});
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const current = completed ?? card;
+  const insert = onInsertIntoNote ?? onApproveScore;
+
+  return (
+    <article
+      className={`space-y-3 break-words rounded-xl border border-slate-300 bg-white p-4 text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${className ?? ""}`}
+      data-testid="embedded-score-card"
+      data-calculator-id={current.calculatorId}
+      data-card-kind={current.kind}
+    >
+      <h3 className="font-semibold">{current.calculatorName}</h3>
+      {current.kind === "computable" ? <ScoreSummary card={current} /> : null}
+      <section aria-label="Evidências dos campos" className="flex flex-wrap items-start gap-2">
+        {Object.entries(current.fields).map(([name, field]) => (
+          <div key={name} className="grid min-w-0 gap-1">
+            <FieldEvidence name={name} field={field} />
+            {renderFieldReview?.(name)}
+          </div>
+        ))}
+      </section>
+      {current.kind === "partial" ? (
+        <PartialScoreFields
+          key={current.calculatorVersion}
+          card={current}
+          values={draft}
+          onDraftChange={setDraft}
+          onRecalculated={(updated) => {
+            setCompleted(updated);
+            onRecalculated?.(updated);
+          }}
+        />
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {current.kind === "computable" ? (
+          <CalculatorActionButton
+            variant="primary"
+            tone="sage"
+            data-testid="score-insert-button"
+            disabled={approved || !insert}
+            loading={approving ?? false}
+            onClick={() => insert?.(current)}
+          >
+            {approved ? "Inserido na evolução" : approving ? "Inserindo…" : "+ Inserir na evolução"}
+          </CalculatorActionButton>
+        ) : null}
+        <CalculatorActionButton
+          data-testid="score-open-full-drawer"
+          aria-haspopup="dialog"
+          onClick={() => {
+            dialog.current?.showModal();
+            setDrawerOpen(true);
+          }}
+        >
+          Abrir calculadora completa
+        </CalculatorActionButton>
+      </div>
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        onClose={() => setDrawerOpen(false)}
+        className="app-dialog-persistent m-auto max-h-[90dvh] w-[min(96vw,72rem)] max-w-none overflow-auto rounded-xl border border-slate-300 bg-white p-4 text-slate-950 backdrop:bg-slate-950/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h4 id={titleId} className="text-lg font-semibold">
+            {current.calculatorName}
+          </h4>
+          <CalculatorActionButton onClick={() => dialog.current?.close()}>
+            Fechar calculadora
+          </CalculatorActionButton>
+        </div>
+        {drawerOpen ? (
+          <Suspense fallback={suspenseFallback}>
+            <FullCalculator
+              card={current}
+              initialValues={
+                current.kind === "computable"
+                  ? knownInputs(current.fields)
+                  : { ...knownInputs(current.fields), ...draft }
+              }
+            />
+          </Suspense>
+        ) : null}
+      </dialog>
+    </article>
+  );
+}
+
+const suspenseFallback = <output className="block">Carregando calculadora…</output>;

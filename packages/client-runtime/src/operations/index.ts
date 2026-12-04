@@ -1,0 +1,13 @@
+export { createAgendaOperations } from "./agenda";
+export { createClinicalRecordOperations } from "./clinical-records";
+export { createConsultationOperations } from "./consultations";
+export { createDocumentOperations } from "./documents";
+export { createExportOperations } from "./exports";
+export { createPairingOperations } from "./pairing";
+export { createPatientOperations } from "./patients";
+export { createPrescriptionOperations } from "./prescriptions";
+export { createSessionOperations } from "./session";
+export { createSettingsOperations } from "./settings";
+export { createUserOperations } from "./users";
+export { createVaultBackupOperations } from "./vault";
+export { createVaultDeltaOperations } from "./vault-delta";

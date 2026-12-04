@@ -1,0 +1,141 @@
+import { withFieldDefault } from "../schema";
+import { CoercedNumber } from "../primitives/validators";
+import { Struct, Schema } from "effect";
+import { idSchema, isoDateTimeSchema, jsonValueSchema } from "../shared";
+
+const auditEventTypeSchema = Schema.Union([
+  Schema.Literals([
+    "setup.adminCreated",
+    "auth.login",
+    "auth.logout",
+    "auth.passwordChanged",
+    "patient.created",
+    "patient.updated",
+    "consultation.created",
+    "consultation.started",
+    "consultation.updated",
+    "consultation.completed",
+    "consultation.reopened",
+    "clinicalRevision.created",
+    "appointment.created",
+    "appointment.started",
+    "appointment.updated",
+    "clinicalSummary.updated",
+    "vitalSigns.created",
+    "prescription.created",
+    "prescription.warningAcknowledged",
+    "prescription.updated",
+    "examRequest.created",
+    "examRequest.updated",
+    "patientDocument.created",
+    "certificate.created",
+    "certificate.updated",
+    "patientSafety.created",
+    "patientSafety.updated",
+    "settings.changed",
+    "backup.exported",
+    "backup.encryptedExported",
+    "backup.restorePreflight",
+    "backup.restored",
+    "restore.started",
+    "restore.completed",
+    "restore.failed",
+    "patient.exported",
+    "pairingToken.created",
+    "pairingToken.consumed",
+    "pairingToken.revoked",
+    "pairingToken.expired",
+    "user.created",
+    "user.updated",
+    "user.passwordReset",
+    "session.revoked",
+  ]),
+  Schema.String.check(
+    Schema.isMaxLength(128),
+    Schema.isPattern(/^[A-Z][A-Za-z0-9]*\.v[1-9][0-9]*$/u),
+  ),
+]);
+
+const auditEntityTypeSchema = Schema.Literals([
+  "user",
+  "patient",
+  "consultation",
+  "encounterDocument",
+  "letterhead",
+  "documentTemplate",
+  "savedPrompt",
+  "assistantMemory",
+  "knowledgeDocument",
+  "assistantThread",
+  "clinicService",
+  "clinicLocation",
+  "scheduleAvailability",
+  "scheduleBlock",
+  "holidayPreference",
+  "waitlistEntry",
+  "patientGroup",
+  "patientExtended",
+  "pendingItem",
+  "notificationAlert",
+  "notificationPreferences",
+  "apiKey",
+  "mcpServer",
+  "googleCalendarBinding",
+  "prescription",
+  "examRequest",
+  "patientDocument",
+  "patientSafetyEntry",
+  "medicalCertificate",
+  "clinicalRevision",
+  "pairingToken",
+  "appointment",
+  "clinicalSummary",
+  "vitalSigns",
+  "labResult",
+  "acceptedScore",
+  "transcriptFinal",
+  "settings",
+  "session",
+  "vault",
+  "credential",
+  "verification",
+  "draft",
+]);
+
+export const auditEventSchema = Schema.Struct({
+  id: idSchema,
+  type: auditEventTypeSchema,
+  actorUserId: Schema.NullOr(Schema.String),
+  patientId: Schema.NullOr(idSchema),
+  consultationId: Schema.NullOr(idSchema),
+  entityType: auditEntityTypeSchema,
+  entityId: Schema.String,
+  metadata: Schema.Record(Schema.String, jsonValueSchema),
+  previousHash: Schema.String,
+  hash: Schema.String,
+  createdAt: isoDateTimeSchema,
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const auditEventListQuerySchema = Schema.Struct({
+  patientId: Schema.optional(idSchema),
+  actorUserId: Schema.optional(Schema.String),
+  type: Schema.optional(auditEventTypeSchema),
+  from: Schema.optional(isoDateTimeSchema),
+  to: Schema.optional(isoDateTimeSchema),
+  limit: withFieldDefault(
+    CoercedNumber.check(
+      Schema.isInt(),
+      Schema.isGreaterThanOrEqualTo(1),
+      Schema.isLessThanOrEqualTo(100),
+    ),
+    () => 50,
+  ),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const auditEventListOutputSchema = Schema.Struct({
+  auditEvents: Schema.Array(auditEventSchema).pipe(Schema.mutable),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export type AuditEventType = Schema.Schema.Type<typeof auditEventTypeSchema>;
+export type AuditEntityType = Schema.Schema.Type<typeof auditEntityTypeSchema>;
+export type AuditEvent = Schema.Schema.Type<typeof auditEventSchema>;

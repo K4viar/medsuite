@@ -1,0 +1,48 @@
+import { Schema } from "effect";
+import { auditEventListOutputSchema } from "@medsuite/contracts/audit";
+import { pepEnvironmentResponseSchema } from "@medsuite/contracts/environment";
+import type { AppSettings } from "@medsuite/contracts/settings";
+import { appSettingsSchema, settingsStatusSchema } from "@medsuite/contracts/settings";
+import type { RpcClientNode } from "../rpc/protocol";
+import type { ClinicalHttpClient } from "../rpc/clinical";
+
+export function createSettingsOperations(api: RpcClientNode, clinicalApi: ClinicalHttpClient) {
+  async function listAuditEvents() {
+    const response = await api.api["audit-events"].$get({ query: { limit: "100" } });
+    return Schema.decodeUnknownSync(auditEventListOutputSchema)(response);
+  }
+
+  async function getSettingsStatus() {
+    const response = await api.api.settings.status.$get();
+    return Schema.decodeUnknownSync(settingsStatusSchema)(response);
+  }
+
+  async function getEnvironment(signal?: AbortSignal) {
+    const response = await api.api.environment.$get({
+      credentials: "omit",
+      ...(signal && { signal }),
+    });
+    return Schema.decodeUnknownSync(pepEnvironmentResponseSchema)(response);
+  }
+
+  async function getAppSettings() {
+    const response = await api.api.settings.$get();
+    return Schema.decodeUnknownSync(appSettingsSchema)(response);
+  }
+
+  async function updateAppSettings(input: Partial<AppSettings>) {
+    const response = await api.api.settings.$patch({ json: input });
+    return Schema.decodeUnknownSync(appSettingsSchema)(response);
+  }
+
+  return {
+    listAuditEvents,
+    getSettingsStatus,
+    getEnvironment,
+    getAppSettings,
+    updateAppSettings,
+    getAiSettings: clinicalApi.getAiSettings,
+    getAiServicesStatus: clinicalApi.getAiServicesStatus,
+    updateAiSettings: clinicalApi.updateAiSettings,
+  };
+}

@@ -1,0 +1,260 @@
+import { afterEach, expect, test } from "bun:test";
+import { Effect, Schema } from "effect";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { auditEventListOutputSchema } from "@medsuite/contracts/audit";
+import { sessionListOutputSchema, userListOutputSchema } from "@medsuite/contracts/auth";
+import { dashboardOutputSchema } from "@medsuite/contracts/dashboard";
+import { deleteLocalUser } from "@medsuite/server-runtime/native-auth";
+import { NativeClinicalService } from "@medsuite/server-runtime/native-clinical";
+import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
+import { createNativeHttpFixture } from "./native-http-helpers";
+
+const fixtures: Awaited<ReturnType<typeof createNativeHttpFixture>>[] = [];
+
+afterEach(async () => {
+  const results = await Promise.allSettled(fixtures.splice(0).map((fixture) => fixture.close()));
+  for (const result of results) if (result.status === "rejected") throw result.reason;
+});
+
+async function ready() {
+  const api = await createNativeHttpFixture();
+  fixtures.push(api);
+  return api;
+}
+
+function cookie(response: Response) {
+  return response.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+}
+
+test("native administrator manages settings, dashboard, templates, roles, credentials, PINs, sessions and signed audit", async () => {
+  const api = await ready();
+  const patient = await api.patient();
+  expect(
+    (
+      await api.send("/api/settings", "PATCH", {
+        clinicName: "Clínica Sintética",
+        physicianName: "Médica Sintética",
+        crmUf: "CRM sintético",
+      })
+    ).status,
+  ).toBe(200);
+  expect((await (await api.send("/api/settings")).json()).clinicName).toBe("Clínica Sintética");
+  const dashboard = Schema.decodeUnknownSync(dashboardOutputSchema)(
+    await (await api.send("/api/dashboard")).json(),
+  );
+  expect(dashboard.stats.totalPatients).toBe(1);
+  expect(dashboard.recentPatients[0]?.id).toBe(patient.id);
+  const templates = await (await api.send("/api/consultation-templates")).json();
+  expect(templates.templates).toHaveLength(2);
+  expect(templates.templates[0].contentJson.type).toBe("doc");
+  const auditEvents = Schema.decodeUnknownSync(auditEventListOutputSchema)(
+    await (await api.send("/api/audit-events?limit=100")).json(),
+  ).auditEvents;
+  expect(auditEvents.some((entry) => entry.type === "patient.created")).toBe(true);
+  expect(auditEvents.some((entry) => entry.type === "settings.changed")).toBe(true);
+  const ordered = auditEvents.toReversed();
+  expect(ordered[0]?.previousHash).toBe("");
+  for (let i = 1; i < ordered.length; i++)
+    expect(ordered[i]?.previousHash).toBe(ordered[i - 1]?.hash);
+  expect(
+    ordered.every(
+      (entry) =>
+        typeof entry.metadata.signature === "string" &&
+        typeof entry.metadata.signerPublicKey === "string",
+    ),
+  ).toBe(true);
+  expect(JSON.stringify(auditEvents)).not.toContain(patient.fullName);
+
+  const account = {
+    name: "Leitora sintética",
+    email: "viewer-full@example.invalid",
+    crm: "CRM/PR 556677",
+    specialty: "Clínica Geral",
+    password: "SYNTHETIC_VIEWER_PASSWORD_17be",
+    pin: "6543",
+    role: "viewer",
+  };
+  const created = await api.send("/api/users", "POST", account);
+  expect(created.status).toBe(201);
+  const user = Schema.decodeUnknownSync(userListOutputSchema)(await created.json()).users[0]!;
+  expect(user.role).toBe("viewer");
+  expect(user.hasPin).toBe(true);
+  expect((await api.send("/api/auth/sign-up/email", "POST", account)).status).toBe(403);
+
+  const login = await api.send(
+    "/api/auth/sign-in/pin",
+    "POST",
+    { userId: user.id, pin: account.pin },
+    "",
+  );
+  expect(login.status).toBe(200);
+  const viewerCookie = cookie(login);
+  expect((await api.send("/api/users", "GET", undefined, viewerCookie)).status).toBe(403);
+  expect(
+    (await api.send("/api/settings", "PATCH", { clinicName: "forbidden" }, viewerCookie)).status,
+  ).toBe(403);
+  expect((await api.send("/api/audit-events", "GET", undefined, viewerCookie)).status).toBe(403);
+  expect(
+    (
+      await api.send(
+        "/api/appointments",
+        "POST",
+        { patientName: "forbidden", startsAt: "2026-11-01T12:00:00.000Z" },
+        viewerCookie,
+      )
+    ).status,
+  ).toBe(403);
+  expect((await api.send("/api/dashboard", "GET", undefined, viewerCookie)).status).toBe(200);
+  const exportPath = "/api/exports/patients/" + patient.id + "/chart";
+  const confirmedExport = {
+    confirmation: "EXPORTAR PRONTUARIO SEM CRIPTOGRAFIA",
+    purpose: "Verificação sintética da política de exportação",
+  };
+  expect((await api.send(exportPath, "POST", confirmedExport, viewerCookie)).status).toBe(403);
+  expect((await api.send(exportPath, "POST", confirmedExport)).status).toBe(200);
+  expect((await api.send("/api/users/" + user.id, "PATCH", { role: "clinician" })).status).toBe(
+    200,
+  );
+  const clinicianExport = await api.send(exportPath, "POST", confirmedExport, viewerCookie);
+  expect(clinicianExport.status).toBe(200);
+  expect(await clinicianExport.json()).toMatchObject({
+    patient: { id: patient.id },
+    encounterDocuments: [],
+    auditEvents: [],
+  });
+  expect(
+    (
+      await api.send(
+        "/api/appointments",
+        "POST",
+        { patientName: "Pessoa sintética", startsAt: "2026-11-01T12:00:00.000Z" },
+        viewerCookie,
+      )
+    ).status,
+  ).toBe(201);
+
+  const reset = await api.send("/api/users/" + user.id + "/reset-password", "POST", {
+    newPassword: "SYNTHETIC_REPLACED_PASSWORD_8acf",
+    reason: "Recuperação solicitada presencialmente",
+  });
+  expect(reset.status).toBe(200);
+  expect(
+    (await (await api.send("/api/session", "GET", undefined, viewerCookie)).json()).authenticated,
+  ).toBe(false);
+  expect(
+    (
+      await api.send(
+        "/api/auth/sign-in/password",
+        "POST",
+        { userId: user.id, password: account.password },
+        "",
+      )
+    ).status,
+  ).toBe(401);
+  const nextLogin = await api.send(
+    "/api/auth/sign-in/password",
+    "POST",
+    { userId: user.id, password: "SYNTHETIC_REPLACED_PASSWORD_8acf" },
+    "",
+  );
+  expect(nextLogin.status).toBe(200);
+  const sessions = Schema.decodeUnknownSync(sessionListOutputSchema)(
+    await (await api.send("/api/users/" + user.id + "/sessions")).json(),
+  ).sessions;
+  expect(sessions).toHaveLength(1);
+  expect((await api.send("/api/users/sessions/" + sessions[0]!.id, "DELETE")).status).toBe(200);
+  expect(
+    (await (await api.send("/api/session", "GET", undefined, cookie(nextLogin))).json())
+      .authenticated,
+  ).toBe(false);
+  const resetAudit = Schema.decodeUnknownSync(auditEventListOutputSchema)(
+    await (await api.send("/api/audit-events?type=AdministrativePasswordReset.v1")).json(),
+  ).auditEvents;
+  expect(resetAudit).toHaveLength(1);
+  expect(resetAudit[0]?.metadata.reason).toBe("Recuperação solicitada presencialmente");
+  for (const name of readdirSync(api.directory)) {
+    const bytes = readFileSync(join(api.directory, name));
+    for (const value of [
+      account.email,
+      account.password,
+      "SYNTHETIC_REPLACED_PASSWORD_8acf",
+      account.crm,
+    ])
+      expect(bytes.includes(Buffer.from(value))).toBe(false);
+  }
+}, 20000);
+
+test("native last-administrator and current-authority guards reject unsafe or stale writers atomically", async () => {
+  const api = await ready();
+  const users = Schema.decodeUnknownSync(userListOutputSchema)(
+    await (await api.send("/api/users")).json(),
+  ).users;
+  const administrator = users[0]!;
+  expect(
+    (await api.send("/api/users/" + administrator.id, "PATCH", { role: "viewer" })).status,
+  ).toBe(400);
+  expect(
+    (
+      await api.send("/api/users/" + administrator.id + "/reset-password", "POST", {
+        newPassword: "SYNTHETIC_REPLACEMENT_2add",
+        reason: "Recuperação sintética",
+      })
+    ).status,
+  ).toBe(400);
+  await expect(
+    api.runtime.runPromise(
+      Effect.gen(function* () {
+        return yield* (yield* VaultLifecycleService).withVault((vault) =>
+          Effect.try({
+            try: () =>
+              deleteLocalUser(
+                vault,
+                { id: administrator.id, name: administrator.name, role: administrator.role },
+                administrator.id,
+              ),
+            catch: (error) => error,
+          }),
+        );
+      }),
+    ),
+  ).rejects.toThrow("conflict");
+  const created = await api.send("/api/users", "POST", {
+    name: "Segunda administradora",
+    email: "second-admin@example.invalid",
+    password: "SYNTHETIC_SECOND_ADMIN_PASSWORD_9d3e",
+    role: "admin",
+  });
+  expect(created.status).toBe(201);
+  const secondLogin = await api.send(
+    "/api/auth/sign-in/password",
+    "POST",
+    { email: "second-admin@example.invalid", password: "SYNTHETIC_SECOND_ADMIN_PASSWORD_9d3e" },
+    "",
+  );
+  expect(
+    (
+      await api.send(
+        "/api/users/" + administrator.id,
+        "PATCH",
+        { role: "viewer" },
+        cookie(secondLogin),
+      )
+    ).status,
+  ).toBe(200);
+  await expect(
+    api.runtime.runPromise(
+      Effect.gen(function* () {
+        return yield* (yield* NativeClinicalService).perform(administrator, (r) =>
+          r.agenda.create({
+            patientName: "forbidden stale writer",
+            startsAt: "2026-11-01T12:00:00.000Z",
+          }),
+        );
+      }),
+    ),
+  ).rejects.toThrow("Permissões alteradas");
+}, 20000);

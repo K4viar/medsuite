@@ -1,0 +1,407 @@
+import {
+  amendScribeReview,
+  openAudioReviewPoints,
+  scribeSectionBlocks,
+} from "@medsuite/client-runtime/acoustic-review";
+import type { EncounterRealtimeClient } from "@medsuite/client-runtime/realtime";
+import type { ScribeDraftProposal } from "@medsuite/contracts/ai/scribe";
+import type { ScoreProposalCard } from "@medsuite/contracts/medcalc/extraction";
+import type { PendingReviewItem } from "@medsuite/contracts/realtime/audio-stream";
+import type {
+  ApproveScoreInput,
+  ResolveAcousticUncertaintyInput,
+} from "@medsuite/contracts/realtime/encounter-api";
+import type { PrescriptionProposal } from "@medsuite/contracts/rx/proposal";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useClinicalAlert } from "../../clinical-alert";
+import { keyedContent } from "../../list-content";
+import { Action, Message, Section } from "../../ui";
+import { AudioReviewDialog, reviewTargetLabel } from "./audio-review";
+import { appendSharedNote } from "./capture";
+import { noteText } from "./note-edit";
+import { RxReview } from "./rx-proposals";
+import { ScoreCompletion } from "./score-completion";
+import type { PatientPanelProps } from "./types";
+
+export function EncounterProposals({
+  props,
+  client,
+  encounterId,
+  manualSections,
+  editable,
+  recording,
+}: {
+  props: PatientPanelProps;
+  client: EncounterRealtimeClient;
+  encounterId: string;
+  manualSections: Readonly<Record<string, string>>;
+  editable: boolean;
+  recording: boolean;
+}) {
+  const { hub, patient, open } = props;
+  const alert = useClinicalAlert();
+  const queries = useQueryClient();
+  const [sourceDraft, setDraft] = useState<ScribeDraftProposal>();
+  const [cards, setCards] = useState<readonly ScoreProposalCard[]>([]);
+  const [prescriptions, setPrescriptions] = useState<readonly PrescriptionProposal[]>();
+  const [selection, setSelection] = useState<string>();
+  const [refreshError, setRefreshError] = useState("");
+  const refreshes = useRef(new Set<string>());
+  const read = useQuery({
+    queryKey: ["chart", patient.id, "transcripts", encounterId],
+    queryFn: () => hub.clinical.listEncounterTranscripts(encounterId),
+  });
+  const scribe = useMutation({
+    mutationFn: () => hub.clinical.proposeScribe(encounterId),
+    onSuccess: (result) => {
+      setRefreshError("");
+      setDraft(result);
+    },
+  });
+  const scores = useMutation({
+    mutationFn: () => hub.clinical.proposeScores(encounterId),
+    onSuccess: (result) => {
+      setRefreshError("");
+      setCards(result);
+    },
+  });
+  const rx = useMutation({
+    mutationFn: () => hub.clinical.proposeRx(encounterId),
+    onSuccess: (result) => {
+      setRefreshError("");
+      setPrescriptions(result);
+    },
+  });
+  const approveScore = useMutation({
+    mutationFn: (input: typeof ApproveScoreInput.Encoded) =>
+      hub.clinical.approveScore(encounterId, input),
+    onSuccess: () => queries.invalidateQueries({ queryKey: ["chart", patient.id, "longitudinal"] }),
+  });
+  useEffect(
+    () =>
+      client.onProposal((event) => {
+        if (event.proposal.encounterId !== encounterId || event.proposal.patientId !== patient.id)
+          return;
+        if (event.kind === "scribe") setDraft(event.proposal);
+        if (event.kind === "score")
+          setCards((current) => [
+            ...current.filter((x) => x.calculatorId !== event.proposal.calculatorId),
+            event.proposal,
+          ]);
+        if (event.kind === "rx")
+          setPrescriptions((current) => [
+            ...(current ?? []).filter((x) => x.protocolId !== event.proposal.protocolId),
+            event.proposal,
+          ]);
+        void queries.invalidateQueries({
+          queryKey: ["chart", patient.id, "transcripts", encounterId],
+        });
+      }),
+    [client, encounterId, patient.id, queries],
+  );
+  const turns = (read.data ?? []).filter(
+    (t) => t.patientId === patient.id && t.encounterId === encounterId,
+  );
+  const allPoints = turns.flatMap((t) => t.uncertainties ?? []);
+  const closed = allPoints.filter((point) => point.status && point.status !== "open");
+  let draft = sourceDraft;
+  for (const turn of turns) {
+    if (!draft?.pendingReview?.length) break;
+    for (const point of turn.uncertainties ?? []) {
+      if (draft && point.status && point.status !== "open")
+        draft = amendScribeReview(draft, point, turn.text);
+    }
+  }
+  const regenerateId = sourceDraft && !draft ? sourceDraft.proposalId : undefined;
+  const pending = [
+    ...(sourceDraft?.pendingReview ?? []),
+    ...cards.flatMap((card) => card.pendingReview ?? []),
+    ...(prescriptions ?? []).flatMap((item) => item.pendingReview ?? []),
+  ];
+  const points = openAudioReviewPoints(turns, pending);
+  const selected = points.find((p) => p.id === selection);
+  const index = selected ? points.indexOf(selected) : -1;
+  const refreshNeeded = (items: readonly PendingReviewItem[] | undefined) =>
+    closed.some((point) => items?.some((item) => item.uncertaintyId === point.id));
+  useEffect(() => {
+    if (recording) return;
+    const failRefresh = (error: unknown) =>
+      setRefreshError(
+        error instanceof Error ? error.message : "Não foi possível atualizar a proposta.",
+      );
+    const closedPoints = (read.data ?? [])
+      .filter((t) => t.encounterId === encounterId && t.patientId === patient.id)
+      .flatMap((t) => t.uncertainties ?? [])
+      .filter((p) => p.status && p.status !== "open");
+    const dependencies = (items?: readonly PendingReviewItem[]) =>
+      closedPoints.filter((p) => items?.some((item) => item.uncertaintyId === p.id));
+    if (regenerateId && !refreshes.current.has(regenerateId)) {
+      refreshes.current.add(regenerateId);
+      void hub.clinical
+        .proposeScribe(encounterId)
+        .then((updated) =>
+          setDraft((current) => (current?.proposalId === regenerateId ? updated : current)),
+        )
+        .catch(failRefresh);
+    }
+    for (const card of cards) {
+      if (!dependencies(card.pendingReview).length || refreshes.current.has(card.proposalId))
+        continue;
+      refreshes.current.add(card.proposalId);
+      void hub.clinical
+        .recalculateReviewedScore(encounterId, card.proposalId)
+        .then((updated) =>
+          setCards((current) =>
+            current.map((old) => (old.proposalId === card.proposalId ? updated : old)),
+          ),
+        )
+        .catch(failRefresh);
+    }
+    const changed =
+      prescriptions?.filter(
+        (p) => dependencies(p.pendingReview).length && !refreshes.current.has(p.proposalId),
+      ) ?? [];
+    if (changed.length) {
+      for (const item of changed) refreshes.current.add(item.proposalId);
+      void hub.clinical.proposeRx(encounterId).then(setPrescriptions).catch(failRefresh);
+    }
+  }, [hub, encounterId, patient.id, recording, read.data, regenerateId, cards, prescriptions]);
+  const resolve = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: ResolveAcousticUncertaintyInput }) =>
+      hub.clinical.resolveAcousticUncertainty(encounterId, id, input),
+    onSuccess: async (resolved) => {
+      setSelection(undefined);
+      setRefreshError("");
+      queries.setQueryData<typeof read.data>(
+        ["chart", patient.id, "transcripts", encounterId],
+        (previous) =>
+          previous?.map((turn) =>
+            turn.uncertainties?.some((p) => p.id === resolved.id)
+              ? {
+                  ...turn,
+                  uncertainties: turn.uncertainties.map((p) =>
+                    p.id === resolved.id ? resolved : p,
+                  ),
+                }
+              : turn,
+          ),
+      );
+      await queries.invalidateQueries({
+        queryKey: ["chart", patient.id, "transcripts", encounterId],
+      });
+    },
+    onError: () => {
+      void read.refetch();
+    },
+  });
+  const mark = (items: readonly PendingReviewItem[] | undefined, path: string) =>
+    (items ?? [])
+      .filter(
+        (item) =>
+          item.targetPath === path && points.some((point) => point.id === item.uncertaintyId),
+      )
+      .map((item) => (
+        <Action
+          key={item.uncertaintyId}
+          label={`Confirmar trecho de áudio em ${reviewTargetLabel(path)}`}
+          secondary
+          onPress={() => setSelection(item.uncertaintyId)}
+        />
+      ));
+  if (recording) return null;
+  return (
+    <Section title="Propostas clínicas">
+      {read.error && <Message error>{read.error.message}</Message>}
+      {points.length > 0 && (
+        <Action
+          secondary
+          label={
+            points.length === 1
+              ? "1 ponto de áudio para confirmar"
+              : `${points.length} pontos de áudio para confirmar`
+          }
+          onPress={() => setSelection(points[0]!.id)}
+        />
+      )}
+      {!!refreshError && (
+        <Message error>{refreshError} Gere uma nova proposta para continuar a revisão.</Message>
+      )}
+      {resolve.error && <Message error>{resolve.error.message}</Message>}
+      {selected && (
+        <AudioReviewDialog
+          hub={hub}
+          key={selected.id}
+          encounterId={encounterId}
+          point={selected}
+          targets={pending.filter((i) => i.uncertaintyId === selected.id)}
+          index={index}
+          total={points.length}
+          busy={resolve.isPending || !editable}
+          close={() => setSelection(undefined)}
+          move={(offset) =>
+            setSelection(points[(index + offset + points.length) % points.length]!.id)
+          }
+          resolve={(input) => resolve.mutate({ id: selected.id, input })}
+        />
+      )}
+      <Action
+        label="Gerar rascunho Scribe"
+        secondary
+        disabled={!editable || scribe.isPending}
+        onPress={() => scribe.mutate()}
+      />
+      {scribe.error && <Message error>{scribe.error.message}</Message>}
+      {draft?.encounterId === encounterId && draft.patientId === patient.id && (
+        <>
+          {keyedContent(draft.conflicts).map(({ key, value: conflict }) => (
+            <Message
+              key={key}
+              error
+            >{`Conflito em ${conflict.field}. Valor manual preservado.`}</Message>
+          ))}
+          {draft.generation === "sources" && (
+            <Message>
+              Organizado a partir das fontes registradas, sem geração por um modelo.
+            </Message>
+          )}
+          {Object.entries(draft.sections).map(([heading, text]) => (
+            <Section key={heading} title={heading}>
+              <Message>{text}</Message>
+              {mark(draft.pendingReview, heading)}
+              {!!text.trim() && draft.conflicts.length === 0 && (
+                <Action
+                  label="Inserir seção após revisão"
+                  secondary
+                  disabled={
+                    !editable || !!draft.pendingReview?.some((item) => item.targetPath === heading)
+                  }
+                  onPress={() => {
+                    if (client.getConnectionState() !== "connected") return;
+                    const [addition] = scribeSectionBlocks(
+                      { conflicts: draft.conflicts, sections: { [heading]: text } },
+                      {
+                        ...manualSections,
+                        evolução: [
+                          noteText(client.doc.getXmlFragment("default")),
+                          client.doc.getText("note").toString(),
+                        ].join("\n"),
+                      },
+                    );
+                    if (addition)
+                      appendSharedNote(
+                        client,
+                        addition.title + "\n" + addition.paragraphs.join("\n"),
+                      );
+                  }}
+                />
+              )}
+            </Section>
+          ))}
+        </>
+      )}
+      <Action
+        label="Sugerir escores"
+        secondary
+        disabled={!editable || scores.isPending}
+        onPress={() => scores.mutate()}
+      />
+      {scores.error && <Message error>{scores.error.message}</Message>}
+      {cards
+        .filter((card) => card.patientId === patient.id && card.encounterId === encounterId)
+        .map((score) => {
+          const disabled =
+            !editable ||
+            !!score.pendingReview?.length ||
+            approveScore.isPending ||
+            approveScore.data?.proposalId === score.proposalId;
+          return (
+            <Section key={score.proposalId} title={score.calculatorName}>
+              {refreshNeeded(score.pendingReview) ? (
+                <Message>
+                  {refreshError
+                    ? "O escore exige uma nova proposta."
+                    : "Atualizando o escore após a revisão do áudio…"}
+                </Message>
+              ) : (
+                <>
+                  {Object.entries(score.fields).map(([name, value]) => (
+                    <Fragment key={name}>
+                      <Message>{`${reviewTargetLabel("fields." + name)}: ${value.state === "Confirmed" ? JSON.stringify(value.value) : value.state === "ExplicitlyDenied" ? "Negado explicitamente" : "Ausente"}`}</Message>
+                      {mark(score.pendingReview, "fields." + name)}
+                    </Fragment>
+                  ))}
+                  {score.kind === "computable" ? (
+                    <>
+                      <Message>{`${score.scoreDisplay} · ${score.category} · ${score.interpretation}`}</Message>
+                      <Action
+                        label="Revisar e aprovar escore"
+                        secondary
+                        disabled={disabled}
+                        onPress={() =>
+                          alert(
+                            "Aprovar escore?",
+                            score.calculatorName + "\n" + score.scoreDisplay,
+                            [
+                              { text: "Cancelar", style: "cancel" },
+                              {
+                                text: "Confirmar aprovação",
+                                onPress: () =>
+                                  approveScore.mutate({ proposalId: score.proposalId }),
+                              },
+                            ],
+                          )
+                        }
+                      />
+                    </>
+                  ) : (
+                    <ScoreCompletion
+                      card={score}
+                      hub={hub}
+                      disabled={disabled}
+                      onApprove={(fields) =>
+                        approveScore.mutate({ proposalId: score.proposalId, fields })
+                      }
+                    />
+                  )}
+                </>
+              )}
+              <Action
+                label="Abrir calculadora completa"
+                secondary
+                onPress={() => open({ name: "calculator", calculatorId: score.calculatorId })}
+              />
+            </Section>
+          );
+        })}
+      {approveScore.error && <Message error>{approveScore.error.message}</Message>}
+      <Action
+        label="Sugerir prescrições"
+        secondary
+        disabled={!editable || rx.isPending}
+        onPress={() => rx.mutate()}
+      />
+      {rx.error && <Message error>{rx.error.message}</Message>}
+      {prescriptions?.length === 0 && <Message>Nenhuma proposta disponível.</Message>}
+      {prescriptions
+        ?.filter((p) => p.patientId === patient.id && p.encounterId === encounterId)
+        .map((p) =>
+          refreshNeeded(p.pendingReview) ? (
+            <Message key={p.proposalId}>
+              {refreshError
+                ? "A prescrição exige uma nova proposta."
+                : "Atualizando a proposta de prescrição…"}
+            </Message>
+          ) : (
+            <RxReview
+              key={p.proposalId}
+              props={props}
+              proposal={p}
+              connected={editable}
+              mark={(path) => mark(p.pendingReview, path)}
+            />
+          ),
+        )}
+    </Section>
+  );
+}

@@ -1,0 +1,107 @@
+import { Schema, Struct } from "effect";
+import { withFieldDefault } from "../schema";
+import { idSchema, isoDateTimeSchema } from "../shared";
+
+export const assistantEffortSchema = Schema.Literals(["low", "medium", "high"]);
+
+export const assistantQuickActionSchema = Schema.Literals([
+  "clinical_support",
+  "medications",
+  "guidance",
+  "documents",
+  "files_reports",
+  "general",
+]);
+
+export const assistantMessageRoleSchema = Schema.Literals(["user", "assistant"]);
+
+export const assistantCitationSchema = Schema.Struct({
+  sourceKind: Schema.Literals(["knowledge_base", "medcalc", "chart", "transcript"]),
+  sourceId: Schema.String,
+  title: Schema.String,
+  excerpt: Schema.String,
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const assistantAttachmentSchema = Schema.Struct({
+  id: idSchema,
+  name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+  mimeType: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(120)),
+  excerpt: Schema.String.check(Schema.isMaxLength(40000)),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const assistantMessageSchema = Schema.Struct({
+  id: idSchema,
+  role: assistantMessageRoleSchema,
+  content: Schema.String,
+  effort: assistantEffortSchema,
+  quickAction: assistantQuickActionSchema,
+  citations: Schema.Array(assistantCitationSchema).pipe(Schema.mutable),
+  attachments: Schema.Array(assistantAttachmentSchema).pipe(Schema.mutable),
+  createdAt: isoDateTimeSchema,
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const assistantThreadSchema = Schema.Struct({
+  id: idSchema,
+  title: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+  patientId: Schema.NullOr(idSchema),
+  consultationId: Schema.NullOr(idSchema),
+  ownerUserId: Schema.String,
+  messages: Schema.Array(assistantMessageSchema).pipe(Schema.mutable),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const createAssistantThreadInputSchema = Schema.Struct({
+  title: withFieldDefault(
+    Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+    () => "Nova conversa",
+  ),
+  patientId: withFieldDefault(Schema.NullOr(idSchema), () => null),
+  consultationId: withFieldDefault(Schema.NullOr(idSchema), () => null),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const updateAssistantThreadInputSchema = Schema.Struct({
+  title: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const sendAssistantMessageInputSchema = Schema.Struct({
+  content: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(20000)),
+  effort: withFieldDefault(assistantEffortSchema, () => "low" as const),
+  quickAction: withFieldDefault(assistantQuickActionSchema, () => "general" as const),
+  promptId: withFieldDefault(Schema.NullOr(idSchema), () => null),
+  attachments: withFieldDefault(
+    Schema.Array(assistantAttachmentSchema).pipe(Schema.mutable),
+    () => [],
+  ),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const assistantDocumentAssistInputSchema = Schema.Struct({
+  consultationId: idSchema,
+  documentTitle: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+  currentText: Schema.String.check(Schema.isMaxLength(40000)),
+  instruction: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4000)),
+  effort: withFieldDefault(assistantEffortSchema, () => "medium" as const),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export const assistantDocumentAssistOutputSchema = Schema.Struct({
+  proposedText: Schema.String,
+  summary: Schema.String,
+  citations: Schema.Array(assistantCitationSchema).pipe(Schema.mutable),
+}).mapFields(Struct.map(Schema.mutableKey));
+
+export type AssistantEffort = Schema.Schema.Type<typeof assistantEffortSchema>;
+export type AssistantQuickAction = Schema.Schema.Type<typeof assistantQuickActionSchema>;
+export type AssistantCitation = Schema.Schema.Type<typeof assistantCitationSchema>;
+export type AssistantAttachment = Schema.Schema.Type<typeof assistantAttachmentSchema>;
+export type AssistantMessage = Schema.Schema.Type<typeof assistantMessageSchema>;
+export type AssistantThread = Schema.Schema.Type<typeof assistantThreadSchema>;
+export type CreateAssistantThreadInput = Schema.Schema.Type<
+  typeof createAssistantThreadInputSchema
+>;
+export type SendAssistantMessageInput = Schema.Schema.Type<typeof sendAssistantMessageInputSchema>;
+export type AssistantDocumentAssistInput = Schema.Schema.Type<
+  typeof assistantDocumentAssistInputSchema
+>;
+export type AssistantDocumentAssistOutput = Schema.Schema.Type<
+  typeof assistantDocumentAssistOutputSchema
+>;

@@ -1,0 +1,1468 @@
+import { expect, test } from "bun:test";
+import {
+  AudioStreamId,
+  EncounterId,
+  PatientId,
+  ProposalId,
+  ProtocolId,
+  TranscriptTurnId,
+} from "@medsuite/contracts/primitives/ids";
+import { ZdrPolicyViolationError } from "@medsuite/contracts/primitives/errors";
+import type { CloudZdrProvider } from "@medsuite/contracts/ai/provider-config";
+import type { PiiCategory } from "@medsuite/contracts/ai/deidentification";
+import { PartialScoreCard, ComputableScoreCard } from "@medsuite/contracts/medcalc/extraction";
+import { ScribeDraftProposal } from "@medsuite/contracts/ai/scribe";
+import type { PrescriptionProposal } from "@medsuite/contracts/rx/proposal";
+import type { RxProtocol } from "@medsuite/contracts/rx/protocol";
+import type { AcousticUncertainty } from "@medsuite/contracts/realtime/audio-stream";
+import { createNativeLeanEngineAdapter } from "@medsuite/medcalc-core/lean/nativeEngine.bun";
+import { generateText, jsonSchema, Output, streamText } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { Effect, Layer, Schema, Stream } from "effect";
+import {
+  assertZdrPolicy,
+  deidentifyWithDetector,
+  deidentifyWithModel,
+  makeModelRegistry,
+  ModelRegistry,
+  reidentifyText,
+  refineLabLabels,
+  extractReportLabs,
+  RxProtocolPort,
+  RxProtocolPortLive,
+  RxSuggestionPipeline,
+  RxSuggestionPipelineLive,
+  ScorePipeline,
+  scorePipelineLayer,
+  ScribeService,
+  ScribeServiceLive,
+  TranscriptionEngine,
+  reconcileDiarization,
+  transcriptionEngineLayer,
+  type DecisionModel,
+  type RecognizedTurn,
+  withMandatoryDeidentification,
+} from "../src";
+
+const encounterId = EncounterId.make("encounter-test");
+const patientId = PatientId.make("patient-test");
+const turnId = TranscriptTurnId.make("turn-test");
+const date = "2026-06-13T12:00:00.000Z";
+const usage = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 10, text: 10, reasoning: undefined },
+};
+const finishReason = { unified: "stop", raw: "stop" } as const;
+
+function textResponse(text: string) {
+  return { content: [{ type: "text", text } as const], finishReason, usage, warnings: [] };
+}
+
+function responses(...values: unknown[]) {
+  return new MockLanguageModelV4({
+    doGenerate: values.map((value) => textResponse(JSON.stringify(value))),
+  });
+}
+
+const provider = {
+  kind: "cloud_zdr",
+  providerId: "test",
+  baseUrl: "https://clinic.test/v1",
+  model: "offline-model",
+  apiKeyRef: "example",
+  zdrAllowlistId: "clinic",
+  requireDeidentification: true,
+} satisfies CloudZdrProvider;
+const allowlist = [
+  { id: "clinic", providerId: "test", baseUrl: provider.baseUrl, models: ["offline-model"] },
+];
+const contextPii = { patientNames: ["Ana Pessoa"], clinicianNames: ["Dra. Rita Gomes"] };
+const privateEntities = [
+  { text: "Ana Pessoa", category: "name" },
+  { text: "Dra. Rita Gomes", category: "name" },
+  { text: "123.456.789-00", category: "document_id" },
+  { text: "54321098765", category: "document_id" },
+  { text: "123 4567 8901 2345", category: "document_id" },
+  { text: "12.345.678-X", category: "document_id" },
+  { text: "+55 (11) 99876-5432", category: "phone" },
+  { text: "ana@example.com", category: "email" },
+  { text: "15/12/1993", category: "birth_date" },
+  { text: "MED-1234", category: "record_id" },
+  { text: "Avenida Brasil, 250, apto 18", category: "address" },
+] satisfies readonly { text: string; category: PiiCategory }[];
+const pii = privateEntities.map(({ text }) => text);
+const privateText = [
+  "Ana Pessoa e Dra. Rita Gomes",
+  "123.456.789-00",
+  "CPF: 54321098765",
+  "CNS: 123 4567 8901 2345",
+  "RG: 12.345.678-X",
+  "+55 (11) 99876-5432",
+  "ana@example.com",
+  "Data de nascimento: 15/12/1993",
+  "Prontuário: MED-1234",
+  "Avenida Brasil, 250, apto 18",
+].join("; ");
+
+function detector(entities: readonly { text: string; category: PiiCategory }[]) {
+  return new MockLanguageModelV4({
+    doGenerate: async () => textResponse(JSON.stringify({ entities })),
+  });
+}
+
+test("Cloud ZDR redacts spans, aliases, quoted names, IDs and split streams reversibly across concurrent calls", async () => {
+  const original = `[PII_NAME_1] ${privateText}\nFC: 72 bpm. Peso: 54 kg.`;
+  const local = detector([{ text: "Pessoa", category: "name" }, ...privateEntities]);
+  const redacted = await deidentifyWithModel(original, local, contextPii);
+  for (const value of pii) expect(redacted.text).not.toContain(value);
+  expect(redacted.text).toStartWith("[PII_NAME_1] [PII_NAME_2]");
+  for (const category of ["DOCUMENT", "PHONE", "EMAIL", "DOB", "MRN", "ADDRESS"]) {
+    expect(redacted.text).toContain(`[PII_${category}_1]`);
+  }
+  expect(redacted.text).toEndWith("\nFC: 72 bpm. Peso: 54 kg.");
+  expect(reidentifyText(redacted.text, redacted.map)).toBe(original);
+  expect(await deidentifyWithModel(original, local, contextPii)).toEqual(redacted);
+
+  const injectedMock = new MockLanguageModelV4({
+    doGenerate: async ({ prompt }) => {
+      const serialized = JSON.stringify(prompt);
+      for (const value of pii) expect(serialized).not.toContain(value);
+      expect(serialized).toContain("[PII_NAME_1]");
+      expect(serialized).toContain("[PII_NAME_2]");
+      return textResponse("[PII_NAME_1] e [PII_NAME_2].");
+    },
+  });
+  const injectedRegistry = makeModelRegistry(
+    { scribe: provider },
+    { allowlist, models: { scribe: injectedMock, deidentifier: detector(privateEntities) } },
+  );
+  const wrappedModel = await Effect.runPromise(injectedRegistry.get("scribe", contextPii));
+  const wrappedResult = await generateText({
+    model: wrappedModel,
+    system: "Revisão com Ana Pessoa.",
+    messages: [
+      { role: "user", content: privateText },
+      { role: "assistant", content: "Dra. Rita Gomes." },
+    ],
+    maxRetries: 0,
+  });
+  expect(wrappedResult.text).toBe("Ana Pessoa e Dra. Rita Gomes.");
+  expect(injectedMock.doGenerateCalls).toHaveLength(1);
+
+  const uuidId = "aab85c45-1234-4494-9a6d-154b78396a9e";
+  const twoLetterPrompt = `Li apresenta tosse. A referência interna é ${uuidId}.`;
+  const twoLetterMock = new MockLanguageModelV4({
+    doGenerate: async ({ prompt }) => {
+      expect(prompt[0]).toEqual({
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "[PII_NAME_1] apresenta tosse. A referência interna é [PII_MRN_1].",
+          },
+        ],
+      });
+      return textResponse("[PII_NAME_1] apresenta tosse. A referência interna é [PII_MRN_1].");
+    },
+  });
+  const twoLetterModel = withMandatoryDeidentification(twoLetterMock, provider, {
+    allowlist,
+    deidentifierModel: detector([
+      { text: "Li", category: "name" },
+      { text: uuidId, category: "record_id" },
+    ]),
+    contextPii: { patientNames: ["Li"], patientIdentifiers: { patientId: uuidId } },
+  });
+  expect(
+    (await generateText({ model: twoLetterModel, prompt: twoLetterPrompt, maxRetries: 0 })).text,
+  ).toBe(twoLetterPrompt);
+
+  const particlesMock = new MockLanguageModelV4({
+    doGenerate: async ({ prompt, responseFormat }) => {
+      expect(prompt).toEqual([
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "[PII_NAME_1] relata dor dos dois lados. [PII_NAME_2] trouxe exames das mãos. [PII_NAME_3] retornará.",
+            },
+          ],
+        },
+      ]);
+      expect(responseFormat).toMatchObject({
+        type: "json",
+        schema: { properties: { dos: { type: "string" }, das: { type: "string" } } },
+      });
+      return textResponse('{"dos":"[PII_NAME_2]","das":"[PII_NAME_3]"}');
+    },
+  });
+  const particlesModel = withMandatoryDeidentification(particlesMock, provider, {
+    allowlist,
+    deidentifierModel: detector(
+      ["João dos Santos", "João", "Santos"].map((text) => ({ text, category: "name" })),
+    ),
+    contextPii: { patientNames: ["João dos Santos"] },
+  });
+  const particlesResult = await generateText({
+    model: particlesModel,
+    prompt:
+      "João dos Santos relata dor dos dois lados. João trouxe exames das mãos. Santos retornará.",
+    output: Output.object({
+      schema: jsonSchema<{ dos: string; das: string }>({
+        type: "object",
+        properties: { dos: { type: "string" }, das: { type: "string" } },
+        required: ["dos", "das"],
+        additionalProperties: false,
+      }),
+    }),
+    maxRetries: 0,
+  });
+  expect(particlesResult.output).toEqual({ dos: "João", das: "Santos" });
+  expect(particlesMock.doGenerateCalls).toHaveLength(1);
+
+  const quotedName = 'Ana "Nina" Pessoa';
+  const quotedMock = new MockLanguageModelV4({
+    doGenerate: async ({ prompt }) => {
+      expect(JSON.stringify(prompt)).toContain("[PII_NAME_1]");
+      expect(JSON.stringify(prompt)).not.toContain("Nina");
+      return textResponse(
+        '{"sections":[{"section":"evolução","content":"[PII_NAME_1] relata melhora","citations":[{"turnIndex":0,"excerpt":"[PII_NAME_1] relata melhora"}]}]}',
+      );
+    },
+  });
+  const quotedRegistry = Layer.succeed(
+    ModelRegistry,
+    makeModelRegistry(
+      { scribe: provider },
+      {
+        allowlist,
+        models: {
+          scribe: quotedMock,
+          deidentifier: detector([{ text: quotedName, category: "name" }]),
+        },
+      },
+    ),
+  );
+  const quotedProposal = await Effect.runPromise(
+    Effect.gen(function* () {
+      const scribe = yield* ScribeService;
+      return yield* scribe.draft({
+        encounterId,
+        patientId,
+        manualSections: {},
+        structuredChartSections: {},
+        transcriptTurns: [{ turnId, text: `${quotedName} relata melhora`, startedAtMs: 5 }],
+        contextPii: { patientNames: [quotedName] },
+      });
+    }).pipe(Effect.provide(ScribeServiceLive.pipe(Layer.provide(quotedRegistry)))),
+  );
+  expect(quotedProposal.sections["evolução"]).toBe(`${quotedName} relata melhora`);
+  expect(quotedProposal.evidence[0]?.excerpt).toBe(`${quotedName} relata melhora`);
+
+  const streamMock = new MockLanguageModelV4({
+    doStream: async ({ prompt }) => {
+      const payload = JSON.stringify(prompt);
+      expect(payload).not.toContain("Ana Pessoa");
+      expect(payload).not.toContain("Bruna Santos");
+      expect(payload).toContain("[PII_NAME_1]");
+      return {
+        stream: new ReadableStream({
+          start(controller) {
+            controller.enqueue({ type: "text-start", id: "answer" });
+            for (const delta of ["Olá [P", "II_NAME_", "1]", "."]) {
+              controller.enqueue({ type: "text-delta", id: "answer", delta });
+            }
+            controller.enqueue({ type: "text-end", id: "answer" });
+            controller.enqueue({ type: "finish", finishReason, usage });
+            controller.close();
+          },
+        }),
+      };
+    },
+  });
+  const streamModel = withMandatoryDeidentification(streamMock, provider, {
+    allowlist,
+    deidentifierModel: detector(
+      ["Ana Pessoa", "Bruna Santos"].map((text) => ({ text, category: "name" })),
+    ),
+    contextPii: { patientNames: ["Ana Pessoa", "Bruna Santos"] },
+  });
+  const streamed = await Promise.all(
+    ["Ana Pessoa", "Bruna Santos"].map(async (prompt) => {
+      const result = streamText({ model: streamModel, prompt, maxRetries: 0 });
+      const chunks = [];
+      for await (const chunk of result.textStream) chunks.push(chunk);
+      return chunks.join("");
+    }),
+  );
+  expect(streamed).toEqual(["Olá Ana Pessoa.", "Olá Bruna Santos."]);
+});
+
+test("Cloud ZDR fails closed on missing/remote deidentifiers, invalid responses, missed names, allowlist violations and audio", async () => {
+  const cloud = responses({});
+  for (const role of ["scribe", "score_router", "rx_selector"]) {
+    expect(() =>
+      makeModelRegistry({ [role]: provider }, { allowlist, models: { [role]: cloud } }),
+    ).toThrow(ZdrPolicyViolationError);
+  }
+  expect(() => withMandatoryDeidentification(cloud, provider, { allowlist })).toThrow(
+    ZdrPolicyViolationError,
+  );
+  expect(cloud.doGenerateCalls).toHaveLength(0);
+  expect(cloud.doStreamCalls).toHaveLength(0);
+
+  const remoteModels = { deidentifier: detector([]) };
+  for (const deidentifier of [
+    provider,
+    { kind: "local", baseUrl: "https://other.example.invalid/v1", model: "offline" } as const,
+  ]) {
+    expect(() => makeModelRegistry({ deidentifier }, { allowlist, models: remoteModels })).toThrow(
+      ZdrPolicyViolationError,
+    );
+  }
+  expect(remoteModels.deidentifier.doGenerateCalls).toHaveLength(0);
+
+  for (const text of [
+    "invalid JSON",
+    '{"entities":[{"text":"Ana Pessoa","category":"wrong"}]}',
+    '{"entities":[],"extra":true}',
+    '{"entities":[{"text":"","category":"name"}]}',
+    undefined,
+  ]) {
+    const local = new MockLanguageModelV4({
+      doGenerate: async () => {
+        if (text === undefined) throw new Error("Modelo local indisponível.");
+        return textResponse(text);
+      },
+    });
+    const innerCloud = responses({});
+    const model = withMandatoryDeidentification(innerCloud, provider, {
+      allowlist,
+      deidentifierModel: local,
+    });
+    await expect(
+      generateText({ model, prompt: "Ana Pessoa relata tosse." }),
+    ).rejects.toBeInstanceOf(ZdrPolicyViolationError);
+    expect(local.doGenerateCalls).toHaveLength(1);
+    expect(innerCloud.doGenerateCalls).toHaveLength(0);
+  }
+
+  const missedCloud = responses({});
+  const missedDetector = detector([]);
+  const missedModel = withMandatoryDeidentification(missedCloud, provider, {
+    allowlist,
+    contextPii: { patientNames: ["Ágata Pessoa"] },
+    deidentifierModel: missedDetector,
+  });
+  await expect(
+    generateText({ model: missedModel, prompt: "AGATA PESSOA relata tosse.", maxRetries: 0 }),
+  ).rejects.toBeInstanceOf(ZdrPolicyViolationError);
+  expect(missedDetector.doGenerateCalls).toHaveLength(1);
+  const partialName = withMandatoryDeidentification(missedCloud, provider, {
+    allowlist,
+    contextPii: { contactNames: ["Ágata Pessoa"] },
+    deidentifierModel: detector([{ text: "Ágata", category: "name" }]),
+  });
+  await expect(
+    generateText({ model: partialName, prompt: "Ágata Pessoa", maxRetries: 0 }),
+  ).rejects.toBeInstanceOf(ZdrPolicyViolationError);
+  expect(missedCloud.doGenerateCalls).toHaveLength(0);
+
+  for (const patch of [
+    { baseUrl: "https://unlisted.test/v1" },
+    { baseUrl: "https://clinic.test/other" },
+    { baseUrl: "https://clinic.test:9443/v1" },
+    { baseUrl: "http://clinic.test/v1" },
+    { zdrAllowlistId: "unknown" },
+    { model: "unknown" },
+    { baseUrl: "invalid URL" },
+    { requireDeidentification: false },
+  ]) {
+    const unsafe = Object.assign({}, provider, patch);
+    expect(() => assertZdrPolicy(unsafe, allowlist)).toThrow(ZdrPolicyViolationError);
+    expect(() =>
+      makeModelRegistry(
+        { scribe: unsafe },
+        { allowlist, models: { scribe: responses({}), deidentifier: detector([]) } },
+      ),
+    ).toThrow(ZdrPolicyViolationError);
+  }
+
+  const audioMock = responses({});
+  const audioModel = withMandatoryDeidentification(audioMock, provider, {
+    allowlist,
+    deidentifierModel: detector([]),
+  });
+  await expect(
+    generateText({
+      model: audioModel,
+      maxRetries: 0,
+      messages: [
+        {
+          role: "user",
+          content: [{ type: "file", data: new Uint8Array([1, 2, 3]), mediaType: "audio/wav" }],
+        },
+      ],
+    }),
+  ).rejects.toBeInstanceOf(ZdrPolicyViolationError);
+  expect(audioMock.doGenerateCalls).toHaveLength(0);
+});
+
+test("scribe writes grounded prose anamnesis, rejects uncited sections, preserves manual text and emits conflicts", async () => {
+  const model = responses({
+    sections: [
+      {
+        section: "sintoma",
+        content: "Paciente refere dor intensa durante a avaliação.",
+        citations: [{ turnIndex: 0, excerpt: "dor intensa" }],
+      },
+      {
+        section: "adicional",
+        content: "Seção sem evidência válida no áudio.",
+        citations: [{ turnIndex: 1, excerpt: "texto inventado" }],
+      },
+      {
+        section: "sinais",
+        content: "Relata tosse no interrogatório sintomatológico.",
+        citations: [{ turnIndex: 1, excerpt: "tosse" }],
+      },
+      {
+        section: "História da doença atual",
+        content: "Paciente refere tosse de início recente.",
+        citations: [{ turnIndex: 1, excerpt: "Paciente refere tosse." }],
+      },
+    ],
+  });
+  const registry = Layer.succeed(
+    ModelRegistry,
+    makeModelRegistry({}, { models: { scribe: model } }),
+  );
+  const proposal = await Effect.runPromise(
+    Effect.gen(function* () {
+      const scribe = yield* ScribeService;
+      return yield* scribe.draft({
+        encounterId,
+        patientId,
+        manualSections: { sintoma: "  sem dor\n", sinais: "" },
+        structuredChartSections: { sintoma: "dor leve", sinais: "febre" },
+        templateSections: ["História da doença atual", "Conduta"],
+        transcriptTurns: [
+          { turnId, text: "Paciente refere dor intensa.", startedAtMs: 120, speaker: "patient" },
+          {
+            turnId: TranscriptTurnId.make("turn-test-two"),
+            text: "Paciente refere tosse.",
+            startedAtMs: 150,
+            speaker: "patient",
+          },
+        ],
+      });
+    }).pipe(Effect.provide(ScribeServiceLive.pipe(Layer.provide(registry)))),
+  );
+  expect(Schema.is(ScribeDraftProposal)(proposal)).toBe(true);
+  expect(proposal.sections).toEqual({
+    sintoma: "  sem dor\n",
+    sinais: "febre",
+    "História da doença atual": "Paciente refere tosse de início recente.",
+  });
+  expect(proposal.sections["adicional"]).toBeUndefined();
+  expect(
+    proposal.conflicts.map(({ competingSource, competingValue, resolution }) => [
+      competingSource,
+      competingValue,
+      resolution,
+    ]),
+  ).toEqual([
+    ["structured_chart", "dor leve", "kept_manual"],
+    ["audio_transcript", "Paciente refere dor intensa durante a avaliação.", "kept_manual"],
+  ]);
+  expect(proposal.conflicts[1]?.evidence).toEqual({
+    sourceKind: "audio_transcript",
+    sourceId: turnId,
+    excerpt: "dor intensa",
+    timestampMs: 120,
+  });
+});
+
+const openMedDetector = async (texts: readonly string[]) =>
+  texts.some((item) => item.includes("Ana Pessoa"))
+    ? [{ text: "Ana Pessoa", category: "name" as const }]
+    : [];
+
+test("OpenMed-PII detector and d1-2B decision model route scores, extract via scribe fallback, select Rx and protect Cloud ZDR", async () => {
+  const redacted = await deidentifyWithDetector(
+    "Paciente Ana Pessoa relata febre há 3 dias.",
+    openMedDetector,
+    { patientNames: ["Ana Pessoa"] },
+  );
+  expect(redacted.text).toBe("Paciente [PII_NAME_1] relata febre há 3 dias.");
+  expect(reidentifyText(redacted.text, redacted.map)).toBe(
+    "Paciente Ana Pessoa relata febre há 3 dias.",
+  );
+
+  const fullName = "Ana Pessoa Silva";
+  const overlapping = await deidentifyWithDetector(fullName, async () => [
+    { text: "Ana Pessoa", category: "name" },
+    { text: "Pessoa Silva", category: "name" },
+  ]);
+  expect(overlapping.text).toBe("[PII_NAME_1]");
+  expect(reidentifyText(overlapping.text, overlapping.map)).toBe(fullName);
+
+  const cloudSpy = new MockLanguageModelV4({
+    doGenerate: async ({ prompt }) => {
+      expect(JSON.stringify(prompt)).not.toContain("Ana Pessoa");
+      return textResponse("Resumo para [PII_NAME_1].");
+    },
+  });
+  const openMedRegistry = makeModelRegistry(
+    { deidentifier: { kind: "openmed_pii" }, scribe: provider },
+    { allowlist, openMedPiiDetector: openMedDetector, models: { scribe: cloudSpy } },
+  );
+  const wrapped = await Effect.runPromise(
+    openMedRegistry.get("scribe", { patientNames: ["Ana Pessoa"] }),
+  );
+  expect((await generateText({ model: wrapped, prompt: "Ana Pessoa com tosse." })).text).toBe(
+    "Resumo para Ana Pessoa.",
+  );
+
+  const decisionInputs: string[] = [];
+  const d1Mock: DecisionModel = {
+    decide: (state, questions) => {
+      decisionInputs.push(state);
+      return Effect.succeed(
+        Object.fromEntries(
+          Object.keys(questions).map((key) => [
+            key,
+            {
+              type: "noul" as const,
+              noul:
+                key === "respiratory-oxygenation" ||
+                key === "curb-65" ||
+                key === "pneumonia-comunitaria" ||
+                key === "outpatient:pneumologia"
+                  ? 0.92
+                  : 0.08,
+            },
+          ]),
+        ),
+      );
+    },
+  };
+  const acousticInput = {
+    sourceKind: "audio_transcript",
+    sourceId: "recording",
+    text: "Pneumonia. Tosse.",
+    uncertainties: [
+      {
+        id: "u-cough-routing",
+        kind: "substitution",
+        surfaceText: "Tosse",
+        alternatives: [{ text: "Dor", supportCount: 1, beamSize: 4, deltaScore: 0.01 }],
+        wordConfidence: 0.88,
+        triggerReasons: ["tight_beam_tie"],
+        startMs: 0,
+        endMs: 80,
+        startChar: 11,
+        endChar: 16,
+      },
+    ],
+  } as const;
+  const extractorMock = responses({
+    fields: [
+      { field: "mode", value: "curb-65", excerpt: "CURB-65", state: "Confirmed", sourceIndex: 0 },
+      { field: "confusion", state: "ExplicitlyDenied", sourceIndex: 0, excerpt: "Nega confusão" },
+      { field: "respiratoryRate", value: 24, excerpt: "FR 24", state: "Confirmed", sourceIndex: 0 },
+      {
+        field: "systolicBloodPressure",
+        value: 110,
+        excerpt: "PAS 110",
+        state: "Confirmed",
+        sourceIndex: 0,
+      },
+      {
+        field: "diastolicBloodPressure",
+        value: 70,
+        excerpt: "PAD 70",
+        state: "Confirmed",
+        sourceIndex: 0,
+      },
+      { field: "ageYears", value: 72, excerpt: "idade 72", state: "Confirmed", sourceIndex: 0 },
+      {
+        field: "urea",
+        value: { value: 5, unit: "mmol-l" },
+        excerpt: "ureia 5 mmol/L",
+        state: "Confirmed",
+        sourceIndex: 0,
+      },
+    ],
+  });
+  const adapter = createNativeLeanEngineAdapter();
+  try {
+    const decisionRegistry = Layer.succeed(
+      ModelRegistry,
+      makeModelRegistry(
+        { score_router: { kind: "d1_2b" }, rx_selector: { kind: "d1_2b" } },
+        { d1DecisionModel: d1Mock, models: { scribe: extractorMock } },
+      ),
+    );
+    const scoreLayer = scorePipelineLayer(adapter).pipe(Layer.provide(decisionRegistry));
+    const cards = await Effect.runPromise(
+      Effect.gen(function* () {
+        const score = yield* ScorePipeline;
+        return yield* score.propose({
+          encounterId,
+          patientId,
+          sources: [
+            {
+              sourceKind: "manual_note",
+              sourceId: "note",
+              text: "Pneumonia. CURB-65. Nega confusão. FR 24; PAS 110; PAD 70; idade 72; ureia 5 mmol/L.",
+            },
+            acousticInput,
+          ],
+        });
+      }).pipe(Effect.provide(scoreLayer)),
+    );
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({
+      calculatorId: "curb-65",
+      kind: "computable",
+      numericScore: 1,
+    });
+    expect(extractorMock.doGenerateCalls).toHaveLength(1);
+    const extractionPrompt = JSON.stringify(extractorMock.doGenerateCalls[0]?.prompt);
+    expect(extractionPrompt).toContain("<amb id=");
+    expect(extractionPrompt).toContain("u-cough-routing");
+    expect(decisionInputs).toHaveLength(2);
+    expect(decisionInputs[0]).toContain("Fonte 1 (audio_transcript): Pneumonia. Tosse.");
+    expect(decisionInputs.every((input) => !input.includes("<amb"))).toBe(true);
+
+    const rxProposals = await Effect.runPromise(
+      Effect.gen(function* () {
+        const rx = yield* RxSuggestionPipeline;
+        return yield* rx.propose({
+          clinicalContext: "Tosse produtiva, febre e pneumonia comunitária.",
+          patient: {
+            patientId,
+            encounterId,
+            ageYears: 72,
+            sex: "male",
+            serumCreatinineMgDl: 0.9,
+            activeAllergies: [],
+            activeMedications: [],
+          },
+          now: date,
+        });
+      }).pipe(
+        Effect.provide(
+          RxSuggestionPipelineLive.pipe(
+            Layer.provide(Layer.merge(decisionRegistry, RxProtocolPortLive)),
+          ),
+        ),
+      ),
+    );
+    expect(rxProposals.map(({ protocolId }) => String(protocolId))).toEqual([
+      "pneumonia-comunitaria",
+    ]);
+  } finally {
+    await adapter.dispose?.();
+  }
+});
+
+const confirmed = (field: string, value: unknown, excerpt: string) => ({
+  field,
+  value,
+  excerpt,
+  state: "Confirmed",
+  sourceIndex: 0,
+});
+
+function voiceChoice(
+  id: string,
+  surfaceText: string,
+  text: string,
+  startChar: number,
+): AcousticUncertainty {
+  return {
+    id,
+    kind: surfaceText ? "substitution" : "deletion",
+    surfaceText,
+    alternatives: [{ text, supportCount: 1, beamSize: 4, deltaScore: 0.01 }],
+    wordConfidence: surfaceText ? 0.92 : null,
+    triggerReasons: [surfaceText ? "tight_beam_tie" : "gap_candidate"],
+    startMs: 100,
+    endMs: 200,
+    startChar,
+    endChar: startChar + surfaceText.length,
+  };
+}
+
+test("ambiguous MedCalc measurements retain their source, missing gaps stay missing, and the physician's documented measurement takes precedence", async () => {
+  const audio = {
+    sourceKind: "audio_transcript" as const,
+    sourceId: "turn-1",
+    text: "FR 32.",
+    uncertainties: [voiceChoice("u-resp", "32", "22", 3)],
+  };
+  const model = responses(
+    { fields: [confirmed("respiratoryRate", 32, "FR 32")], resolvedByDoctorNoteIds: ["inventado"] },
+    { fields: [] },
+    { fields: [{ ...confirmed("respiratoryRate", 32, "FR 32"), sourceIndex: 1 }] },
+  );
+  const adapter = createNativeLeanEngineAdapter();
+  try {
+    const [first, missing, noted] = await Effect.runPromise(
+      Effect.gen(function* () {
+        const score = yield* ScorePipeline;
+        const get = (sources: Parameters<typeof score.extractCalculators>[0]["sources"]) =>
+          score
+            .extractCalculators({ encounterId, patientId, sources }, ["curb-65"])
+            .pipe(Effect.map((cards) => cards[0]));
+        return [
+          yield* get([audio]),
+          yield* get([
+            { ...audio, text: "FR .", uncertainties: [voiceChoice("u-lacuna", "", "22", 3)] },
+          ]),
+          yield* get([audio, { sourceId: "nota", sourceKind: "manual_note", text: "FR 22." }]),
+        ];
+      }).pipe(
+        Effect.provide(
+          scorePipelineLayer(adapter).pipe(
+            Layer.provide(
+              Layer.succeed(
+                ModelRegistry,
+                makeModelRegistry({}, { models: { score_extractor: model } }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(first?.fields.respiratoryRate).toMatchObject({
+      state: "Confirmed",
+      value: 32,
+      evidence: { excerpt: "FR 32" },
+      pendingReview: [{ uncertaintyId: "u-resp", targetPath: "fields.respiratoryRate" }],
+    });
+    expect(first?.pendingReview).toEqual(first?.fields.respiratoryRate?.pendingReview);
+    expect(first?.resolvedByDoctorNoteIds ?? []).toEqual([]);
+    expect(missing?.fields.respiratoryRate).toMatchObject({
+      state: "Missing",
+      pendingReview: [{ uncertaintyId: "u-lacuna" }],
+    });
+    expect(noted?.fields.respiratoryRate).toMatchObject({
+      state: "Confirmed",
+      value: 22,
+      evidence: { sourceKind: "manual_note", sourceId: "nota" },
+    });
+    expect(noted?.pendingReview ?? []).toEqual([]);
+    expect(noted?.resolvedByDoctorNoteIds).toEqual(["u-resp"]);
+    expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain("<amb");
+  } finally {
+    await adapter.dispose?.();
+  }
+});
+
+test("reviewed calculator fields retain their units and categorical choices and reject an incompatible respiratory unit", async () => {
+  const text = "CURB-65. FR 32. Ureia 7 mmol/L.";
+  const fields = [
+    confirmed("mode", "curb-65", "CURB-65"),
+    confirmed("respiratoryRate", 32, "FR 32"),
+    confirmed("urea", { value: 7, unit: "mmol-l" }, "Ureia 7 mmol/L"),
+  ];
+  const source = {
+    sourceKind: "audio_transcript" as const,
+    sourceId: "reviewed-source",
+    text,
+    uncertainties: [
+      voiceChoice("mode", "CURB-65", "CRB-65", 0),
+      voiceChoice("rr", "32", "22", text.indexOf("32")),
+      voiceChoice("urea", "7", "4", text.indexOf("7")),
+    ],
+  };
+  const adapter = createNativeLeanEngineAdapter();
+  try {
+    const updated = await Effect.runPromise(
+      Effect.gen(function* () {
+        const scores = yield* ScorePipeline;
+        const [card] = yield* scores.extractCalculators(
+          { patientId, encounterId, sources: [source] },
+          ["curb-65"],
+        );
+        if (!card) throw new Error("Missing fixture proposal");
+        expect(card.pendingReview?.map((item) => item.uncertaintyId).toSorted()).toEqual([
+          "mode",
+          "rr",
+          "urea",
+        ]);
+        return yield* scores.recalculateReviewed(
+          card,
+          [
+            {
+              ...source,
+              uncertainties: source.uncertainties.map((span) =>
+                Object.assign({}, span, {
+                  status: "edited_manual" as const,
+                  chosenText: span.id === "rr" ? "22 bpm" : span.alternatives[0]!.text,
+                }),
+              ),
+            },
+          ],
+          ProposalId.make("reviewed"),
+        );
+      }).pipe(
+        Effect.provide(
+          scorePipelineLayer(adapter).pipe(
+            Layer.provide(
+              Layer.succeed(
+                ModelRegistry,
+                makeModelRegistry({}, { models: { score_extractor: responses({ fields }) } }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(updated).toMatchObject({
+      kind: "partial",
+      pendingReview: [],
+      fields: {
+        mode: { state: "Confirmed", value: "crb-65" },
+        respiratoryRate: { state: "Missing" },
+        urea: { state: "Confirmed", value: { value: 4, unit: "mmol-l" } },
+      },
+    });
+    expect(updated).not.toHaveProperty("numericScore");
+  } finally {
+    await adapter.dispose?.();
+  }
+});
+
+test("scores cap selection, preserve missing/denied states, require mode inputs and evaluate through native Lean", async () => {
+  const clinicalText =
+    "CURB-65. Sem dispneia. Nega confusão. FR 22; PAS 120; PAD 70; idade 70; ureia 5 mmol/L. Sem dados sobre câncer ativo.";
+  const model = responses(
+    { ids: ["unknown", "curb-65", "curb-65", "heart-score", "padua", "qtc"] },
+    {
+      fields: [
+        confirmed("mode", "curb-65", "CURB-65"),
+        { field: "confusion", state: "ExplicitlyDenied", sourceIndex: 0, excerpt: "Sem dispneia" },
+        { field: "confusion", state: "ExplicitlyDenied", sourceIndex: 0, excerpt: "Nega confusão" },
+        { ...confirmed("respiratoryRate", 32, "FR 32"), sourceIndex: 1 },
+        confirmed("respiratoryRate", 22, "FR 22"),
+        confirmed("systolicBloodPressure", 120, "PAS 120"),
+        confirmed("diastolicBloodPressure", 70, "PAD 70"),
+        confirmed("ageYears", 70, "idade 70"),
+        confirmed("urea", { value: 5, unit: "mmol-l" }, "ureia 5 mmol/L"),
+      ],
+    },
+    { fields: [confirmed("troponin", 2, "troponina 2"), confirmed("age", 2, "idade 70")] },
+    {
+      fields: [
+        {
+          field: "activeCancer",
+          state: "ExplicitlyDenied",
+          sourceIndex: 0,
+          excerpt: "Sem dados sobre câncer ativo",
+        },
+      ],
+    },
+    { ids: ["curb-65"] },
+    { fields: [confirmed("mode", "curb-65", "CURB-65")] },
+  );
+  const adapter = createNativeLeanEngineAdapter();
+  try {
+    const registry = Layer.succeed(
+      ModelRegistry,
+      makeModelRegistry({}, { models: { score_router: model } }),
+    );
+    const layer = scorePipelineLayer(adapter).pipe(Layer.provide(registry));
+    const cards = await Effect.runPromise(
+      Effect.gen(function* () {
+        const score = yield* ScorePipeline;
+        return yield* score.propose({
+          encounterId,
+          patientId,
+          sources: [
+            { sourceKind: "audio_transcript", sourceId: "turn", text: "FR 32." },
+            { sourceKind: "manual_note", sourceId: "note", text: clinicalText },
+          ],
+        });
+      }).pipe(Effect.provide(layer)),
+    );
+    expect(cards.map(({ calculatorId }) => String(calculatorId))).toEqual([
+      "curb-65",
+      "heart-score",
+      "padua",
+    ]);
+    expect(model.doGenerateCalls).toHaveLength(4);
+    const [curb, heart, padua] = cards;
+    expect(Schema.is(ComputableScoreCard)(curb)).toBe(true);
+    expect(curb).toMatchObject({
+      kind: "computable",
+      scoreDisplay: "1",
+      numericScore: 1,
+      severity: "low",
+      engineStamp: { engine: "medcalc-lean" },
+    });
+    if (curb?.kind !== "computable" || heart?.kind !== "partial" || padua?.kind !== "partial") {
+      throw new Error("Unexpected score cards");
+    }
+    expect(curb.references.some(({ citation }) => citation.includes("Lim WS"))).toBe(true);
+    expect(curb.fields["confusion"]).toMatchObject({
+      state: "ExplicitlyDenied",
+      evidence: { excerpt: "Nega confusão" },
+    });
+    expect(curb.fields["respiratoryRate"]).toMatchObject({
+      state: "Confirmed",
+      value: 22,
+      evidence: { sourceKind: "manual_note" },
+    });
+    expect(Schema.is(PartialScoreCard)(heart)).toBe(true);
+    expect(heart.missingFieldIds).toContain("troponin");
+    expect(heart.fields["troponin"]).toEqual({
+      state: "Missing",
+      evidence: {
+        sourceKind: "manual_note",
+        sourceId: null,
+        checkedSources: ["manual_note:note", "audio_transcript:turn"],
+      },
+    });
+    expect(heart.knownFields).toEqual({});
+    expect(padua.knownFields).toEqual({});
+
+    const partialCards = await Effect.runPromise(
+      Effect.gen(function* () {
+        const score = yield* ScorePipeline;
+        return yield* score.propose({
+          encounterId,
+          patientId,
+          sources: [{ sourceKind: "manual_note", sourceId: "note", text: "Solicitado CURB-65." }],
+        });
+      }).pipe(Effect.provide(layer)),
+    );
+    expect(partialCards[0]).toMatchObject({
+      kind: "partial",
+      fields: { urea: { state: "Missing" } },
+    });
+    expect(partialCards[0]?.kind === "partial" && partialCards[0].missingFieldIds).toContain(
+      "urea",
+    );
+  } finally {
+    await adapter.dispose?.();
+  }
+});
+
+test("score evidence identifies the specific field, measurement and unit before native evaluation", async () => {
+  const routine = "Consulta de rotina";
+  const text =
+    "Consulta de rotina. Tosse. Nega confusão. FC: 24 bpm. Glicemia: 5 mmol/L. Ureia: 9 mg/dL. PA: 110/70 mmHg. Paciente de 78 anos com tosse.";
+  const model = responses(
+    {
+      fields: ["cutDown", "annoyed", "guilty", "eyeOpener"].map((id) =>
+        confirmed(id, true, routine),
+      ),
+    },
+    {
+      fields: [
+        confirmed("confusion", true, "Tosse"),
+        confirmed("confusion", true, "confusão"),
+        confirmed("respiratoryRate", 24, "FC: 24 bpm"),
+        confirmed("urea", { value: 5, unit: "mmol-l" }, "Glicemia: 5 mmol/L"),
+        confirmed("urea", { value: 9, unit: "mmol-l" }, "Ureia: 9 mg/dL"),
+        confirmed("ageYears", 78, "78 anos"),
+        confirmed("systolicBloodPressure", 70, "PA: 110/70 mmHg"),
+        confirmed("diastolicBloodPressure", 70, "PA: 110/70 mmHg"),
+      ],
+    },
+    { fields: [] },
+    {
+      fields: [
+        confirmed(
+          "shopping",
+          "small-purchases-independent",
+          "Compras: Faz pequenas compras sem ajuda.",
+        ),
+        confirmed("laundry", "small-items-only", "Compras: Faz pequenas compras sem ajuda."),
+      ],
+    },
+    {
+      fields: [
+        confirmed("hasBsymptoms", true, "Apresenta esplenomegalia sintomática."),
+        confirmed("hasSymptomaticSplenomegaly", true, "Apresenta esplenomegalia sintomática."),
+      ],
+    },
+    {
+      fields: [
+        confirmed("qtMs", 410, "QT: 410 segundos."),
+        confirmed("rrMs", 420, "QT: 420 ms."),
+        confirmed("qtMs", 420, "QT: 420 ms."),
+      ],
+    },
+  );
+  const adapter = createNativeLeanEngineAdapter();
+  try {
+    const registry = Layer.succeed(
+      ModelRegistry,
+      makeModelRegistry({}, { models: { score_router: model } }),
+    );
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const score = yield* ScorePipeline;
+        const [cage, curb, cam] = yield* score.extractCalculators(
+          {
+            encounterId,
+            patientId,
+            sources: [{ sourceKind: "manual_note", sourceId: "note", text }],
+          },
+          ["cage", "curb-65", "cam-icu-delirium"],
+        );
+        expect(cage?.kind === "partial" && cage.knownFields).toEqual({});
+        expect(curb?.kind === "partial" && Object.keys(curb.knownFields)).toEqual([
+          "ageYears",
+          "diastolicBloodPressure",
+        ]);
+        if (cam?.kind !== "partial") throw new Error("Expected a partial CAM-ICU");
+        const evidence = { sourceKind: "clinician_input", sourceId: cam.proposalId } as const;
+        const complete = (rassScore: number) =>
+          score.complete(cam, {
+            rassScore: { state: "Confirmed", value: rassScore, evidence },
+          });
+        expect((yield* Effect.result(complete(-3)))._tag).toBe("Failure");
+        const unassessable = yield* complete(-5);
+        expect(unassessable.interpretation).toMatch(/não avaliável/iu);
+        expect(unassessable.fields["hasAcuteChangeOrFluctuation"]?.state).toBe("Missing");
+        const [lawton, gelf, qtc] = yield* score.extractCalculators(
+          {
+            encounterId,
+            patientId,
+            sources: [
+              {
+                sourceKind: "manual_note",
+                sourceId: "note",
+                text: "Compras: Faz pequenas compras sem ajuda. Apresenta esplenomegalia sintomática. QT: 410 segundos. QT: 420 ms.",
+              },
+            ],
+          },
+          ["lawton", "criterios-gelf-linfoma-folicular", "qtc"],
+        );
+        expect(lawton?.kind === "partial" && Object.keys(lawton.knownFields)).toEqual(["shopping"]);
+        expect(gelf?.kind === "partial" && Object.keys(gelf.knownFields)).toEqual([
+          "hasSymptomaticSplenomegaly",
+        ]);
+        expect(qtc?.kind === "partial" && Object.keys(qtc.knownFields)).toEqual(["qtMs"]);
+        expect(qtc?.fields["qtMs"]).toMatchObject({ value: 420 });
+      }).pipe(Effect.provide(scorePipelineLayer(adapter).pipe(Layer.provide(registry)))),
+    );
+  } finally {
+    await adapter.dispose?.();
+  }
+});
+
+test.each(["chat", "d1"] as const)(
+  "%s routing retains the acoustic allergy review on a renal block",
+  async (selector) => {
+    const model = responses(
+      { ids: ["outpatient:pneumologia"] },
+      { ids: ["pneumonia-comunitaria"] },
+    );
+    const d1DecisionModel: DecisionModel = {
+      decide: (context, questions) => {
+        const scores: Readonly<Record<string, number>> = {
+          "outpatient:pneumologia": 0.82,
+          "pneumonia-comunitaria":
+            context.startsWith("Pneumonia adquirida na comunidade.") && context.includes("<amb ")
+              ? 0.92
+              : 0.59,
+        };
+        return Effect.succeed(
+          Object.fromEntries(
+            Object.keys(questions).map((id) => [
+              id,
+              { type: "noul" as const, noul: scores[id] ?? 0 },
+            ]),
+          ),
+        );
+      },
+    };
+    const registry = Layer.succeed(
+      ModelRegistry,
+      selector === "d1"
+        ? makeModelRegistry({ rx_selector: { kind: "d1_2b" } }, { d1DecisionModel })
+        : makeModelRegistry({}, { models: { rx_selector: model } }),
+    );
+    const proposals = await Effect.runPromise(
+      Effect.gen(function* () {
+        const rx = yield* RxSuggestionPipeline;
+        return yield* rx.propose({
+          clinicalContext: "Pneumonia adquirida na comunidade",
+          sources: [
+            {
+              sourceKind: "manual_note",
+              sourceId: "nota",
+              text: "Pneumonia adquirida na comunidade.",
+            },
+            {
+              sourceKind: "audio_transcript",
+              sourceId: "audio",
+              text: "Relata alergia a amoxicilina.",
+              uncertainties: [voiceChoice("u-alergia", "amoxicilina", "amitriptilina", 17)],
+            },
+          ],
+          patient: {
+            patientId,
+            encounterId,
+            pregnant: false,
+            activeAllergies: [],
+            activeMedications: [],
+          },
+          now: date,
+        });
+      }).pipe(
+        Effect.provide(
+          RxSuggestionPipelineLive.pipe(Layer.provide(Layer.merge(registry, RxProtocolPortLive))),
+        ),
+      ),
+    );
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0]).toMatchObject({
+      protocolId: "pneumonia-comunitaria",
+      blocked: true,
+      medications: [],
+      alerts: expect.arrayContaining([
+        expect.objectContaining({ severity: "blocking", code: "renal_data_missing" }),
+      ]),
+      pendingReview: [
+        { uncertaintyId: "u-alergia", targetPath: "protocolId", targetDomain: "prescription" },
+      ],
+    });
+  },
+);
+
+test("Rx selection evaluates catalog IDs and live protocols enforce allergy, renal and dose rules", async () => {
+  const protocolId = ProtocolId.make("rx-test");
+  const protocol: RxProtocol = {
+    protocolId,
+    name: "Protocolo de teste",
+    protocolKind: "outpatient_prescription",
+    careSetting: "outpatient",
+    specialties: ["Teste"],
+    keywords: ["teste"],
+    indications: "clinical test",
+    auditStatus: "legacy_review",
+    issuanceEligible: true,
+    version: "1.0.0",
+    references: [],
+    drugs: [
+      {
+        dcb: "Teste",
+        renameSus: false,
+        dose: { value: 1, unit: "mg" },
+        route: "teste",
+        frequency: "teste",
+        duration: "teste",
+        renalAdjustments: [],
+      },
+    ],
+  };
+  const patient = { patientId, encounterId, activeAllergies: [], activeMedications: [] };
+  const proposal: PrescriptionProposal = {
+    protocolId,
+    patientId,
+    encounterId,
+    approvalRequired: true,
+    blocked: true,
+    medications: [],
+    proposalId: ProposalId.make("rx-proposal"),
+    createdAt: date,
+    alerts: [{ code: "TEST", severity: "blocking", message: "Teste" }],
+    engineStamp: { engine: "rx-protocols", engineVersion: "1.0.0", computedAt: date },
+  };
+  const delegated: unknown[] = [];
+  const port = Layer.succeed(RxProtocolPort, {
+    listProtocols: () => [protocol],
+    getProtocol: (id) => (id === protocolId ? protocol : undefined),
+    findCandidateProtocols: () => [protocol],
+    evaluateProtocol(input) {
+      delegated.push(input);
+      return Effect.succeed(proposal);
+    },
+  });
+  const model = responses(
+    { ids: ["invalid", "outpatient:teste"] },
+    { ids: ["invalid", protocolId, protocolId, "ref-anafilaxia"] },
+  );
+  const registry = Layer.succeed(
+    ModelRegistry,
+    makeModelRegistry({}, { models: { rx_selector: model } }),
+  );
+  const proposals = await Effect.runPromise(
+    Effect.gen(function* () {
+      const rx = yield* RxSuggestionPipeline;
+      return yield* rx.propose({ patient, clinicalContext: "Revisão de teste", now: date });
+    }).pipe(
+      Effect.provide(RxSuggestionPipelineLive.pipe(Layer.provide(Layer.merge(registry, port)))),
+    ),
+  );
+  expect(delegated).toEqual([{ protocolId, patient, now: date }]);
+  expect(proposals).toEqual([proposal]);
+  expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).not.toContain(patientId);
+
+  const drug = {
+    dcb: "hidroxizina",
+    renameSus: false,
+    dose: { value: 25, unit: "mg" as const },
+    route: "oral",
+    frequency: "sintética",
+    duration: "sintética",
+  };
+  const audio = {
+    sourceKind: "audio_transcript" as const,
+    sourceId: "audio",
+    text: "Usa hidralazina 25 mg.",
+    uncertainties: [voiceChoice("u-droga", "hidralazina", "hidroxizina", 4)],
+  };
+  const contexts: string[] = [];
+  const selector: DecisionModel = {
+    decide: (context, questions) => {
+      contexts.push(context);
+      return Effect.succeed(
+        Object.fromEntries(
+          Object.keys(questions).map((id) => [id, { type: "noul" as const, noul: 0.99 }]),
+        ),
+      );
+    },
+  };
+  const decision = Layer.succeed(
+    ModelRegistry,
+    makeModelRegistry({ rx_selector: { kind: "d1_2b" } }, { d1DecisionModel: selector }),
+  );
+  const prescriptionFixture = Layer.succeed(RxProtocolPort, {
+    listProtocols: () => [protocol],
+    findCandidateProtocols: () => [protocol],
+    getProtocol: () => protocol,
+    evaluateProtocol: () =>
+      Effect.succeed({ ...proposal, medications: [drug], alerts: [], blocked: false }),
+  });
+  const [ambiguous, resolved] = await Effect.runPromise(
+    Effect.gen(function* () {
+      const rx = yield* RxSuggestionPipeline;
+      const get = (notes: string) =>
+        rx
+          .propose({
+            patient,
+            clinicalContext: audio.text,
+            sources: [
+              audio,
+              {
+                sourceKind: "audio_transcript",
+                sourceId: "outro",
+                text: "Idade 25 anos.",
+                uncertainties: [voiceChoice("u-idade", "25", "35", 6)],
+              },
+              { sourceKind: "manual_note", sourceId: "nota", text: notes },
+            ],
+          })
+          .pipe(Effect.map((cards) => cards[0]));
+      return [yield* get(""), yield* get("Usa hidroxizina 25 mg.")];
+    }).pipe(
+      Effect.provide(
+        RxSuggestionPipelineLive.pipe(Layer.provide(Layer.merge(decision, prescriptionFixture))),
+      ),
+    ),
+  );
+  expect(ambiguous?.medications[0]).toMatchObject({
+    ...drug,
+    pendingReview: [
+      { uncertaintyId: "u-droga", targetDomain: "prescription", targetPath: "medications.0" },
+    ],
+  });
+  expect(ambiguous?.pendingReview).toEqual(ambiguous?.medications[0]?.pendingReview);
+  expect(resolved?.medications).toEqual([drug]);
+  expect(resolved?.pendingReview ?? []).toEqual([]);
+  expect(resolved?.resolvedByDoctorNoteIds).toEqual(["u-droga"]);
+  expect(contexts[0]).toContain("hidralazina");
+  expect(contexts.at(-1)).toContain("Usa hidroxizina 25 mg.");
+  expect(contexts.at(-1)).not.toContain("hidralazina");
+
+  for (const fixture of [
+    {
+      protocolId: "faringoamigdalite-estreptococica",
+      clinicalContext: "Faringite",
+      creatinine: 0.8,
+      activeAllergies: [{ substance: "Beta-lactâmicos" }],
+      blockingCode: "cross_reactive_allergy",
+    },
+    {
+      protocolId: "diabetes-tipo-2-inicial",
+      clinicalContext: "Diabetes",
+      creatinine: 2.5,
+      activeAllergies: [],
+      blockingCode: "renal_block",
+    },
+    {
+      protocolId: "diabetes-tipo-2-inicial",
+      clinicalContext: "Diabetes",
+      creatinine: 0.8,
+      activeAllergies: [],
+      blockingCode: null,
+    },
+  ]) {
+    const group =
+      fixture.protocolId === "faringoamigdalite-estreptococica"
+        ? "outpatient:otorrinolaringologia-e-oftalmologia"
+        : "outpatient:endocrinologia-e-eletrolitos";
+    const liveModel = responses({ ids: [group] }, { ids: [fixture.protocolId] });
+    const liveRegistry = Layer.succeed(
+      ModelRegistry,
+      makeModelRegistry({}, { models: { rx_selector: liveModel } }),
+    );
+    const liveProposals = await Effect.runPromise(
+      Effect.gen(function* () {
+        const rx = yield* RxSuggestionPipeline;
+        return yield* rx.propose({
+          clinicalContext: fixture.clinicalContext,
+          patient: {
+            patientId,
+            encounterId,
+            ageYears: 65,
+            sex: "female",
+            pregnant: false,
+            unstableCreatinine: false,
+            kidneyReplacementTherapy: false,
+            serumCreatinineMgDl: fixture.creatinine,
+            ...(fixture.protocolId === "faringoamigdalite-estreptococica" && {
+              egfrMlMin173m2: 80,
+              weightKg: 65,
+              heightCm: 165,
+            }),
+            activeAllergies: fixture.activeAllergies,
+            activeMedications: [],
+          },
+          now: date,
+        });
+      }).pipe(
+        Effect.provide(
+          RxSuggestionPipelineLive.pipe(
+            Layer.provide(Layer.merge(liveRegistry, RxProtocolPortLive)),
+          ),
+        ),
+      ),
+    );
+    expect(JSON.stringify(liveModel.doGenerateCalls[1]?.prompt)).toContain(
+      `Correspondências preliminares: ${fixture.protocolId}`,
+    );
+    expect(liveProposals).toHaveLength(1);
+    const [liveProposal] = liveProposals;
+    expect(liveProposal).toMatchObject({
+      protocolId: fixture.protocolId,
+      patientId,
+      encounterId,
+      blocked: fixture.blockingCode !== null,
+      approvalRequired: true,
+      engineStamp: { engine: "medcalc-lean", computedAt: date },
+    });
+    expect(
+      liveProposal?.alerts
+        .filter(({ severity }) => severity === "blocking")
+        .map(({ code }) => code),
+    ).toEqual(fixture.blockingCode ? [fixture.blockingCode] : []);
+    expect(liveProposal?.medications.map(({ dcb }) => dcb)).toEqual(
+      fixture.blockingCode ? [] : ["cloridrato de metformina"],
+    );
+  }
+});
+
+test("transcription streams previews and a stable final turn, then reconciles speaker asynchronously", async () => {
+  const streamId = AudioStreamId.make("audio-test");
+  const frames = Stream.succeed(new Uint8Array([3, 7]));
+  const layer = transcriptionEngineLayer({
+    recognize: (input) =>
+      input.frames.pipe(
+        Stream.flatMap((frame) => {
+          expect([...frame]).toEqual([3, 7]);
+          const updates: RecognizedTurn[] = [
+            { kind: "interim", text: "Olá", speaker: "unknown", startedAtMs: 0, updatedAtMs: 20 },
+            {
+              kind: "interim",
+              text: "Olá, tudo",
+              speaker: "unknown",
+              startedAtMs: 0,
+              updatedAtMs: 50,
+            },
+            {
+              kind: "final",
+              text: "Olá, tudo bem?",
+              speaker: "unknown",
+              startedAtMs: 0,
+              endedAtMs: 70,
+            },
+          ];
+          return Stream.fromIterable(updates);
+        }),
+      ),
+  });
+  const program = Effect.gen(function* () {
+    const engine = yield* TranscriptionEngine;
+    return yield* Stream.runCollect(
+      engine.transcribe({ streamId, encounterId, patientId, frames }),
+    );
+  }).pipe(Effect.provide(layer));
+  const events = [...(await Effect.runPromise(program))];
+  expect(events.map(({ kind, sequence }) => [kind, sequence])).toEqual([
+    ["interim", 0],
+    ["interim", 0],
+    ["final", 0],
+  ]);
+  const final = events.find((event) => event.kind === "final");
+  if (!final) throw new Error("Missing consolidated turn");
+  expect(final.turnId).toBe(TranscriptTurnId.make("audio-test:0"));
+  const reconciled = await Effect.runPromise(
+    reconcileDiarization([final], async ([turn]) => {
+      await Promise.resolve();
+      return turn ? new Map([[turn.turnId, "patient"]]) : new Map();
+    }),
+  );
+  expect(reconciled).toEqual([{ ...final, speaker: "patient", diarizationReconciled: true }]);
+  expect(final).toMatchObject({ speaker: "unknown", diarizationReconciled: false });
+});
+
+test("OCR refinement sends de-identified labels and reads values only from the original line", async () => {
+  const report = {
+    pages: [{ page: 1, text: "CREA Ana Pessoa: 1,79 mg/dL\nResultado ausente: <0,8", blocks: [] }],
+  } as const;
+  const cloud = new MockLanguageModelV4({
+    doGenerate: async ({ prompt }) => {
+      const sent = JSON.stringify(prompt);
+      expect(sent).toContain("[PII_NAME_1]");
+      expect(sent).not.toMatch(/Ana Pessoa|1,79|mg\/dL|0,8/u);
+      return textResponse(
+        JSON.stringify({
+          choices: [
+            { index: 0, analyte: "creatinine" },
+            { index: 12, analyte: "potassium" },
+          ],
+        }),
+      );
+    },
+  });
+  const registry = makeModelRegistry(
+    { scribe: provider },
+    {
+      allowlist,
+      models: { scribe: cloud, deidentifier: detector([{ text: "Ana Pessoa", category: "name" }]) },
+    },
+  );
+  const labels = await Effect.runPromise(
+    refineLabLabels(report, contextPii).pipe(Effect.provideService(ModelRegistry, registry)),
+  );
+  const rows = extractReportLabs(report, "sample", labels);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    analyte: "creatinine",
+    value: 1.79,
+    unit: "mg/dL",
+    collectionDate: null,
+    evidence: { page: 1, excerpt: "CREA Ana Pessoa: 1,79 mg/dL" },
+  });
+});

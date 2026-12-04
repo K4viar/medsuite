@@ -1,0 +1,278 @@
+import { expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { MockLanguageModelV4 } from "ai/test";
+import { Schema } from "effect";
+import { assistantThreadSchema } from "@medsuite/contracts/ai/assistant";
+import { consultationOutputSchema } from "@medsuite/contracts/consultation";
+import { userListOutputSchema } from "@medsuite/contracts/auth";
+import { createNativeHttpFixture, nativeSyntheticPassphrase } from "./native-http-helpers";
+
+const threads = "/api/assistant/threads";
+const usage = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 10, text: 10, reasoning: undefined },
+};
+const finishReason = { unified: "stop", raw: "stop" } as const;
+const decodeThread = Schema.decodeUnknownSync(assistantThreadSchema);
+const decodeThreads = Schema.decodeUnknownSync(Schema.Array(assistantThreadSchema));
+
+test("assistant HTTP stores encrypted conversations and isolates ownership, patient sources and cancelled streams", async () => {
+  const ownFinding = "ALERGIA_SINTETICA_ASSISTENTE_942a";
+  const foreignFinding = "ACHADO_DE_OUTRO_PACIENTE_ea2c";
+  const privateMessage = "MENSAGEM_CLINICA_SINTETICA_3720";
+  const privateReply = "RESPOSTA_CLINICA_SINTETICA_6846";
+  const model = new MockLanguageModelV4({
+    doGenerate: async ({ prompt, responseFormat }) => {
+      if (responseFormat?.type === "json") {
+        expect(JSON.stringify(prompt)).toContain("Rascunho original");
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                proposedText: "Rascunho revisado.",
+                summary: "Pontuação.",
+                sourceNumbers: [],
+              }),
+            },
+          ],
+          finishReason,
+          usage,
+          warnings: [],
+        };
+      }
+      return { content: [{ type: "text", text: privateReply }], finishReason, usage, warnings: [] };
+    },
+    doStream: async ({ prompt, abortSignal }) => {
+      const promptText = JSON.stringify(prompt);
+      expect(promptText).toContain(ownFinding);
+      expect(promptText).not.toContain(foreignFinding);
+      expect(promptText).not.toContain("avaliação retirada");
+      expect(promptText).toContain("Nota manual atual");
+      return {
+        stream: new ReadableStream({
+          start(controller) {
+            controller.enqueue({ type: "stream-start", warnings: [] });
+            controller.enqueue({ type: "text-start", id: "a" });
+            controller.enqueue({ type: "text-delta", id: "a", delta: privateReply });
+            if (promptText.includes("Solicitação para interromper")) {
+              abortSignal?.addEventListener("abort", () => controller.close(), { once: true });
+              return;
+            }
+            controller.enqueue({ type: "text-delta", id: "a", delta: " [Fonte 1]" });
+            controller.enqueue({ type: "text-end", id: "a" });
+            controller.enqueue({ type: "finish", finishReason, usage });
+            controller.close();
+          },
+        }),
+      };
+    },
+  });
+  const api = await createNativeHttpFixture({ models: { models: { scribe: model } } });
+  try {
+    const first = await api.patient();
+    const other = await api.patient("52998224725");
+    for (const [patient, label] of [
+      [first, ownFinding],
+      [other, foreignFinding],
+    ] as const) {
+      expect(
+        (
+          await api.send("/api/patient-safety", "POST", {
+            patientId: patient.id,
+            category: "allergy",
+            label,
+          })
+        ).status,
+      ).toBe(201);
+    }
+    const started = await api.send("/api/consultations/start", "POST", { patientId: first.id });
+    expect(started.status).toBe(201);
+    const { consultation } = Schema.decodeUnknownSync(consultationOutputSchema)(
+      await started.json(),
+    );
+    expect(
+      (await api.send(threads, "POST", { patientId: other.id, consultationId: consultation.id }))
+        .status,
+    ).toBe(409);
+
+    const encounterPath = "/api/consultations/" + consultation.id;
+    expect(
+      (
+        await api.send(encounterPath, "PATCH", {
+          assessment: "avaliação retirada",
+          expectedUpdatedAt: consultation.updatedAt,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await api.send(encounterPath + "/draft", "PATCH", {
+          title: consultation.title,
+          consultationDate: consultation.consultationDate,
+          reasonForEncounter: "",
+          assessment: "",
+          plan: "",
+          richTextContentJson: {
+            type: "doc",
+            content: [
+              { type: "paragraph", content: [{ type: "text", text: "Nota manual atual" }] },
+            ],
+          },
+          expectedRevision: null,
+        })
+      ).status,
+    ).toBe(200);
+    const created = await api.send(threads, "POST", {
+      title: "Conversa clínica sintética",
+      consultationId: consultation.id,
+    });
+    expect(created.status).toBe(201);
+    const thread = decodeThread(await created.json());
+    expect(thread.patientId).toBe(first.id);
+    const path = threads + "/" + thread.id;
+    const requestStream = (content: string) =>
+      fetch(api.origin + path + "/messages", {
+        method: "POST",
+        headers: {
+          Origin: api.origin,
+          Cookie: api.cookie,
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify({ content }),
+      });
+
+    const streamed = await requestStream(privateMessage);
+    expect(streamed.status).toBe(200);
+    expect(streamed.headers.get("content-type")).toContain("text/event-stream");
+    expect(streamed.headers.get("cache-control")).toBe("no-store");
+    const frames = await streamed.text();
+    expect(frames).toContain("event: delta");
+    expect(frames).toContain(privateReply);
+    expect(frames).toContain("event: done");
+    const afterSse = decodeThread(await (await api.send(path)).json());
+    expect(afterSse.messages.map(({ role }) => role)).toEqual(["user", "assistant"]);
+    expect(afterSse.messages[1]?.citations[0]?.excerpt).toContain("Nota manual atual");
+
+    async function interruptGeneration(cancel: () => Promise<Response>) {
+      const pending = await requestStream("Solicitação para interromper");
+      const reader = pending.body!.pipeThrough(new TextDecoderStream()).getReader();
+      try {
+        let emitted = "";
+        while (!emitted.includes(privateReply)) {
+          const chunk = await reader.read();
+          if (chunk.done) throw new Error("Geração terminou antes do primeiro trecho.");
+          emitted += chunk.value;
+        }
+        expect((await cancel()).status).toBe(200);
+        let remaining = "";
+        for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read())
+          remaining += chunk.value;
+        expect(remaining).toContain("Geração interrompida");
+      } finally {
+        await reader.cancel();
+      }
+    }
+    await interruptGeneration(() => api.send(path + "/cancel", "POST"));
+
+    expect(decodeThread(await (await api.send(path)).json()).messages).toHaveLength(2);
+
+    const json = await api.send(path + "/messages", "POST", { content: "Solicitação JSON" });
+    expect(json.status).toBe(201);
+    expect(decodeThread(await json.json()).messages).toHaveLength(4);
+    expect((await api.send(path, "PATCH", { title: "Conversa para restauração" })).status).toBe(
+      200,
+    );
+    expect((await api.send(path, "DELETE")).status).toBe(200);
+    expect((await api.send(path)).status).toBe(404);
+    expect(decodeThreads(await (await api.send(threads)).json())).toHaveLength(0);
+    expect(decodeThreads(await (await api.send(threads + "?trashed=true")).json())[0]?.id).toBe(
+      thread.id,
+    );
+    const restored = await api.send(path + "/restore", "POST");
+    expect(restored.status).toBe(200);
+    expect(decodeThread(await restored.json()).messages[0]?.content).toBe(privateMessage);
+
+    const beforeDocument = await (await api.send("/api/consultations/" + consultation.id)).text();
+    const proposal = await api.send("/api/assistant/improve-document", "POST", {
+      consultationId: consultation.id,
+      documentTitle: "Evolução",
+      currentText: "Rascunho original",
+      instruction: "Revise a pontuação",
+    });
+    expect(proposal.status).toBe(200);
+    expect(await proposal.json()).toEqual({
+      proposedText: "Rascunho revisado.",
+      summary: "Pontuação.",
+      citations: [],
+    });
+    expect(await (await api.send("/api/consultations/" + consultation.id)).text()).toBe(
+      beforeDocument,
+    );
+
+    for (const role of ["viewer", "clinician"]) {
+      const account = {
+        name: "Profissional sintético",
+        email: role + "-assistant@example.invalid",
+        crm: "CRM/PR 556677",
+        specialty: "Clínica Geral",
+        password: "SYNTHETIC_ASSISTANT_USER_e961",
+        pin: "6543",
+        role,
+      };
+      const userResult = await api.send("/api/users", "POST", account);
+      expect(userResult.status).toBe(201);
+      const user = Schema.decodeUnknownSync(userListOutputSchema)(await userResult.json()).users[0];
+      const login = await api.send(
+        "/api/auth/sign-in/pin",
+        "POST",
+        { userId: user?.id, pin: account.pin },
+        "",
+      );
+      expect(login.status).toBe(200);
+      const cookie = login.headers
+        .getSetCookie()
+        .map((header) => header.split(";")[0])
+        .join("; ");
+      expect(
+        (await api.send(path + "/messages", "POST", { content: "Acesso indevido" }, cookie)).status,
+      ).toBe(role === "viewer" ? 403 : 404);
+    }
+    await interruptGeneration(() => api.send("/api/vault/lock", "POST", {}));
+    expect(
+      (await api.send("/api/vault/unlock", "POST", { passphrase: nativeSyntheticPassphrase }, ""))
+        .status,
+    ).toBe(200);
+    const relogin = await api.send(
+      "/api/auth/sign-in/password",
+      "POST",
+      { email: api.admin.email, password: api.admin.password },
+      "",
+    );
+    expect(relogin.status).toBe(200);
+    const renewedCookie = relogin.headers
+      .getSetCookie()
+      .map((header) => header.split(";")[0])
+      .join("; ");
+    const reopened = decodeThread(
+      await (await api.send(path, "GET", undefined, renewedCookie)).json(),
+    );
+    expect(reopened.messages.map(({ content }) => content)).toEqual([
+      privateMessage,
+      privateReply + " [1]",
+      "Solicitação JSON",
+      privateReply,
+    ]);
+    for (const name of readdirSync(api.directory).filter((value) =>
+      value.startsWith("clinic.pepvault"),
+    )) {
+      const bytes = readFileSync(join(api.directory, name));
+      expect(bytes.includes(privateMessage)).toBe(false);
+      expect(bytes.includes(privateReply)).toBe(false);
+    }
+  } finally {
+    await api.close();
+  }
+}, 30000);

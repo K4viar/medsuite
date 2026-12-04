@@ -1,0 +1,895 @@
+[
+  {
+    "protocolId": "ref-avc-isquemico-trombolise",
+    "name": "AVC isquêmico - trombólise",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Neurologia"],
+    "keywords": [
+      "AVC isquêmico",
+      "AVCI",
+      "AVC",
+      "trombólise do AVC",
+      "alteplase AVC",
+      "déficit neurológico focal agudo"
+    ],
+    "indications": "Critérios de janela e esquema de trombólise endovenosa no acidente vascular cerebral isquêmico agudo.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 33,
+        "label": "Fonte p033",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 34,
+        "label": "Fonte p034",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0013"],
+    "medicationMentions": [],
+    "consultationEntries": [
+      {
+        "id": "PRT-0013:1",
+        "title": "Esquema descrito na fonte",
+        "text": "Alteplase (rt-PA) — apresentação 50 mg/50 mL\n\n- Dose total descrita: 0,9 mg/kg.\n- Dose máxima: 90 mg.\n- O PDF orienta 10% da dose total em bolus, com o restante em infusão ao longo de 1 hora, por acesso periférico.",
+        "sourcePages": [
+          {
+            "page": 33,
+            "label": "Fonte p033",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0013:2",
+        "title": "Informações ausentes neste trecho",
+        "text": "- Critérios de elegibilidade e janela terapêutica.\n- Contraindicações e avaliação de hemorragia.\n- Meta pressórica, monitorização e condutas diante de complicações.\n\nConferir esses itens em protocolo atualizado antes da decisão clínica.",
+        "sourcePages": [
+          {
+            "page": 33,
+            "label": "Fonte p033",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-cefaleia-primaria",
+    "name": "Cefaleia primária",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Neurologia"],
+    "keywords": ["cefaleia primária", "cefaleia tensional", "cefaleia aguda", "dor de cabeça"],
+    "indications": "Analgesia oral e venosa na cefaleia primária após exclusão de sinais de alarme.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 27,
+        "label": "Fonte p027",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 28,
+        "label": "Fonte p028",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0010"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0044",
+        "dcb": "Dexametasona"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0010:1",
+        "title": "Medicações intravenosas descritas",
+        "text": "Cetoprofeno — 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, administrada em 20 minutos.\n- Pediatria: 1 a 6 anos, 1 mg/kg/dose a cada 8 horas; 7 a 11 anos, 25 mg/dose a cada 8 horas.\n\nDexametasona — 10 mg/2,5 mL\n\n- Uma ampola EV em bolus ou IM.\n- Pediatria: dose anti-inflamatória citada de 0,08 a 0,3 mg/kg/dia, dividida em duas a quatro doses.",
+        "sourcePages": [
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 28,
+            "label": "Fonte p028",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0010:2",
+        "title": "Medicações orais descritas",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 28,
+            "label": "Fonte p028",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0010:3",
+        "title": "Precauções",
+        "text": "A fonte recomenda considerar cefaleia por uso excessivo de analgésicos. Confirmar contraindicações dos AINEs e doses ajustadas ao paciente.",
+        "sourcePages": [
+          {
+            "page": 27,
+            "label": "Fonte p027",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 28,
+            "label": "Fonte p028",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-crise-convulsiva",
+    "name": "Crise convulsiva",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Neurologia"],
+    "keywords": [
+      "crise convulsiva",
+      "convulsão",
+      "estado de mal epiléptico",
+      "status epilepticus",
+      "crise tônico-clônica"
+    ],
+    "indications": "Abordagem escalonada da crise convulsiva ativa e estado de mal epiléptico no pronto-socorro.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 34,
+        "label": "Fonte p034",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 35,
+        "label": "Fonte p035",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 36,
+        "label": "Fonte p036",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0015"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0058",
+        "dcb": "Fenitoína"
+      },
+      {
+        "sourceId": "FRM-0059",
+        "dcb": "Fenobarbital"
+      },
+      {
+        "sourceId": "FRM-0045",
+        "dcb": "Diazepam"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0110",
+        "dcb": "Propofol"
+      },
+      {
+        "sourceId": "FRM-0126",
+        "dcb": "Tiopental"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0015:1",
+        "title": "Com acesso venoso",
+        "text": "Diazepam — 10 mg/2 mL\n\n- O guia indica 1 ampola IV em bolus lento.\n- Dose pediátrica: 0,1 a 0,3 mg/kg/dose, máximo de 10 mg.",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 35,
+            "label": "Fonte p035",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0015:2",
+        "title": "Sem acesso venoso",
+        "text": "Midazolam — 10 mg IM\n\n- A fonte indica 1 ampola IM.\n- Dose pediátrica: 0,25 a 0,5 mg/kg/dose, máximo de 10 mg.",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 35,
+            "label": "Fonte p035",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0015:3",
+        "title": "Persistência da crise após 5 minutos",
+        "text": "O material orienta repetir um benzodiazepínico:\n\n- Diazepam 10 mg/2 mL: uma ampola IV em bolus lento; ou\n- Midazolam 10 mg: uma ampola IM.",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 35,
+            "label": "Fonte p035",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0015:4",
+        "title": "Fenitoína",
+        "text": "Fenitoína — 250 mg/5 mL\n\n- Dose de ataque descrita: 20 mg/kg.\n- Exemplo dado: paciente com 68 kg, dose calculada de 1.360 mg.\n- O guia usa, no exemplo, 6 ampolas (1.500 mg) em 250 mL de SF 0,9%, infundidos ao longo de 1 hora.\n- Manutenção descrita: 100 mg em 100 mL de SF 0,9% a cada 8 horas.\n\nExemplo não equivale ao cálculo\n\nA fonte arredonda 1.360 mg para 1.500 mg no exemplo. Recalcular, verificar dose máxima e velocidade de infusão segundo protocolo vigente.",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 35,
+            "label": "Fonte p035",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0015:5",
+        "title": "Fenobarbital",
+        "text": "Fenobarbital — 200 mg/2 mL\n\n- A fonte orienta diluir cinco ampolas em 90 mL de NaCl 0,9%, declarando concentração final de 10 mg/mL.\n- Dose citada: 10 mg/kg (equivalente a 1 mL/kg da preparação indicada).",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 35,
+            "label": "Fonte p035",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0015:6",
+        "title": "Refratariedade persistente: via aérea e sedação",
+        "text": "O guia passa a mencionar intubação orotraqueal e descreve:\n\nMidazolam — 50 mg/10 mL\n\n- 3 ampolas em 120 mL de NaCl 0,9%; concentração declarada de 1 mg/mL.\n- Ataque: 0,2 mg/kg EV.\n- Manutenção: 0,1 a 0,4 mg/kg/h.\n\nPropofol — 200 mg/20 mL\n\n- Uma ampola em 180 mL de NaCl 0,9%; concentração declarada de 1 mg/mL.\n- Ataque: 1 a 2 mg/kg EV.\n- Manutenção: 5 a 10 mg/kg/h.\n\nTiopental — 500 mg por frasco\n\n- Dois frascos em 40 mL de NaCl 0,9%; concentração declarada de 25 mg/mL.\n- Ataque: 100 a 250 mg EV.\n- Manutenção: 3 a 5 mg/kg/h.\n\nNão interpretar os sinais \"+\" como ordem de associação\n\nA disposição gráfica no guia não define adequadamente alternativas, simultaneidade ou sequência desses sedativos. É obrigatório consultar protocolo especializado e monitorizar função cardiovascular e respiratória.",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 35,
+            "label": "Fonte p035",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 36,
+            "label": "Fonte p036",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-enxaqueca",
+    "name": "Enxaqueca",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Neurologia"],
+    "keywords": [
+      "enxaqueca",
+      "migrânea",
+      "crise de enxaqueca",
+      "cefaleia pulsátil com fotofobia",
+      "sumatriptano"
+    ],
+    "indications": "Analgesia escalonada, antieméticos e triptanos no pronto-socorro e alta para crise de enxaqueca.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 29,
+        "label": "Fonte p029",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 30,
+        "label": "Fonte p030",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 31,
+        "label": "Fonte p031",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 32,
+        "label": "Fonte p032",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0011"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0040",
+        "dcb": "Clorpromazina"
+      },
+      {
+        "sourceId": "FRM-0031",
+        "dcb": "Cetorolaco"
+      },
+      {
+        "sourceId": "FRM-0044",
+        "dcb": "Dexametasona"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0094",
+        "dcb": "Naproxeno"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      },
+      {
+        "sourceId": "FRM-0120",
+        "dcb": "Sumatriptano"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0011:1",
+        "title": "Analgesia",
+        "text": "Dipirona — 1.000 mg/2 mL\n\n- O guia descreve 1 a 2 ampolas EV.\n- Pediatria: 15 mg/kg/dose.\n\nAlternativa: paracetamol 750 mg VO\n\n- A cada 6 horas, segundo a fonte.\n- Pediatria: 10 a 15 mg/kg/dose a cada 6 horas.",
+        "sourcePages": [
+          {
+            "page": 29,
+            "label": "Fonte p029",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 30,
+            "label": "Fonte p030",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 31,
+            "label": "Fonte p031",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0011:2",
+        "title": "Anti-inflamatórios",
+        "text": "Cetoprofeno — 100 mg/2 mL\n\n- O material descreve 2 mL EV a cada 12 horas.\n- Pediatria: 1 a 6 anos, 1 mg/kg/dose a cada 8 horas; 7 a 11 anos, 25 mg/dose a cada 8 horas.\n\nAlternativa: cetorolaco\n\n- 10 a 30 mg VO ou EV.\n- Pediatria: 0,5 mg/kg a cada 6 horas, segundo o guia.",
+        "sourcePages": [
+          {
+            "page": 29,
+            "label": "Fonte p029",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 30,
+            "label": "Fonte p030",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 31,
+            "label": "Fonte p031",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0011:3",
+        "title": "Antiemético com possível benefício na cefaleia",
+        "text": "Metoclopramida — apresentação descrita como 10 mg/mL\n\n- Uma ampola EV.\n- Alternativas citadas: bromoprida 10 mg VO/EV ou ondansetrona 4 a 8 mg EV.\n\nA fonte observa que a metoclopramida também pode contribuir para o alívio da cefaleia. Recomenda avaliar e corrigir desidratação quando presente, sobretudo com vômitos recorrentes.",
+        "sourcePages": [
+          {
+            "page": 29,
+            "label": "Fonte p029",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 30,
+            "label": "Fonte p030",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 31,
+            "label": "Fonte p031",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0011:4",
+        "title": "Clorpromazina: esquemas alternativos descritos",
+        "text": "Clorpromazina — 5 mg/mL, ampola de 5 mL\n\n- A fonte descreve ataque de 0,1 mg/kg EV em 3 minutos.\n- Descreve manutenção de 0,7 mg/kg em bomba por 30 minutos, repetível até três vezes.\n\nOU, via IM: 25 mg IM, uma ampola de 5 mg/mL.\n\nOU, solução oral de 4%: 3 a 10 gotas VO a cada 6 ou 8 horas, conforme tolerância.\n\nRevisar antes de usar\n\nA administração de clorpromazina e os esquemas de infusão descritos exigem conferência especial. A fonte alerta para hipotensão.",
+        "sourcePages": [
+          {
+            "page": 29,
+            "label": "Fonte p029",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 30,
+            "label": "Fonte p030",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 31,
+            "label": "Fonte p031",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0011:5",
+        "title": "Triptanos e outras opções",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 29,
+            "label": "Fonte p029",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 30,
+            "label": "Fonte p030",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 31,
+            "label": "Fonte p031",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0011:6",
+        "title": "Opções de alta mencionadas",
+        "text": "Sumatriptano + naproxeno 50/500 mg\n\n- Um comprimido no início da crise; repetir após 2 horas se necessário.\n- Dose máxima indicada: dois comprimidos ao dia.\n\nAlternativas listadas\n\n- Naproxeno 500 mg VO: a cada 12 horas.\n- Dipirona 1 g VO: a cada 6 horas.\n- Cetoprofeno 100 mg/2 mL EV: uma ampola em 100 mL de SF 0,9%, infundida em 20 minutos.\n- Dexametasona 10 mg/2,5 mL: uma ampola EV ou IM.\n\nO guia recomenda seguimento ambulatorial após melhora e investigação de causas secundárias em casos refratários.",
+        "sourcePages": [
+          {
+            "page": 29,
+            "label": "Fonte p029",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 30,
+            "label": "Fonte p030",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 31,
+            "label": "Fonte p031",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-paralisia-de-bell",
+    "name": "Paralisia de Bell",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Neurologia"],
+    "keywords": [
+      "paralisia de Bell",
+      "paralisia facial periférica",
+      "paralisia do nervo facial",
+      "lagoftalmo"
+    ],
+    "indications": "Corticoterapia oral, avaliação de antiviral e cuidados de proteção ocular na paralisia facial periférica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 34,
+        "label": "Fonte p034",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0014"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0001",
+        "dcb": "Aciclovir"
+      },
+      {
+        "sourceId": "FRM-0109",
+        "dcb": "Prednisona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0014:1",
+        "title": "Medicamentos citados",
+        "text": "Prednisona\n\n- A fonte descreve 1 mg/kg/dia, por 7 a 10 dias.\n\nAciclovir 400 mg\n\n- O guia indica 1 comprimido VO a cada 4 horas, por 10 dias, omitindo a dose da madrugada (cinco tomadas durante o período acordado).",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0014:2",
+        "title": "Proteção ocular",
+        "text": "Colírio lubrificante\n\n- Uma gota no olho acometido a cada 1 a 2 horas para evitar ressecamento da córnea.\n- Exemplos: hipromelose ou hialuronato de sódio.\n\nPomada oftálmica (Epitegel®)\n\n- Aplicação noturna na região peripalpebral, segundo o guia.\n\nCuidados adicionais\n\n- Tampão ocular durante o sono, quando necessário.\n- Fisioterapia facial.",
+        "sourcePages": [
+          {
+            "page": 34,
+            "label": "Fonte p034",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-vertigem",
+    "name": "Vertigem",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Neurologia", "Otorrinolaringologia e oftalmologia"],
+    "keywords": ["vertigem", "síndrome vertiginosa", "labirintite", "tontura rotatória", "VPPB"],
+    "indications": "Controle sintomático agudo de vertigem periférica após exclusão de causas centrais.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 32,
+        "label": "Fonte p032",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 33,
+        "label": "Fonte p033",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0012"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0137",
+        "dcb": "Cinarizina"
+      },
+      {
+        "sourceId": "FRM-0047",
+        "dcb": "Dimenidrinato"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0012:1",
+        "title": "Administração endovenosa citada",
+        "text": "Dimenidrinato + piridoxina (Dramin® B6)\n\n- O guia descreve uma apresentação identificada como 50 mg, administrada EV a cada 6 horas.",
+        "sourcePages": [
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 33,
+            "label": "Fonte p033",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0012:2",
+        "title": "Opções orais descritas",
+        "text": "| Medicamento | Esquema da fonte |\n| --- | --- |\n| Dimenidrinato 50 mg | 1 comprimido a cada 4 ou 6 horas |\n| Cinarizina 25 mg | 1 comprimido a cada 8 horas |\n| Meclozina 50 mg | 1 comprimido a cada 8 horas |\n| Dimenidrinato + piridoxina 50/10 mg | 1 comprimido a cada 4 horas; máximo informado de 8 comprimidos/dia |",
+        "sourcePages": [
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 33,
+            "label": "Fonte p033",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0012:3",
+        "title": "Precauções",
+        "text": "O guia menciona anti-histamínicos, benzodiazepínicos e antieméticos como supressores vestibulares.\n\nPara vertigem refratária ou com sinais neurológicos focais, recomenda investigar etiologia central e cita o exame HINTS.\n\nHINTS exige treinamento e indicação correta\n\nNão utilizar HINTS indiscriminadamente para toda tontura. Considerar síndrome vestibular aguda e treinamento adequado para interpretá-lo.",
+        "sourcePages": [
+          {
+            "page": 32,
+            "label": "Fonte p032",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 33,
+            "label": "Fonte p033",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

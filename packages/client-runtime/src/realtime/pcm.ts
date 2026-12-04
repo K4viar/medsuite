@@ -1,0 +1,288 @@
+import { Schema } from "effect";
+import {
+  AudioStreamConfig,
+  audioFinalizationTimeoutMs,
+  audioStartTimeoutMs,
+} from "@medsuite/contracts/realtime/audio-stream";
+import { AudioStreamId } from "@medsuite/contracts/primitives/ids";
+import {
+  encounterBinaryKind,
+  type EncounterClientControl,
+  type EncounterServerMessage,
+} from "@medsuite/contracts/realtime/protocol";
+
+type Control = typeof EncounterClientControl.Type;
+type Message = typeof EncounterServerMessage.Type;
+type AudioControl = Extract<Control, { streamId: string }>;
+
+export type PcmAudioStatus =
+  | { readonly state: "idle"; readonly warning?: string }
+  | {
+      readonly state: "starting" | "recording" | "resuming" | "stopping";
+      readonly streamId: AudioStreamId;
+      readonly lastAckedSequence: number;
+      readonly queuedFrames: number;
+    };
+
+export interface PcmAudioStreamSender {
+  start(config?: AudioStreamConfig): Promise<void>;
+  /** Resolves when the frame enters the local queue. Use stop to await delivery and finalization. */
+  pushPcmChunk(pcm: Int16Array | Uint8Array): Promise<void>;
+  stop(): Promise<void>;
+  getStatus(): PcmAudioStatus;
+}
+
+const defaultConfig: AudioStreamConfig = {
+  sampleRateHz: 16000,
+  channels: 1,
+  encoding: "pcm_s16le",
+  frameDurationMs: 250,
+  ttlSeconds: 300,
+};
+const maxQueuedFrames = 120;
+const maxSequence = 0xffffffff;
+const decodeConfig = Schema.decodeUnknownSync(AudioStreamConfig);
+
+type Pending = "start" | "resume" | "stop" | number;
+type Delivery =
+  | { kind: "new" | "resuming" | "ready" }
+  | { kind: "awaiting"; reply: Pending; timeout: ReturnType<typeof setTimeout> };
+
+interface Recording {
+  id: AudioStreamId;
+  config: AudioStreamConfig;
+  frames: Map<number, Uint8Array<ArrayBuffer>>;
+  nextSequence: number;
+  lastAck: number;
+  delivery: Delivery;
+  start: ReturnType<typeof Promise.withResolvers<void>>;
+  stop?: ReturnType<typeof Promise.withResolvers<void>>;
+}
+
+function encodePcm(id: AudioStreamId, sequence: number, pcm: Int16Array | Uint8Array) {
+  const frame = new Uint8Array(41 + pcm.byteLength);
+  frame[0] = encounterBinaryKind.pcm;
+  frame.set(new TextEncoder().encode(id), 1);
+  const view = new DataView(frame.buffer);
+  view.setUint32(37, sequence);
+  if (pcm instanceof Int16Array) {
+    for (let index = 0; index < pcm.length; index++) {
+      view.setInt16(41 + index * 2, pcm[index] ?? 0, true);
+    }
+  } else {
+    frame.set(pcm, 41);
+  }
+  return frame;
+}
+
+export function bindAudioSender(transport: {
+  connect(): void;
+  send(message: AudioControl | Uint8Array<ArrayBuffer>): void;
+  interrupt(): void;
+}) {
+  let recording: Recording | undefined;
+  let online = false;
+  let failure: Error | undefined;
+  let stopWarning: string | undefined;
+
+  function reset(error?: Error) {
+    const current = recording;
+    recording = undefined;
+    if (!current) return;
+    if (current.delivery.kind === "awaiting") clearTimeout(current.delivery.timeout);
+    for (const frame of current.frames.values()) frame.fill(0);
+    current.frames.clear();
+    failure = error;
+    if (error) {
+      current.start.reject(error);
+      current.stop?.reject(error);
+    } else {
+      current.stop?.resolve();
+    }
+  }
+
+  function send(
+    current: Recording,
+    message: AudioControl | Uint8Array<ArrayBuffer>,
+    reply: Pending,
+  ) {
+    current.delivery = {
+      kind: "awaiting",
+      reply,
+      timeout: setTimeout(
+        () => transport.interrupt(),
+        reply === "stop"
+          ? audioFinalizationTimeoutMs + 5_000
+          : reply === "start"
+            ? audioStartTimeoutMs + 5_000
+            : 15_000,
+      ),
+    };
+    try {
+      transport.send(message);
+    } catch {
+      transport.interrupt();
+    }
+  }
+
+  function drain() {
+    if (!online || !recording) return;
+    const { id: streamId, lastAck, config, delivery } = recording;
+    const control = { version: 1, streamId } as const;
+    switch (delivery.kind) {
+      case "new":
+        send(recording, { ...control, type: "audio.start", config }, "start");
+        return;
+      case "resuming":
+        send(recording, { ...control, type: "audio.resume", fromSequence: lastAck + 1 }, "resume");
+        return;
+      case "ready": {
+        const sequence = lastAck + 1;
+        const frame = recording.frames.get(sequence);
+        if (frame) send(recording, frame, sequence);
+        else if (recording.stop) send(recording, { ...control, type: "audio.stop" }, "stop");
+        return;
+      }
+      case "awaiting":
+        return;
+    }
+  }
+
+  const sender: PcmAudioStreamSender = {
+    async start(config = defaultConfig) {
+      if (recording) throw new Error("Já existe uma captura de áudio.");
+      const validated = decodeConfig(config);
+      if (validated.ttlSeconds > 86400) throw new Error("Prazo de retenção de áudio inválido.");
+      failure = undefined;
+      stopWarning = undefined;
+      const start = Promise.withResolvers<void>();
+      recording = {
+        id: AudioStreamId.make(crypto.randomUUID()),
+        config: validated,
+        frames: new Map(),
+        nextSequence: 0,
+        lastAck: -1,
+        delivery: { kind: "new" },
+        start,
+      };
+      try {
+        transport.connect();
+        drain();
+      } catch (error) {
+        reset(error instanceof Error ? error : new Error("Não foi possível iniciar a captura."));
+      }
+      return start.promise;
+    },
+    async pushPcmChunk(pcm) {
+      if (failure) throw failure;
+      if (!recording || recording.stop) throw new Error("A captura de áudio não está ativa.");
+      if (pcm.byteLength !== recording.config.frameDurationMs * 32)
+        throw new Error("Tamanho do quadro de áudio inválido.");
+      if (recording.frames.size >= maxQueuedFrames)
+        throw new Error("Fila de áudio cheia. Aguarde a reconexão.");
+      const sequence = recording.nextSequence;
+      if (sequence > maxSequence) throw new Error("Limite da sequência de áudio atingido.");
+      recording.frames.set(sequence, encodePcm(recording.id, sequence, pcm));
+      recording.nextSequence++;
+      drain();
+    },
+    async stop() {
+      if (failure) throw failure;
+      if (!recording) return;
+      if (recording.delivery.kind === "new") {
+        reset(new Error("Início da gravação cancelado."));
+        return;
+      }
+      recording.stop ??= Promise.withResolvers<void>();
+      const done = recording.stop.promise;
+      if (recording.delivery.kind === "awaiting" && recording.delivery.reply === "start") {
+        clearTimeout(recording.delivery.timeout);
+        recording.start.reject(new Error("Início da gravação cancelado."));
+        send(recording, { version: 1, type: "audio.stop", streamId: recording.id }, "stop");
+      } else drain();
+      return done;
+    },
+    getStatus() {
+      if (!recording) return { state: "idle", ...(stopWarning && { warning: stopWarning }) };
+      return {
+        state: recording.stop ? "stopping" : deliveryStatus(recording.delivery),
+        streamId: recording.id,
+        lastAckedSequence: recording.lastAck,
+        queuedFrames: recording.frames.size,
+      };
+    },
+  };
+
+  return {
+    sender,
+    online() {
+      online = true;
+      drain();
+    },
+    offline() {
+      online = false;
+      if (!recording || recording.delivery.kind === "new") return;
+      const { delivery } = recording;
+      if (delivery.kind === "awaiting") {
+        if (delivery.reply === "stop") {
+          reset(new Error("A conexão caiu antes da confirmação do encerramento da captura."));
+          return;
+        }
+        clearTimeout(delivery.timeout);
+      }
+      recording.delivery = { kind: "resuming" };
+    },
+    reset(error: Error) {
+      online = false;
+      stopWarning = undefined;
+      reset(error);
+    },
+    receive(message: Message) {
+      if (!recording || recording.delivery.kind !== "awaiting") return;
+      const { reply, timeout } = recording.delivery;
+      if (message.type === "error") {
+        if ("streamId" in message.payload && message.payload.streamId !== recording.id) return;
+        reset(new Error(message.payload.message));
+        return;
+      }
+      if (message.type === "audio.stopped" && message.payload.streamId === recording.id) {
+        if (reply === "stop") {
+          stopWarning = message.payload.warning;
+          reset();
+        }
+        return;
+      }
+      if (message.type !== "audio.ack" || message.payload.streamId !== recording.id) return;
+      if (reply === "stop") return;
+      const ack = message.payload.lastAckedSequence;
+      const valid =
+        reply === "resume"
+          ? ack >= recording.lastAck && ack < recording.nextSequence
+          : reply === "start"
+            ? ack === -1
+            : ack === reply;
+      if (!valid) {
+        const error = new Error("Confirmação de sequência de áudio inválida.");
+        reset(error);
+        throw error;
+      }
+      clearTimeout(timeout);
+      recording.lastAck = ack;
+      for (const [sequence, frame] of recording.frames) {
+        if (sequence > ack) break;
+        frame.fill(0);
+        recording.frames.delete(sequence);
+      }
+      recording.delivery = { kind: "ready" };
+      recording.start.resolve();
+      drain();
+    },
+  };
+}
+
+function deliveryStatus(delivery: Delivery): "starting" | "resuming" | "recording" {
+  const phase = delivery.kind === "awaiting" ? delivery.reply : delivery.kind;
+  if (phase === "new" || phase === "start") return "starting";
+  if (phase === "resuming" || phase === "resume") return "resuming";
+  return "recording";
+}

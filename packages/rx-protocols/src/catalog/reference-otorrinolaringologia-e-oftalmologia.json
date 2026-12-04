@@ -1,0 +1,1237 @@
+[
+  {
+    "protocolId": "ref-conjuntivite",
+    "name": "Conjuntivite",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Otorrinolaringologia e oftalmologia"],
+    "keywords": [
+      "conjuntivite",
+      "conjuntivite viral",
+      "conjuntivite bacteriana",
+      "olho vermelho com secreção",
+      "colírio antibiótico"
+    ],
+    "indications": "Diferenciação entre conjuntivite viral e bacteriana aguda, cuidados locais e colírio antibiótico.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 149,
+        "label": "Fonte p149",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0026"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0026:1",
+        "title": "Conjuntivite viral",
+        "text": "Hialuronato de sódio, colírio 1 mg/mL\n\n- O material indica uma gota no olho acometido a cada 4 horas, até melhora.\n- Recomenda manter lágrimas artificiais resfriadas para conforto, conforme tolerância.\n\nMedidas de suporte: compressas frias por 10 minutos a cada 6 horas.",
+        "sourcePages": [
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0026:2",
+        "title": "Conjuntivite bacteriana aguda",
+        "text": "Ciprofloxacino colírio 0,3%\n\n- O guia cita 1 a 2 gotas no olho acometido a cada 2 horas, enquanto acordado, nos primeiros dois dias.\n- Depois, a cada 4 horas por mais 5 dias.",
+        "sourcePages": [
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0026:3",
+        "title": "Precauções",
+        "text": "O documento desaconselha corticosteroides tópicos. Reavaliar imediatamente se houver dor ocular importante, fotofobia, redução da visão ou suspeita de comprometimento corneano.",
+        "sourcePages": [
+          {
+            "page": 149,
+            "label": "Fonte p149",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-epistaxe",
+    "name": "Epistaxe",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Otorrinolaringologia e oftalmologia"],
+    "keywords": ["epistaxe", "sangramento nasal", "tamponamento nasal", "ácido tranexâmico nasal"],
+    "indications": "Medidas compressivas, hemostasia tópica, tamponamento anterior/posterior e profilaxia na epistaxe.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 60,
+        "label": "Fonte p060",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 61,
+        "label": "Fonte p061",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0025"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0132",
+        "dcb": "Ácido tranexâmico"
+      },
+      {
+        "sourceId": "FRM-0003",
+        "dcb": "Adrenalina"
+      },
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0081",
+        "dcb": "Lidocaína"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0025:1",
+        "title": "Medidas iniciais descritas",
+        "text": "- Manter paciente sentado, tronco ereto e cabeça inclinada à frente.\n- Compressão nasal contínua por 15 minutos.\n- Aplicar gelo no dorso nasal por 15 minutos, repetido conforme o guia.\n- Verificar pressão arterial e avaliar gravidade da hemorragia.",
+        "sourcePages": [
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 61,
+            "label": "Fonte p061",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0025:2",
+        "title": "Se persistir sangramento",
+        "text": "A fonte descreve tamponamento nasal anterior e, se necessário, posterior.",
+        "sourcePages": [
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 61,
+            "label": "Fonte p061",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0025:3",
+        "title": "Tamponamento anterior descrito",
+        "text": "- Gaze embebida em lidocaína gel e anestésico com vasoconstritor ou adrenalina.\n- Verificar interrupção do sangramento.\n- Fixar externamente o tampão.",
+        "sourcePages": [
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 61,
+            "label": "Fonte p061",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0025:4",
+        "title": "Tamponamento posterior descrito",
+        "text": "O guia menciona uso de cateter de Foley associado ao tamponamento anterior, incluindo insuflação com 5 a 10 mL de SF 0,9%.\n\nProcedimento requer técnica e supervisão\n\nO material não substitui orientação especializada para tamponamento posterior e controle de via aérea, especialmente em sangramento significativo.",
+        "sourcePages": [
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 61,
+            "label": "Fonte p061",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0025:5",
+        "title": "Ácido tranexâmico: opções mencionadas",
+        "text": "Ácido tranexâmico 250 mg, comprimidos\n\n- Dois comprimidos VO a cada 8 horas.\n\nÁcido tranexâmico 250 mg/5 mL\n\n- O PDF indica 15 a 20 mg/kg EV a cada 6 ou 8 horas.\n\nA própria fonte reconhece que o benefício do ácido tranexâmico na epistaxe é controverso.",
+        "sourcePages": [
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 61,
+            "label": "Fonte p061",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0025:6",
+        "title": "Antibiótico quando tamponamento prolongado",
+        "text": "O guia cita amoxicilina + clavulanato 875/125 mg VO a cada 12 horas durante o período do tampão se sua permanência ultrapassar 72 horas.\n\nProfilaxia não automática\n\nA indicação de antibiótico associada ao tamponamento precisa de reavaliação conforme tipo de tampão, duração e orientação local.",
+        "sourcePages": [
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 61,
+            "label": "Fonte p061",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-faringoamigdalite",
+    "name": "Faringoamigdalite",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Otorrinolaringologia e oftalmologia"],
+    "keywords": [
+      "faringoamigdalite",
+      "amigdalite",
+      "faringite",
+      "odinofagia",
+      "dor de garganta",
+      "exsudato amigdaliano"
+    ],
+    "indications": "Antibioticoterapia parenteral ou oral, alternativas para alérgicos a penicilina e analgesia na faringoamigdalite.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 59,
+        "label": "Fonte p059",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 60,
+        "label": "Fonte p060",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0024"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0015",
+        "dcb": "Benzilpenicilina benzatina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0108",
+        "dcb": "Prednisolona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0024:1",
+        "title": "Penicilina benzatina intramuscular",
+        "text": "Penicilina benzatina 1,2 milhão UI\n\n- O guia indica aplicação IM em dose única.\n- Pediatria: 600 mil UI se peso inferior a 27 kg; 1,2 milhão UI se acima de 27 kg.",
+        "sourcePages": [
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0024:2",
+        "title": "Opções orais listadas",
+        "text": "Amoxicilina + clavulanato 875/125 mg\n\n- Um comprimido VO a cada 12 horas, por 10 dias.\n- Pediatria: 50 a 90 mg/kg/dia, divididos a cada 12 horas.\n\nAmoxicilina + clavulanato 500/125 mg (SUS)\n\n- Um comprimido VO a cada 8 horas, por 10 dias.\n- Pediatria: 50 a 90 mg/kg/dia, divididos a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0024:3",
+        "title": "Alergia a penicilinas: alternativa citada",
+        "text": "Azitromicina 500 mg\n\n- Um comprimido a cada 24 horas, por 5 dias.\n- Pediatria: 10 mg/kg/dia.\n\nEvitar antibiótico desnecessário\n\nEsta lista do guia não estabelece quando a infecção é bacteriana nem justifica o uso rotineiro de amoxicilina/clavulanato.",
+        "sourcePages": [
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0024:4",
+        "title": "Analgesia e anti-inflamatórios citados",
+        "text": "- Dipirona 1 g VO: a cada 6 horas, se dor ou febre.\n- Ibuprofeno 400 mg VO: repetir a cada 6 horas, conforme a fonte.\n- Prednisolona 20 mg: 3 comprimidos VO pela manhã, por 3 dias.\n\nA indicação e o risco de corticosteroide sistêmico devem ser conferidos antes de prescrever.",
+        "sourcePages": [
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 60,
+            "label": "Fonte p060",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-otite-media-aguda",
+    "name": "Otite média aguda",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Otorrinolaringologia e oftalmologia"],
+    "keywords": ["otite média aguda", "OMA", "otalgia", "dor de ouvido", "infecção de ouvido"],
+    "indications": "Esquemas de primeira linha, falha terapêutica, alergia a penicilina e analgesia na otite média aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 50,
+        "label": "Fonte p050",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 51,
+        "label": "Fonte p051",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 52,
+        "label": "Fonte p052",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 53,
+        "label": "Fonte p053",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 54,
+        "label": "Fonte p054",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 55,
+        "label": "Fonte p055",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 56,
+        "label": "Fonte p056",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0022"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0023",
+        "dcb": "Cefepima"
+      },
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0034",
+        "dcb": "Claritromicina"
+      },
+      {
+        "sourceId": "FRM-0025",
+        "dcb": "Ceftazidima"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0073",
+        "dcb": "Imipenem"
+      },
+      {
+        "sourceId": "FRM-0081",
+        "dcb": "Lidocaína"
+      },
+      {
+        "sourceId": "FRM-0080",
+        "dcb": "Levofloxacino"
+      },
+      {
+        "sourceId": "FRM-0085",
+        "dcb": "Meropenem"
+      },
+      {
+        "sourceId": "FRM-0107",
+        "dcb": "Piperacilina e tazobactam"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0022:1",
+        "title": "Primeira linha descrita no início do capítulo",
+        "text": "Amoxicilina + clavulanato 875/125 mg VO\n\n- Um comprimido a cada 12 horas, por 10 dias.\n- Pediatria: 50 a 90 mg/kg/dia, divididos a cada 12 horas.\n\nOutra apresentação: amoxicilina + clavulanato 500/125 mg VO (SUS)\n\n- Um comprimido a cada 8 horas, por 10 dias.\n- Pediatria: 50 a 90 mg/kg/dia, divididos a cada 8 horas.\n\nDivergência interna do próprio guia\n\nNa página 56, a fonte afirma que, segundo a Sociedade Brasileira de Pediatria, amoxicilina + clavulanato deveria ser reservada a casos refratários ou com amoxicilina nos últimos 30 dias. Isso conflita com a apresentação da associação como primeira linha na página 50. A opção deve ser definida por diretriz atual.",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:2",
+        "title": "Falha terapêutica ou alergia leve a penicilinas",
+        "text": "Cefuroxima 500 mg VO\n\n- Um comprimido a cada 12 horas, por 10 dias.\n- Dose pediátrica descrita: 30 mg/kg/dia, divididos a cada 12 horas.",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:3",
+        "title": "Alergia grave a penicilinas: alternativas apresentadas",
+        "text": "Azitromicina 500 mg VO\n\n- Uma vez ao dia, por 5 dias.\n- Pediatria: 10 mg/kg/dia a cada 24 horas.\n\nOU: claritromicina 500 mg VO\n\n- Um comprimido a cada 12 horas, por 10 dias.\n- Pediatria: 15 mg/kg/dia, divididos a cada 12 horas.\n\nOU: levofloxacino 750 mg VO\n\n- Um comprimido a cada 24 horas, por 5 dias.\n- Pediatria no guia: de 6 meses a 5 anos, 8 a 10 mg/kg/dose a cada 12 horas; maiores de 5 anos, 10 mg/kg/dose ao dia.\n\nOU: doxiciclina 100 mg VO\n\n- Um comprimido a cada 12 horas, por 7 dias.\n\nSegurança antimicrobiana\n\nEsses fármacos não são substitutos automaticamente equivalentes. Alergia, patógenos prováveis, resistência e idade devem fundamentar a escolha.",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:4",
+        "title": "Tratamento parenteral descrito para internação",
+        "text": "O guia apresenta opções de diferentes espectros de ação, inclusive antibióticos usados em infecções graves. Não significa que todas sejam indicadas para uma otite média aguda típica.",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:5",
+        "title": "Ceftriaxona",
+        "text": "Ceftriaxona — frasco de 500 mg\n\n- Adultos: 1 g IM ou EV uma vez ao dia, por 3 dias.\n- Pediatria: 50 mg/kg/dia IM ou EV, uma vez ao dia, por 3 dias.",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:6",
+        "title": "Ceftazidima",
+        "text": "Ceftazidima — frasco de 1 g\n\n- Adulto: 2 g EV a cada 8 horas.\n- Idoso: 1 g EV a cada 8 horas, segundo a fonte.\n- Recém-nascidos e lactentes até 2 meses: 25 a 60 mg/kg/dia IM/EV, em duas doses.\n- Crianças acima de 2 meses: 30 a 100 mg/kg/dia IM/EV, em duas ou três doses.\n\nPreparo descrito\n\n- EV direta: reconstituir 1 g em 10 mL de água para injetáveis.\n- IM: reconstituir 1 g em 3 mL de água para injetáveis ou lidocaína a 0,5% ou 1% sem vasoconstritor.\n- Para infusão, diluir em 50 a 100 mL de SF 0,9% ou SG 5%.\n\nAjustes para depuração de creatinina apresentados na p. 53\n\n| ClCr (mL/min) | Esquema descrito |\n| --- | --- |\n| Acima de 50 | Sem ajuste |\n| 31 a 50 | 1 g a cada 12 horas |\n| 16 a 30 | 1 g ao dia |\n| 6 a 15 | 0,5 g ao dia |\n| Abaixo de 5 | 0,5 g a cada 48 horas |",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:7",
+        "title": "Cefepima",
+        "text": "Cefepima — frascos de 1 ou 2 g\n\n- Adulto: 2 g EV a cada 12 horas, por 7 a 10 dias.\n- Pediatria acima de 2 meses, até 40 kg: 50 mg/kg IM/EV a cada 8 ou 12 horas.\n- Peso acima de 40 kg: 500 mg a 2 g IM/EV a cada 8 ou 12 horas.\n\nPreparo descrito\n\n- IM: 1 g em 3 mL de água para injetáveis, SF 0,9% ou SG 5%.\n- EV direta: 1 a 2 g em 10 mL de diluente.\n- Infusão EV: 1 a 2 g em 100 mL de SF 0,9%, SG 5% ou Ringer lactato.\n\nAjustes renais descritos\n\n| ClCr (mL/min) | Esquema |\n| --- | --- |\n| 30 a 50 | 2 g a cada 12 horas |\n| 11 a 29 | 2 g a cada 24 horas |\n| 10 ou menos | 1 g a cada 24 horas |\n| Hemodiálise | 500 mg a cada 24 horas |",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:8",
+        "title": "Imipenem + cilastatina",
+        "text": "Imipenem + cilastatina — 500/500 mg\n\n- Adulto: 500 mg EV a cada 6 horas, infundidos em 20 a 30 minutos.\n- Neonatos até 7 dias: componente imipenem 25 mg/kg/dose a cada 12 horas.\n- Neonatos com mais de 7 dias: 25 mg/kg/dose a cada 8 horas.\n- Acima de um mês: 60 a 100 mg/kg/dia, divididos a cada 6 horas.\n- Dose máxima de imipenem indicada: 4 g/dia.\n\nPreparo da fonte: reconstituir 500 mg em 10 a 20 mL de SF 0,9%, SG 5% ou SG 10% e diluir a solução em 100 mL de diluente compatível.\n\nAjustes renais descritos para infecção grave\n\n| ClCr (mL/min) | Esquema |\n| --- | --- |\n| 41 a 70 | 500 mg EV a cada 8 horas |\n| 21 a 40 | 250 mg EV a cada 6 horas |\n| 6 a 20 | 250 mg EV a cada 12 horas |",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:9",
+        "title": "Meropenem",
+        "text": "Meropenem — frascos de 500 mg, 1 g ou 2 g\n\n- Adulto: 1 g EV a cada 8 horas, em bolus lento de aproximadamente 5 minutos ou infusão de 15 a 30 minutos, segundo o guia.\n- Pediatria entre 3 meses e 12 anos: 10 a 40 mg/kg EV a cada 8 horas.\n- Peso acima de 50 kg: 500 a 1.000 mg EV a cada 8 horas.\n\nPreparo descrito: reconstituir 500 mg em 10 mL de água para injeção (bolus) ou diluente compatível (infusão), com concentração final de 1 a 20 mg/mL segundo a fonte.\n\nAjustes renais descritos\n\n| ClCr (mL/min) | Esquema |\n| --- | --- |\n| 26 a 50 | 500 a 1.000 mg EV a cada 12 horas |\n| 10 a 25 | 250 a 500 mg EV a cada 12 horas |\n| Abaixo de 10 | 250 a 500 mg EV a cada 24 horas |",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0022:10",
+        "title": "Piperacilina + tazobactam",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0022:11",
+        "title": "Reavaliação e analgesia",
+        "text": "A fonte considera febre, otalgia ou otorreia persistentes após 48 a 72 horas como motivos para investigar falha terapêutica. Recomenda analgesia proporcional com dipirona, paracetamol ou anti-inflamatório, quando não houver contraindicação.",
+        "sourcePages": [
+          {
+            "page": 50,
+            "label": "Fonte p050",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 51,
+            "label": "Fonte p051",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 52,
+            "label": "Fonte p052",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 53,
+            "label": "Fonte p053",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 54,
+            "label": "Fonte p054",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 55,
+            "label": "Fonte p055",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 56,
+            "label": "Fonte p056",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-rinossinusite-aguda",
+    "name": "Rinossinusite aguda",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Otorrinolaringologia e oftalmologia"],
+    "keywords": [
+      "rinossinusite aguda",
+      "sinusite aguda",
+      "sinusite bacteriana",
+      "dor facial sinusal",
+      "rinorreia purulenta"
+    ],
+    "indications": "Critérios de etiologia bacteriana, antibióticos orais e sintomáticos na rinossinusite aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 57,
+        "label": "Fonte p057",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 58,
+        "label": "Fonte p058",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 59,
+        "label": "Fonte p059",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0023"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0019",
+        "dcb": "Budesonida"
+      },
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0080",
+        "dcb": "Levofloxacino"
+      },
+      {
+        "sourceId": "FRM-0108",
+        "dcb": "Prednisolona"
+      },
+      {
+        "sourceId": "FRM-0104",
+        "dcb": "Paracetamol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0023:1",
+        "title": "Antibióticos orais apresentados",
+        "text": "Amoxicilina + clavulanato 875/125 mg\n\n- Um comprimido VO a cada 12 horas, por 10 dias.\n- Dose pediátrica citada: 50 a 90 mg/kg/dia, dividida a cada 12 horas.\n\nCefuroxima 500 mg\n\n- Um comprimido VO a cada 12 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 57,
+            "label": "Fonte p057",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 58,
+            "label": "Fonte p058",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0023:2",
+        "title": "Em caso de alergia a penicilinas: opções citadas",
+        "text": "Levofloxacino 750 mg\n\n- Um comprimido VO a cada 24 horas, por 5 dias.\n- Pediatria no guia: 6 meses a 5 anos, 8 a 10 mg/kg/dose a cada 12 horas; maiores de 5 anos, 10 mg/kg/dose uma vez ao dia.\n\nClindamicina 300 mg\n\n- Um comprimido VO a cada 8 horas.\n- Pediatria: 30 a 40 mg/kg/dia, divididos conforme a fonte.\n\nDoxiciclina 100 mg\n\n- Um comprimido VO a cada 12 horas.\n\nEscolha antimicrobiana\n\nA lista inclui opções com espectros e perfis de risco diferentes. Não considerá-las automaticamente equivalentes, sobretudo em crianças.",
+        "sourcePages": [
+          {
+            "page": 57,
+            "label": "Fonte p057",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 58,
+            "label": "Fonte p058",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0023:3",
+        "title": "Sintomáticos e adjuvantes",
+        "text": "Dipirona 1 g VO\n\n- Um comprimido a cada 6 horas, se dor ou febre.\n\nOU: paracetamol 750 mg VO\n\n- Um comprimido a cada 6 horas, se dor ou febre.\n\nPrednisolona 20 mg VO\n\n- O guia lista 2 comprimidos pela manhã, por 5 dias.\n- Pediatria: 1 mg/kg/dia.\n\nBudesonida intranasal — 32 mcg/jato\n\n- Dois jatos em cada narina a cada 12 horas, por 10 dias.",
+        "sourcePages": [
+          {
+            "page": 57,
+            "label": "Fonte p057",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 58,
+            "label": "Fonte p058",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0023:4",
+        "title": "Critérios de sinusite bacteriana segundo o PDF",
+        "text": "O material propõe três dentre cinco marcadores:\n\n1. Alteração da coloração da secreção nasal.\n2. Dor local intensa.\n3. Febre superior a 38 °C.\n4. PCR ou VHS elevados.\n5. Piora dos sintomas.\n\nCritérios precisam de atualização\n\nNão utilizar essa regra de três marcadores sem confrontá-la com critérios clínicos e evolução temporal de diretrizes contemporâneas.",
+        "sourcePages": [
+          {
+            "page": 57,
+            "label": "Fonte p057",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 58,
+            "label": "Fonte p058",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 59,
+            "label": "Fonte p059",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

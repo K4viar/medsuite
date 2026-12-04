@@ -1,0 +1,132 @@
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+} from "node:crypto";
+import {
+  VaultCryptoError,
+  canonicalBytes,
+  decodeBytes,
+  exactObject,
+  identifier,
+  positiveVersion,
+  requireKey,
+} from "./encoding";
+
+export interface EncryptedEnvelope {
+  version: 1;
+  keyVersion: number;
+  nonce: string;
+  ciphertext: string;
+  tag: string;
+}
+
+export type KeyPurpose =
+  | "verified-image/v1"
+  | "patient-key-wrap/v1"
+  | "system-data/v1"
+  | "lookup-index/v1"
+  | "projection/v1"
+  | "auth-session/v1"
+  | "google-calendar/v1"
+  | "google-calendar-identifier/v1"
+  | "sync-envelope/v1"
+  | "pepdelta/v1"
+  | "system-scope/v1"
+  | "device-credentials/v1"
+  | "device-key-wrap/v1"
+  | "fact/v1"
+  | "blob-key-wrap/v1"
+  | "blob/v1"
+  | "blob-manifest/v1"
+  | "descriptor/v1";
+const maximumPlaintextBytes = 1048576;
+
+export function newKey(): Buffer {
+  return randomBytes(32);
+}
+
+export function seal(
+  key: Uint8Array,
+  plaintext: Uint8Array,
+  context: unknown,
+  keyVersion = 1,
+): EncryptedEnvelope {
+  requireKey(key);
+  positiveVersion(keyVersion);
+  if (!(plaintext instanceof Uint8Array) || plaintext.length > maximumPlaintextBytes)
+    throw new VaultCryptoError("format");
+  const nonce = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, nonce, { authTagLength: 16 });
+  cipher.setAAD(canonicalBytes({ version: 1, keyVersion, context }, 16384));
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  return {
+    version: 1,
+    keyVersion,
+    nonce: nonce.toString("base64url"),
+    ciphertext: ciphertext.toString("base64url"),
+    tag: cipher.getAuthTag().toString("base64url"),
+  };
+}
+
+export function open(key: Uint8Array, value: unknown, context: unknown): Buffer {
+  requireKey(key);
+  const envelope = parseEnvelope(value);
+  const decipher = createDecipheriv("aes-256-gcm", key, decodeBytes(envelope.nonce, 12, 12), {
+    authTagLength: 16,
+  });
+  decipher.setAAD(canonicalBytes({ version: 1, keyVersion: envelope.keyVersion, context }, 16384));
+  decipher.setAuthTag(decodeBytes(envelope.tag, 16, 16));
+  let pending: Buffer | undefined;
+  try {
+    pending = decipher.update(decodeBytes(envelope.ciphertext, maximumPlaintextBytes));
+    return Buffer.concat([pending, decipher.final()]);
+  } catch {
+    throw new VaultCryptoError("authentication");
+  } finally {
+    pending?.fill(0);
+  }
+}
+
+export function parseEnvelope(value: unknown): EncryptedEnvelope {
+  const envelope = exactObject(value, ["version", "keyVersion", "nonce", "ciphertext", "tag"]);
+  if (envelope.version !== 1) throw new VaultCryptoError("format");
+  const keyVersion = positiveVersion(envelope.keyVersion);
+  const nonce = decodeBytes(envelope.nonce, 12, 12).toString("base64url");
+  const ciphertext = decodeBytes(envelope.ciphertext, maximumPlaintextBytes).toString("base64url");
+  const tag = decodeBytes(envelope.tag, 16, 16).toString("base64url");
+  return { version: 1, keyVersion, nonce, ciphertext, tag };
+}
+
+export function deriveSubkey(key: Uint8Array, vaultId: string, purpose: KeyPurpose): Buffer {
+  requireKey(key);
+  identifier(vaultId);
+  return Buffer.from(
+    hkdfSync("sha256", key, Buffer.from(vaultId), Buffer.from(`pep-local/${purpose}`), 32),
+  );
+}
+
+export function blindIndex(key: Uint8Array, namespace: string, normalizedValue: string): Buffer {
+  requireKey(key);
+  if (
+    !/^[a-z][a-z0-9._/-]{0,127}$/u.test(namespace) ||
+    typeof normalizedValue !== "string" ||
+    normalizedValue.length > 4096 ||
+    !normalizedValue.isWellFormed()
+  )
+    throw new VaultCryptoError("format");
+  return createHmac("sha256", key)
+    .update(namespace)
+    .update(Buffer.from([0]))
+    .update(normalizedValue, "utf8")
+    .digest();
+}
+
+export function hashEnvelope(context: unknown, envelope: EncryptedEnvelope): Buffer {
+  return createHash("sha256")
+    .update(canonicalBytes({ context, envelope: parseEnvelope(envelope) }))
+    .digest();
+}

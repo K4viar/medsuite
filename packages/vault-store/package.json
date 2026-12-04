@@ -1,0 +1,25 @@
+{
+  "name": "@medsuite/vault-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test bun-test"
+  },
+  "dependencies": {
+    "@medsuite/contracts": "workspace:*",
+    "@medsuite/shared": "workspace:*",
+    "@medsuite/vault-crypto": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

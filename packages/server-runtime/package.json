@@ -1,0 +1,69 @@
+{
+  "name": "@medsuite/server-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./vault": {
+      "types": "./src/services/vault-lifecycle.ts",
+      "default": "./src/services/vault-lifecycle.ts"
+    },
+    "./vault-manager": "./src/vault/index.ts",
+    "./events": {
+      "types": "./src/events/index.ts",
+      "default": "./src/events/index.ts"
+    },
+    "./lab-review": "./src/native-clinical/lab-review.ts",
+    "./ocr": "./src/services/ocr-backend.ts",
+    "./prescription-amendment": "./src/services/prescription-amendment.ts",
+    "./prescription-provider": "./src/services/prescription-provider.ts",
+    "./native-runtime": "./src/native-runtime.ts",
+    "./native-patient": "./src/services/native-patient.ts",
+    "./native-clinical": "./src/services/native-clinical.ts",
+    "./encounter-documents": "./src/native-clinical/encounter-documents.ts",
+    "./library": "./src/native-clinical/library.ts",
+    "./schedule-config": "./src/native-clinical/schedule-config.ts",
+    "./workspace-ops": "./src/native-clinical/workspace-ops.ts",
+    "./google-calendar": "./src/services/google-calendar/index.ts",
+    "./native-jobs": "./src/services/native-jobs.ts",
+    "./native-backup": "./src/services/native-backup.ts",
+    "./native-auth": "./src/auth/index.ts",
+    "./native-pairing": "./src/services/native-pairing.ts",
+    "./websocket-connections": "./src/services/websocket-connections.ts",
+    "./ai-settings": "./src/services/ai-settings.ts",
+    "./gpu-scheduler": "./src/services/gpu-scheduler.ts",
+    "./local-ai-backends": "./src/services/local-ai-backends.ts",
+    "./local-resources": "./src/services/local-resources/index.ts",
+    "./encounter-audio": "./src/services/encounter-audio.ts",
+    "./encounter-audio-review": "./src/services/encounter-audio-review.ts",
+    "./encounter-ai": "./src/services/encounter-ai.ts",
+    "./encounter-collaboration": "./src/services/encounter-collaboration.ts",
+    "./encounter-events": "./src/services/encounter-events.ts",
+    "./encounter-focus": "./src/services/encounter-focus.ts",
+    "./clinical-assistant": "./src/services/clinical-assistant.ts",
+    "./medcalc": "./src/services/medcalc.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@medsuite/ai-pipeline": "workspace:*",
+    "@medsuite/clinical-domain": "workspace:*",
+    "@medsuite/clinical-facts": "workspace:*",
+    "@medsuite/contracts": "workspace:*",
+    "@medsuite/medcalc-core": "workspace:*",
+    "@medsuite/projections": "workspace:*",
+    "@medsuite/realtime-sync": "workspace:*",
+    "@medsuite/rx-protocols": "workspace:*",
+    "@medsuite/shared": "workspace:*",
+    "@medsuite/vault-crypto": "workspace:*",
+    "@medsuite/vault-store": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

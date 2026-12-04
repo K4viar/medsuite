@@ -1,0 +1,191 @@
+import { isValidCpf, PatientSexSchema } from "@medsuite/contracts/patient";
+import { useToast } from "@medsuite/ui";
+import { Schema } from "effect";
+import { useMutation } from "@tanstack/react-query";
+import { useBlocker } from "@tanstack/react-router";
+import { useState } from "react";
+import { Save } from "lucide-react";
+import { ConfirmDialog } from "../../components/confirm-dialog";
+import {
+  Button,
+  Field,
+  Input,
+  Panel,
+  Select,
+  SectionHeader,
+  Textarea,
+} from "../../components/ui/primitives";
+import { updatePatient } from "../../lib/api";
+import type { Patient } from "./types";
+const readPatientSex = Schema.decodeUnknownSync(PatientSexSchema);
+
+export function PatientEditPanel({
+  canWrite,
+  patient,
+  onSaved,
+}: {
+  canWrite: boolean;
+  patient: Patient;
+  onSaved: () => Promise<void>;
+}) {
+  const { toast } = useToast();
+  const [form, setForm] = useState(() => patientForm(patient));
+  const [savedForm, setSavedForm] = useState(() => patientForm(patient));
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState(patient.updatedAt);
+  const [message, setMessage] = useState("");
+  const dirty = JSON.stringify(form) !== JSON.stringify(savedForm);
+
+  const mutation = useMutation({
+    mutationFn: () => updatePatient(patient.id, { ...form, expectedUpdatedAt }),
+    onSuccess: async ({ patient: saved }) => {
+      const next = patientForm(saved);
+      setForm(next);
+      setSavedForm(next);
+      setExpectedUpdatedAt(saved.updatedAt);
+      setMessage("Cadastro salvo e revisão registrada.");
+      toast({ title: "Cadastro atualizado", tone: "success" });
+      await onSaved();
+    },
+  });
+  const blocker = useBlocker({
+    shouldBlockFn: () => canWrite && dirty,
+    enableBeforeUnload: () => canWrite && dirty,
+    withResolver: true,
+  });
+  const canSave =
+    canWrite &&
+    dirty &&
+    form.fullName.trim().length >= 2 &&
+    Boolean(form.dateOfBirth) &&
+    isValidCpf(form.documentId);
+
+  return (
+    <Panel>
+      <SectionHeader title="Cadastro" description="Dados demográficos e contatos." />
+      {!canWrite ? <p className="text-sm text-clinical-muted">Modo somente leitura.</p> : null}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSave) {
+            setMessage("");
+            mutation.mutate();
+          }
+        }}
+      >
+        <fieldset className="grid gap-3" disabled={!canWrite || mutation.isPending}>
+          <Field label="Nome completo">
+            <Input
+              value={form.fullName}
+              onChange={(event) => setForm({ ...form, fullName: event.target.value })}
+            />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Nascimento">
+              <Input
+                value={form.dateOfBirth}
+                type="date"
+                onChange={(event) => setForm({ ...form, dateOfBirth: event.target.value })}
+              />
+            </Field>
+            <Field label="Sexo/gênero">
+              <Select
+                value={form.sexGender}
+                onChange={(event) =>
+                  setForm({ ...form, sexGender: readPatientSex(event.target.value) })
+                }
+              >
+                <option value="not_disclosed">Não informado</option>
+                <option value="female">Feminino</option>
+                <option value="male">Masculino</option>
+                <option value="intersex">Intersexo</option>
+                <option value="other">Outro</option>
+                <option value="unknown">Desconhecido</option>
+              </Select>
+            </Field>
+            <Field label="CPF">
+              <Input
+                value={form.documentId}
+                placeholder="000.000.000-00"
+                aria-invalid={Boolean(form.documentId) && !isValidCpf(form.documentId)}
+                onChange={(event) => setForm({ ...form, documentId: event.target.value })}
+              />
+              {form.documentId && !isValidCpf(form.documentId) ? (
+                <span className="text-xs font-normal text-clinical-danger-ink">
+                  Informe um CPF válido.
+                </span>
+              ) : null}
+            </Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Telefone">
+              <Input
+                value={form.phone}
+                onChange={(event) => setForm({ ...form, phone: event.target.value })}
+              />
+            </Field>
+            <Field label="E-mail">
+              <Input
+                value={form.email}
+                type="email"
+                onChange={(event) => setForm({ ...form, email: event.target.value })}
+              />
+            </Field>
+          </div>
+          <Field label="Endereço">
+            <Textarea
+              value={form.address}
+              onChange={(event) => setForm({ ...form, address: event.target.value })}
+            />
+          </Field>
+          <Field label="Alertas/notas do cadastro">
+            <Textarea
+              value={form.notes}
+              onChange={(event) => setForm({ ...form, notes: event.target.value })}
+            />
+          </Field>
+          {dirty ? (
+            <output className="block text-sm text-clinical-warning-ink">
+              Alterações ainda não salvas.
+            </output>
+          ) : null}
+          {mutation.error ? (
+            <p className="text-sm text-clinical-danger-ink" role="alert">
+              {mutation.error.message}
+            </p>
+          ) : null}
+          {message ? (
+            <output className="block text-sm text-clinical-success-ink">{message}</output>
+          ) : null}
+          {canWrite ? (
+            <Button className="mt-1" type="submit" disabled={!canSave || mutation.isPending}>
+              <Save size={16} />
+              {mutation.isPending ? "Salvando..." : "Salvar cadastro"}
+            </Button>
+          ) : null}
+        </fieldset>
+      </form>
+      <ConfirmDialog
+        open={blocker.status === "blocked"}
+        title="Descartar alterações cadastrais?"
+        description="Há alterações no cadastro que ainda não foram salvas."
+        confirmLabel="Descartar"
+        tone="danger"
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
+      />
+    </Panel>
+  );
+}
+
+function patientForm(patient: Patient) {
+  return {
+    fullName: patient.fullName,
+    dateOfBirth: patient.dateOfBirth,
+    sexGender: patient.sexGender,
+    documentId: patient.documentId,
+    phone: patient.phone,
+    email: patient.email,
+    address: patient.address,
+    notes: patient.notes,
+  };
+}

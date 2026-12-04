@@ -1,0 +1,355 @@
+import argparse
+from hmac import compare_digest
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from threading import Lock, Thread
+import unicodedata
+
+
+MAX_BODY_BYTES = 2 * 1024 * 1024
+MAX_TOKENS = 4096
+WINDOW_STRIDE = 256
+
+LABEL_TO_CATEGORY = {
+    "FIRSTNAME": "name",
+    "MIDDLENAME": "name",
+    "LASTNAME": "name",
+    "PREFIX": "name",
+    "USERNAME": "name",
+    "SSN": "document_id",
+    "CREDITCARD": "document_id",
+    "CREDITCARDISSUER": "document_id",
+    "CVV": "document_id",
+    "BANKACCOUNT": "document_id",
+    "IBAN": "document_id",
+    "BIC": "document_id",
+    "BITCOINADDRESS": "document_id",
+    "ETHEREUMADDRESS": "document_id",
+    "LITECOINADDRESS": "document_id",
+    "MASKEDNUMBER": "document_id",
+    "PIN": "document_id",
+    "PASSWORD": "document_id",
+    "VIN": "document_id",
+    "VRM": "document_id",
+    "IMEI": "document_id",
+    "DATEOFBIRTH": "birth_date",
+    "PHONE": "phone",
+    "EMAIL": "email",
+    "STREET": "address",
+    "BUILDINGNUMBER": "address",
+    "SECONDARYADDRESS": "address",
+    "CITY": "address",
+    "COUNTY": "address",
+    "STATE": "address",
+    "ZIPCODE": "address",
+    "GPSCOORDINATES": "address",
+    "ACCOUNTNAME": "record_id",
+    "IPADDRESS": "other",
+    "MACADDRESS": "other",
+    "URL": "other",
+    "USERAGENT": "other",
+    "ORGANIZATION": "other",
+}
+
+REGEX_RULES = (
+    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+    ("document_id", re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")),
+    ("document_id", re.compile(r"\b\d{3}\s\d{4}\s\d{4}\s\d{4}\b")),
+    ("phone", re.compile(r"(?:\+?55\s*)?\(?\d{2}\)?\s*9?\d{4}-\d{4}\b")),
+    ("record_id", re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")),
+)
+
+NAME_BRIDGE_RE = re.compile(r"^(?:[\s.]+|\s+(?:da|de|do|dos|das|e)\s+)$", re.IGNORECASE)
+ADDRESS_BRIDGE_RE = re.compile(r"^(?:[\s,/-]+|\s+(?:n[º°]?|apto?\.?|bloco|casa)\s+)$", re.IGNORECASE)
+CONTEXT_IDENTIFIER_CATEGORIES = {
+    "patientId": "record_id",
+    "cpf": "document_id",
+    "cns": "document_id",
+    "cep": "address",
+    "birthDate": "birth_date",
+    "address": "address",
+    "phone": "phone",
+    "email": "email",
+}
+
+
+def strip_accents_with_map(text):
+    chars = []
+    index_map = []
+    for idx, ch in enumerate(text):
+        decomposed = unicodedata.normalize("NFD", ch)
+        for piece in decomposed:
+            if unicodedata.category(piece) == "Mn":
+                continue
+            chars.append(piece.lower())
+            index_map.append(idx)
+    return "".join(chars), index_map
+
+
+def normalize_literal(value):
+    return "".join(
+        piece.lower()
+        for piece in unicodedata.normalize("NFD", value.strip())
+        if unicodedata.category(piece) != "Mn"
+    )
+
+
+def find_context_spans(text, context_pii):
+    if not context_pii or not text:
+        return []
+    folded, index_map = strip_accents_with_map(text)
+    if not folded:
+        return []
+    spans = []
+
+    def add_literal(raw_value, category, word_bounded):
+        if not isinstance(raw_value, str):
+            return
+        needle = normalize_literal(raw_value)
+        if not needle:
+            return
+        if word_bounded:
+            pattern = re.compile(r"(?<![^\W_])" + re.escape(needle) + r"(?![^\W_])", re.UNICODE)
+            for match in pattern.finditer(folded):
+                start = index_map[match.start()]
+                end = index_map[match.end() - 1] + 1
+                spans.append((start, end, category))
+        else:
+            pos = folded.find(needle)
+            while pos != -1:
+                start = index_map[pos]
+                end = index_map[pos + len(needle) - 1] + 1
+                spans.append((start, end, category))
+                pos = folded.find(needle, pos + 1)
+
+    for key in ("patientNames", "clinicianNames", "contactNames"):
+        values = context_pii.get(key)
+        if isinstance(values, list):
+            for name in values:
+                add_literal(name, "name", True)
+
+    for phone in context_pii.get("additionalPhones", []):
+        add_literal(phone, "phone", False)
+
+    identifiers = context_pii.get("patientIdentifiers")
+    if isinstance(identifiers, dict):
+        for field, category in CONTEXT_IDENTIFIER_CATEGORIES.items():
+            value = identifiers.get(field)
+            add_literal(value, category, False)
+            if isinstance(value, str) and field in ("cpf", "phone"):
+                digits = re.sub(r"\D+", "", value)
+                if len(digits) >= 8:
+                    add_literal(digits, category, False)
+
+    return spans
+
+
+def merge_spans(text, raw_spans):
+    if not raw_spans:
+        return []
+    ordered = sorted(raw_spans, key=lambda item: (item[0], -(item[1] - item[0])))
+    merged = [list(ordered[0])]
+    for start, end, category in ordered[1:]:
+        prev = merged[-1]
+        prev_start, prev_end, prev_cat = prev
+        if start <= prev_end:
+            if prev_cat == category:
+                prev[1] = max(prev_end, end)
+            elif end > prev_end:
+                merged.append([start, end, category])
+            continue
+        gap = text[prev_end:start]
+        if prev_cat == category and category == "name" and NAME_BRIDGE_RE.match(gap):
+            prev[1] = end
+            continue
+        if prev_cat == category and category == "address" and ADDRESS_BRIDGE_RE.match(gap):
+            prev[1] = end
+            continue
+        merged.append([start, end, category])
+    return [(s, e, cat) for s, e, cat in merged if e > s]
+
+
+class OpenMedPiiEngine:
+    def __init__(self, model_dir):
+        import torch
+        from transformers import AutoModelForTokenClassification, AutoTokenizer
+
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA indisponível para OpenMed PII.")
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        self.torch = torch
+        self.dtype_name = "bfloat16" if dtype == torch.bfloat16 else "float16"
+        self.tokenizer = AutoTokenizer.from_pretrained(str(model_dir), local_files_only=True)
+        self.model = AutoModelForTokenClassification.from_pretrained(
+            str(model_dir),
+            local_files_only=True,
+            dtype=dtype,
+        ).to("cuda").eval()
+        self.id2label = {int(k): v for k, v in self.model.config.id2label.items()}
+        self.lock = Lock()
+
+    def predict_text(self, text, context_pii):
+        if not text:
+            return []
+        encoded = self.tokenizer(
+            text,
+            return_tensors="pt",
+            return_offsets_mapping=True,
+            truncation=True,
+            max_length=MAX_TOKENS,
+            stride=WINDOW_STRIDE,
+            return_overflowing_tokens=True,
+            padding=True,
+        )
+        offset_windows = encoded.pop("offset_mapping").tolist()
+        encoded.pop("overflow_to_sample_mapping", None)
+        inputs = {key: value.to("cuda") for key, value in encoded.items()}
+        with self.lock, self.torch.inference_mode():
+            logits = self.model(**inputs).logits
+            pred_windows = logits.argmax(dim=-1).cpu().tolist()
+
+        raw_spans = []
+        for preds, offsets in zip(pred_windows, offset_windows):
+            current = None
+            for pred_id, (start, end) in zip(preds, offsets):
+                if start == end:
+                    continue
+                label = self.id2label.get(pred_id, "O")
+                if label == "O" or "-" not in label:
+                    if current is not None:
+                        raw_spans.append(current)
+                        current = None
+                    continue
+                prefix, entity_type = label.split("-", 1)
+                category = LABEL_TO_CATEGORY.get(entity_type)
+                if category is None:
+                    if current is not None:
+                        raw_spans.append(current)
+                        current = None
+                    continue
+                if prefix == "B" or current is None or current[2] != category or start > current[1] + 1:
+                    if current is not None:
+                        raw_spans.append(current)
+                    current = [start, end, category]
+                else:
+                    current[1] = max(current[1], end)
+            if current is not None:
+                raw_spans.append(current)
+
+        merged_ner = merge_spans(text, [(s, e, c) for s, e, c in raw_spans])
+        regex_spans = []
+        for category, pattern in REGEX_RULES:
+            for match in pattern.finditer(text):
+                regex_spans.append((match.start(), match.end(), category))
+        context_spans = find_context_spans(text, context_pii)
+
+        seen = set()
+        entities = []
+        for start, end, category in context_spans + regex_spans + merged_ner:
+            snippet = text[start:end].strip()
+            if not snippet:
+                continue
+            key = (snippet, category)
+            if key in seen:
+                continue
+            seen.add(key)
+            entities.append({"text": snippet, "category": category})
+        return entities
+
+
+def write_status(event, **fields):
+    print(json.dumps({"type": event, **fields}), flush=True)
+
+
+def run_server(engine, token):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            return
+
+        def send_json(self, status, payload):
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def authorized(self):
+            header = self.headers.get("Authorization", "")
+            return compare_digest(header.encode("utf-8"), f"Bearer {token}".encode("utf-8"))
+
+        def do_GET(self):
+            if self.path != "/health":
+                self.send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+                return
+            if not self.authorized():
+                self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+                return
+            self.send_json(HTTPStatus.OK, {"ok": True, "device": "cuda", "dtype": engine.dtype_name})
+
+        def do_POST(self):
+            if self.path != "/v1/deidentify":
+                self.send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+                return
+            if not self.authorized():
+                self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > MAX_BODY_BYTES:
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_length"})
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                texts = payload.get("texts")
+                context_pii = payload.get("contextPii") or {}
+                if not isinstance(texts, list) or not all(isinstance(item, str) for item in texts):
+                    self.send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_texts"})
+                    return
+                combined = []
+                seen = set()
+                for item in texts:
+                    for entity in engine.predict_text(item, context_pii):
+                        key = (entity["text"], entity["category"])
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        combined.append(entity)
+                self.send_json(HTTPStatus.OK, {"entities": combined})
+            except Exception as error:
+                self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(error)})
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+
+    def watch_stdin():
+        try:
+            sys.stdin.buffer.read()
+        finally:
+            server.shutdown()
+
+    Thread(target=watch_stdin, daemon=True).start()
+    write_status("openmed_pii.ready", port=server.server_address[1], dtype=engine.dtype_name)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", required=True, type=Path)
+    args = parser.parse_args()
+    token = os.environ.get("MEDSUITE_LOCAL_AI_TOKEN")
+    if not token:
+        raise RuntimeError("Token do sidecar OpenMed PII ausente.")
+    engine = OpenMedPiiEngine(args.model)
+    run_server(engine, token)
+
+
+if __name__ == "__main__":
+    main()

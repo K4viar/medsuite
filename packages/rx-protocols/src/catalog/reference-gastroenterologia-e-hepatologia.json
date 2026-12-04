@@ -1,0 +1,1720 @@
+[
+  {
+    "protocolId": "ref-ascite",
+    "name": "Ascite",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "ascite",
+      "cirrose com ascite",
+      "peritonite bacteriana espontânea",
+      "PBE",
+      "paracentese",
+      "espironolactona"
+    ],
+    "indications": "Manejo diurético da ascite cirrótica, tratamento e profilaxia de peritonite bacteriana espontânea.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 78,
+        "label": "Fonte p078",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 79,
+        "label": "Fonte p079",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 80,
+        "label": "Fonte p080",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0037"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0055",
+        "dcb": "Espironolactona"
+      },
+      {
+        "sourceId": "FRM-0079",
+        "dcb": "Lactulose"
+      },
+      {
+        "sourceId": "FRM-0064",
+        "dcb": "Furosemida"
+      },
+      {
+        "sourceId": "FRM-0099",
+        "dcb": "Norfloxacino"
+      },
+      {
+        "sourceId": "FRM-0107",
+        "dcb": "Piperacilina e tazobactam"
+      },
+      {
+        "sourceId": "FRM-0118",
+        "dcb": "Sulfametoxazol e trimetoprima"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0037:1",
+        "title": "Manejo clínico descrito",
+        "text": "- Dieta hipossódica.\n- Reavaliação do volume, peso, função renal e eletrólitos.",
+        "sourcePages": [
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 79,
+            "label": "Fonte p079",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0037:2",
+        "title": "Diuréticos listados",
+        "text": "Espironolactona 25 mg\n\n- Dois comprimidos (50 mg) pela manhã, conforme o guia.\n\nFurosemida 40 mg\n\n- Um a dois comprimidos VO pela manhã, segundo a fonte.",
+        "sourcePages": [
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 79,
+            "label": "Fonte p079",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0037:3",
+        "title": "Antibioticoterapia: alternativas citadas",
+        "text": "Ceftriaxona 1 g/frasco\n\n- A fonte descreve 2 g IV a cada 8 horas por 7 dias.\n\nOU: piperacilina + tazobactam 4,5 g\n\n- IV a cada 6 horas, por 7 dias.\n\nRever a ceftriaxona\n\nA posologia de ceftriaxona aqui transcrita não deve ser utilizada sem consulta a protocolo de PBE, ajuste por gravidade e avaliação de fatores microbiológicos.",
+        "sourcePages": [
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 79,
+            "label": "Fonte p079",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0037:4",
+        "title": "Profilaxia de PBE citada",
+        "text": "Norfloxacino 400 mg VO\n\n- Um comprimido pela manhã.\n\nOU: sulfametoxazol + trimetoprima 800/160 mg VO\n\n- Um comprimido pela manhã.\n\nA indicação de profilaxia deve ser individualizada.",
+        "sourcePages": [
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 79,
+            "label": "Fonte p079",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0037:5",
+        "title": "Encefalopatia hepática associada",
+        "text": "Lactulose — 667 mg/mL\n\n- O guia indica 20 mL VO a cada 8 horas, visando duas a quatro evacuações diárias.\n- Também menciona suspensão de diuréticos em determinado contexto de encefalopatia, sem detalhar os critérios.\n\nConteúdo deslocado no PDF\n\nUma passagem sobre tabagismo, refluxo e refeições volumosas aparece entre as linhas do capítulo de ascite na extração por página. Ela pertence à seção de refluxo e foi mantida somente em Refluxo gastroesofágico.",
+        "sourcePages": [
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 79,
+            "label": "Fonte p079",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 80,
+            "label": "Fonte p080",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-colelitiase",
+    "name": "Colelitíase",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "colelitíase",
+      "cólica biliar",
+      "cálculo biliar",
+      "pedra na vesícula",
+      "litíase biliar"
+    ],
+    "indications": "Analgesia, antiespasmódicos e antieméticos para manejo sintomático da cólica biliar não complicada.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 72,
+        "label": "Fonte p072",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 73,
+        "label": "Fonte p073",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 74,
+        "label": "Fonte p074",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0034"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0034:1",
+        "title": "Analgesia e antiespasmódico",
+        "text": "Dipirona 1 g VO\n\n- Um comprimido a cada 6 horas.\n\nEscopolamina 10 mg VO\n\n- Um comprimido a cada 6 horas.\n\nIbuprofeno 400 ou 600 mg VO\n\n- Um comprimido a cada 6 horas por até três dias, se dor importante.\n\nOU: cetoprofeno 150 mg VO\n\n- Um comprimido a cada 12 horas por até três dias.",
+        "sourcePages": [
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 73,
+            "label": "Fonte p073",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0034:2",
+        "title": "Antieméticos: alternativas orais",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 73,
+            "label": "Fonte p073",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0034:3",
+        "title": "Analgesia",
+        "text": "Escopolamina + dipirona 4/500 mg/mL, ampola de 5 mL\n\n- O guia indica diluição em 10 mL e administração EV lenta a cada 6 horas.\n\nCetoprofeno 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9% IV em 20 minutos.\n\nTramadol 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, infundida IV em 30 minutos.",
+        "sourcePages": [
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 73,
+            "label": "Fonte p073",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0034:4",
+        "title": "Antieméticos parenterais mencionados",
+        "text": "- Bromoprida 10 mg/2 mL: uma ampola em 18 mL de água destilada, EV lenta a cada 8 horas. Pediatria: 0,5 a 1 mg/kg/dia, divididos a cada 8 horas.\n- Ondansetrona, apresentação descrita como 4 mg/mL: uma ampola em 100 mL de SF 0,9% durante 20 minutos a cada 8 horas.\n- Metoclopramida 10 mg/2 mL: uma ampola em 10 mL de água destilada, EV lenta a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 73,
+            "label": "Fonte p073",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 74,
+            "label": "Fonte p074",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-diarreia",
+    "name": "Diarreia",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "diarreia aguda",
+      "gastroenterite aguda",
+      "diarreia infecciosa",
+      "disenteria",
+      "reidratação oral"
+    ],
+    "indications": "Hidratação, sintomáticos e critérios de antibioticoterapia em diarreia aguda em adultos e crianças.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 64,
+        "label": "Fonte p064",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 65,
+        "label": "Fonte p065",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0028"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0024",
+        "dcb": "Cefotaxima"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0133",
+        "dcb": "Racecadotrila"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0028:1",
+        "title": "Diarreia aguda não infecciosa: medidas citadas",
+        "text": "Probiótico (Floratil® 200 mg)\n\n- Um comprimido a cada 12 horas, por 3 dias.\n- A fonte afirma que probióticos poderiam reduzir a duração dos sintomas; essa afirmação requer avaliação por cenário.\n\nRacecadotrila (Tiorfan® 100 mg)\n\n- Um comprimido VO a cada 8 ou 12 horas enquanto houver diarreia.\n- Dose máxima citada: 400 mg/dia.\n- Pediatria: 1,5 mg/kg/dose, três vezes ao dia, a partir de 3 meses.\n\nSais de reidratação oral\n\n- O guia cita um envelope diluído em 500 mL de água, consumido com outros líquidos.\n- Atenção: o volume de diluição varia conforme o produto. Seguir as instruções da apresentação utilizada.",
+        "sourcePages": [
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0028:2",
+        "title": "Orientações adicionais",
+        "text": "A fonte recomenda revisar medicamentos que possam causar diarreia e reduzir alimentos ou bebidas que exacerbem os sintomas.",
+        "sourcePages": [
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0028:3",
+        "title": "Diarreia infecciosa: esquema citado no PDF",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0028:4",
+        "title": "Até 10 anos ou 30 kg",
+        "text": "- Azitromicina: 10 mg/kg no primeiro dia e 5 mg/kg/dia por mais quatro dias.\n- Ceftriaxona: 50 a 100 mg/kg IM/EV. O documento recomenda via EV em menores de três meses e imunocomprometidos.",
+        "sourcePages": [
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0028:5",
+        "title": "Mais de 10 anos ou acima de 30 kg",
+        "text": "- Ciprofloxacino: um comprimido VO a cada 12 horas por 3 dias.\n- Ceftriaxona: a fonte registra “500 a 100 mg/kg”, uma faixa de dose aparentemente errada.\n- Cefotaxima: 100 mg/kg/dia divididos em quatro doses em casos graves, segundo o documento.\n\nFaixa de ceftriaxona ilegível ou incoerente\n\nO valor “500 a 100 mg/kg” está presente na transcrição da página 65. Não é uma dose utilizável. Conferir a imagem e uma diretriz pediátrica antes de qualquer uso.",
+        "sourcePages": [
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-doenca-hemorroidaria",
+    "name": "Doença hemorroidária",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "doença hemorroidária",
+      "hemorroida",
+      "crise hemorroidária",
+      "trombose hemorroidária",
+      "dor anal"
+    ],
+    "indications": "Medidas comportamentais, regulação intestinal, flebotônicos e analgesia na crise hemorroidária.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 65,
+        "label": "Fonte p065",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 66,
+        "label": "Fonte p066",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 67,
+        "label": "Fonte p067",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [
+      "- Banho de assento com água morna.\n- Aumentar fibras alimentares.\n- Manter hidratação adequada, individualizada conforme comorbidades."
+    ],
+    "redFlags": [],
+    "sourceIds": ["PRT-0029"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0030",
+        "dcb": "Cetoprofeno"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0029:1",
+        "title": "Medidas gerais",
+        "text": "- Banho de assento com água morna.\n- Aumentar fibras alimentares.\n- Manter hidratação adequada, individualizada conforme comorbidades.",
+        "sourcePages": [
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 66,
+            "label": "Fonte p066",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0029:2",
+        "title": "Regulação do trânsito intestinal: alternativas",
+        "text": "Polietilenoglicol 4000\n\n- O guia descreve 10 a 30 g/dia, diluídos em água.\n\nOU: óleo mineral\n\n- Frasco de 100 mL; o guia indica 10 mL a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 66,
+            "label": "Fonte p066",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0029:3",
+        "title": "Flebotônico citado",
+        "text": "Diosmina + hesperidina 450/50 mg\n\n- Um comprimido a cada 6 horas, por 4 dias.\n- Em seguida, um comprimido a cada 12 horas, por 3 dias.",
+        "sourcePages": [
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 66,
+            "label": "Fonte p066",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0029:4",
+        "title": "Tratamento tópico",
+        "text": "Policresuleno + cinchocaína, pomada 50/10 mg/g\n\n- Aproximadamente uma polpa digital na área afetada, a cada 8 ou 12 horas, até melhora, segundo a fonte.",
+        "sourcePages": [
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 66,
+            "label": "Fonte p066",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0029:5",
+        "title": "Analgesia: opções mencionadas",
+        "text": "Dipirona 1 g VO\n\n- Um comprimido a cada 6 horas.\n\nIbuprofeno 400 mg VO\n\n- Um comprimido a cada 6 horas, se dor intensa, por até três dias.\n\nOU: cetoprofeno 150 mg VO\n\n- Um comprimido a cada 12 horas, se dor intensa, por até três dias.\n\nAnalgésicos não são isentos de risco\n\nConfirmar função renal, sangramento, anticoagulação, gestação e contraindicações de AINEs. Não associar anti-inflamatórios sem indicação específica.",
+        "sourcePages": [
+          {
+            "page": 65,
+            "label": "Fonte p065",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 66,
+            "label": "Fonte p066",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-doenca-ulcerosa-peptica",
+    "name": "Doença ulcerosa péptica",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "doença ulcerosa péptica",
+      "úlcera péptica",
+      "úlcera gástrica",
+      "úlcera duodenal",
+      "H. pylori",
+      "epigastralgia"
+    ],
+    "indications": "Supressão ácida com IBP e esquema de erradicação de Helicobacter pylori.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 78,
+        "label": "Fonte p078",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0036"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0034",
+        "dcb": "Claritromicina"
+      },
+      {
+        "sourceId": "FRM-0100",
+        "dcb": "Omeprazol"
+      },
+      {
+        "sourceId": "FRM-0103",
+        "dcb": "Pantoprazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0036:1",
+        "title": "Supressão ácida mencionada",
+        "text": "O PDF apresenta como opções:\n\n- Omeprazol 40 mg VO.\n- Pantoprazol 40 mg VO.\n- Esomeprazol 40 mg VO.\n\nUm comprimido pela manhã em jejum, por 8 a 12 semanas, segundo a fonte.",
+        "sourcePages": [
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0036:2",
+        "title": "Esquema para *H. pylori* descrito no guia",
+        "text": "A fonte reúne três fármacos por 14 dias:\n\n1. Amoxicilina 500 mg: dois comprimidos VO a cada 12 horas (1 g por dose).\n2. Claritromicina 500 mg: um comprimido VO a cada 12 horas.\n3. Omeprazol, pantoprazol ou esomeprazol 40 mg: um comprimido VO a cada 12 horas.\n\nResistência à claritromicina\n\nO esquema triplo com claritromicina não deve ser adotado sem avaliar recomendações atuais e resistência bacteriana relevante. Confirmar erradicação conforme indicação.",
+        "sourcePages": [
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-encefalopatia-hepatica",
+    "name": "Encefalopatia hepática",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "encefalopatia hepática",
+      "cirrose descompensada",
+      "flapping",
+      "asterixis",
+      "lactulose",
+      "rifaximina"
+    ],
+    "indications": "Terapia intestinal com lactulose, antimicrobianos luminais e correção de fatores precipitantes.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 69,
+        "label": "Fonte p069",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 70,
+        "label": "Fonte p070",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0032"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0079",
+        "dcb": "Lactulose"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0134",
+        "dcb": "Rifaximina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0032:1",
+        "title": "Terapia intestinal citada",
+        "text": "Lactulose — 667 mg/mL\n\n- O guia propõe 20 a 40 mL a cada 12 horas.\n- Ajustar até duas a três evacuações diárias, conforme tolerância.",
+        "sourcePages": [
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0032:2",
+        "title": "Antibióticos intestinais: alternativas apresentadas",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0032:3",
+        "title": "Sintomáticos citados",
+        "text": "Ondansetrona — apresentação descrita como 4 mg/mL\n\n- Uma ampola em 100 mL de SF 0,9%, administrada em 20 minutos, a cada 8 horas.\n- Pediatria: 0,1 mg/kg, segundo a fonte.\n\nAspartato de ornitina, em casos refratários\n\n- Um envelope de 5 g diluído em líquido por via oral, a cada 12 ou 24 horas, conforme o PDF.",
+        "sourcePages": [
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0032:4",
+        "title": "Cuidados gerais",
+        "text": "- Manter cabeceira elevada.\n- Acompanhar sinais vitais e temperatura a cada 6 horas, conforme a fonte.",
+        "sourcePages": [
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hemorragia-digestiva-alta",
+    "name": "Hemorragia digestiva alta",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "hemorragia digestiva alta",
+      "HDA",
+      "hematêmese",
+      "melena",
+      "varizes esofágicas",
+      "sangramento digestivo alto"
+    ],
+    "indications": "Estabilização inicial, IBP venoso, drogas vasoativas e profilaxia antibiótica na HDA varicosa e não varicosa.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 67,
+        "label": "Fonte p067",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 68,
+        "label": "Fonte p068",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 69,
+        "label": "Fonte p069",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0030"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0079",
+        "dcb": "Lactulose"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0099",
+        "dcb": "Norfloxacino"
+      },
+      {
+        "sourceId": "FRM-0135",
+        "dcb": "Octreotida"
+      },
+      {
+        "sourceId": "FRM-0100",
+        "dcb": "Omeprazol"
+      },
+      {
+        "sourceId": "FRM-0123",
+        "dcb": "Terlipressina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0030:1",
+        "title": "Prioridades iniciais citadas",
+        "text": "- Estabilização hemodinâmica e garantia da perfusão.\n- Atenção a sinais de choque.\n- Controle da hemorragia após estabilização.\n- Endoscopia digestiva alta conforme estabilidade e cenário.",
+        "sourcePages": [
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 68,
+            "label": "Fonte p068",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0030:2",
+        "title": "Medicações citadas",
+        "text": "Omeprazol — 40 mg/10 mL\n\n- Uma ampola (40 mg) a cada 12 horas.\n- Suspender após a endoscopia se não houver outra indicação.\n- Pediatria: o guia cita 1 mg/kg/dia.\n\nTerlipressina — 1 mg/1 mL\n\n- 2 mg EV em bolus, seguidos de 1 mg a cada 4 horas.\n\nOU: octreotida — apresentação descrita 0,5 mg/mL\n\n- Diluir uma ampola em 250 mL de SF 0,9%.\n- O guia cita 50 mcg EV em bolus seguidos de 50 mcg/h em infusão contínua.\n\nOndansetrona — apresentação descrita 4 mg/mL\n\n- Uma ampola em 100 mL de SF 0,9%, infundida em 20 minutos, a cada 8 horas.\n- Pediatria: 0,1 mg/kg.",
+        "sourcePages": [
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 68,
+            "label": "Fonte p068",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0030:3",
+        "title": "Profilaxia de infecção citada",
+        "text": "O guia oferece as seguintes opções para profilaxia de peritonite bacteriana espontânea, sem detalhar aqui critérios adicionais de escolha:\n\n- Ceftriaxona: 1 g EV a cada 24 horas, por 7 dias.\n- Ciprofloxacino: 400 mg EV a cada 12 horas, por 7 dias.\n- Norfloxacino: 400 mg VO a cada 12 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 68,
+            "label": "Fonte p068",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0030:4",
+        "title": "Encefalopatia hepática associada",
+        "text": "Lactulose — 667 mg/mL\n\n- O material descreve 20 a 40 mL a cada 12 horas, ajustando para duas a três evacuações diárias se houver encefalopatia.",
+        "sourcePages": [
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 68,
+            "label": "Fonte p068",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0030:5",
+        "title": "Hemorragia não varicosa",
+        "text": "- Estabilização clínica antes do controle definitivo.\n- O material menciona endoscopia nas primeiras 24 horas, conforme estabilidade.\n\nOmeprazol — 40 mg/10 mL\n\n- Uma ampola (40 mg) a cada 12 horas, suspensa após endoscopia se não houver indicação.\n- Dose pediátrica citada: 1 mg/kg/dia.\n\nOndansetrona — apresentação descrita 4 mg/mL\n\n- Uma ampola em 100 mL de SF 0,9%, administrada em 20 minutos a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 67,
+            "label": "Fonte p067",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 68,
+            "label": "Fonte p068",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-hemorragia-digestiva-baixa",
+    "name": "Hemorragia digestiva baixa",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "hemorragia digestiva baixa",
+      "HDB",
+      "hematoquezia",
+      "enterorragia",
+      "sangramento intestinal baixo"
+    ],
+    "indications": "Estabilização hemodinâmica, investigação diagnóstica e medidas de suporte na HDB.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 69,
+        "label": "Fonte p069",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0031"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0100",
+        "dcb": "Omeprazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0031:1",
+        "title": "Prioridades clínicas descritas",
+        "text": "- Estabilizar hemodinamicamente e garantir perfusão tecidual.\n- Monitorar sinais de choque.\n- Identificar e controlar o sangramento.\n- Manter dieta suspensa inicialmente, conforme a fonte.",
+        "sourcePages": [
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0031:2",
+        "title": "Medicações citadas",
+        "text": "Omeprazol — 40 mg/10 mL\n\n- Uma ampola IV a cada 12 horas, conforme o guia.\n- Pediatria: 1 mg/kg/dia.\n\nOndansetrona — apresentação descrita como 4 mg/mL\n\n- Uma ampola diluída em 100 mL de SF 0,9%, infundida em 20 minutos, a cada 8 horas.\n\nNão presumir benefício do omeprazol em toda HDB\n\nO uso de inibidor de bomba de prótons depende da hipótese diagnóstica. A seção não diferencia fonte alta com exteriorização retal de sangramento verdadeiramente baixo.",
+        "sourcePages": [
+          {
+            "page": 69,
+            "label": "Fonte p069",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-nauseas-e-vomitos",
+    "name": "Náuseas e vômitos",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": ["náuseas e vômitos", "vômitos agudos", "emese", "antiemético", "ondansetrona"],
+    "indications": "Opções antieméticas orais, parenterais e pós-quimioterapia em adultos e crianças.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 62,
+        "label": "Fonte p062",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 63,
+        "label": "Fonte p063",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 64,
+        "label": "Fonte p064",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0027"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0047",
+        "dcb": "Dimenidrinato"
+      },
+      {
+        "sourceId": "FRM-0044",
+        "dcb": "Dexametasona"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0066",
+        "dcb": "Glicose"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0087",
+        "dcb": "Metoclopramida"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0027:1",
+        "title": "Atendimento ambulatorial: alternativas orais",
+        "text": "Domperidona 10 mg\n\n- Um comprimido VO a cada 8 horas.\n\nBromoprida 10 mg\n\n- Um comprimido VO a cada 8 ou 12 horas.\n- Pediatria: 0,5 a 1 mg/kg/dia, divididos a cada 8 horas, conforme a fonte.\n\nMetoclopramida 10 mg\n\n- Um comprimido VO a cada 8 horas.\n\nOndansetrona 4 ou 8 mg\n\n- Um comprimido VO a cada 8 horas.\n- Dose pediátrica oral citada: 6 meses a 2 anos, 2 mg; 2 a 10 anos e até 30 kg, 4 mg; acima de 10 anos e mais de 30 kg, 8 mg.\n\nDimenidrinato + piridoxina 50/10 mg\n\n- Um comprimido VO a cada 4 ou 8 horas, conforme o guia.",
+        "sourcePages": [
+          {
+            "page": 62,
+            "label": "Fonte p062",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 63,
+            "label": "Fonte p063",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0027:2",
+        "title": "Pronto-atendimento ou internação: alternativas parenterais",
+        "text": "Bromoprida 10 mg/2 mL\n\n- Diluir uma ampola em 18 mL de água destilada; administrar IV lentamente a cada 8 horas.\n- Pediatria: 0,5 a 1 mg/kg/dia, divididos a cada 8 horas.\n\nOndansetrona — apresentação descrita como 4 mg/mL\n\n- Diluir uma ampola em 100 mL de SF 0,9% e administrar IV em 20 minutos a cada 8 horas.\n- Pediatria: 0,1 mg/kg.\n\nMetoclopramida 10 mg/2 mL\n\n- Diluir uma ampola em 10 mL de água destilada; administrar IV lentamente a cada 8 horas.\n\nDimenidrinato + piridoxina + frutose + glicose (ampola 10 mL)\n\n- Apresentações da fórmula citadas: dimenidrinato 3 mg/mL, piridoxina 5 mg/mL, frutose 100 mg/mL e glicose 100 mg/mL.\n- A fonte descreve diluir uma ampola em 10 mL de água destilada e administrar EV a cada 4 ou 6 horas.",
+        "sourcePages": [
+          {
+            "page": 62,
+            "label": "Fonte p062",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 63,
+            "label": "Fonte p063",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0027:3",
+        "title": "Em paciente submetido a quimioterapia",
+        "text": "Dexametasona 4 mg/mL, ampola de 2,5 mL\n\n- O guia cita uma ampola IV na admissão e aponta preferência pela ondansetrona nesse contexto.\n\nA formulação e as interações importam\n\nConferir a apresentação de cada ampola, dose total em mg, velocidade, QTc e risco de reações extrapiramidais. Não presumir equivalência entre pró-cinéticos e antieméticos.",
+        "sourcePages": [
+          {
+            "page": 62,
+            "label": "Fonte p062",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 63,
+            "label": "Fonte p063",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 64,
+            "label": "Fonte p064",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-pancreatite-aguda",
+    "name": "Pancreatite aguda",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "pancreatite aguda",
+      "pancreatite",
+      "dor abdominal em faixa",
+      "amilase elevada",
+      "lipase elevada"
+    ],
+    "indications": "Hidratação venosa, analgesia escalonada, suporte nutricional e manejo de complicações na pancreatite aguda.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 70,
+        "label": "Fonte p070",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 71,
+        "label": "Fonte p071",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 72,
+        "label": "Fonte p072",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0033"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0101",
+        "dcb": "Ondansetrona"
+      },
+      {
+        "sourceId": "FRM-0085",
+        "dcb": "Meropenem"
+      },
+      {
+        "sourceId": "FRM-0092",
+        "dcb": "Morfina"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0033:1",
+        "title": "Dieta e suporte descritos no guia",
+        "text": "- Dieta suspensa nas primeiras 48 horas, com retorno à via oral conforme evolução, segundo o PDF.\n- Monitorização para choque, infecção e falência orgânica.\n- Exames citados para escore de Ranson.\n- Avaliação de suporte nutricional quando necessário.",
+        "sourcePages": [
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 71,
+            "label": "Fonte p071",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0033:2",
+        "title": "Hidratação venosa citada",
+        "text": "Soro fisiológico 0,9%\n\n- O guia descreve 3 mL/kg/h por 8 a 12 horas.\n\nRinger lactato, se hipotensão\n\n- Bolus citado de 20 a 30 mL/kg EV ao longo de 30 minutos.\n\nVolume individualizado\n\nA reposição precisa considerar pressão, diurese, hematócrito, comorbidades e sinais de sobrecarga. A fonte não oferece critérios suficientes para fluidoterapia de manutenção.",
+        "sourcePages": [
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 71,
+            "label": "Fonte p071",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0033:3",
+        "title": "Analgesia descrita",
+        "text": "Dipirona 1 g/2 mL\n\n- Uma ampola EV em bolus lento a cada 6 horas.\n\nTramadol 100 mg/2 mL\n\n- Uma ampola em 100 mL de SF 0,9%, infundida em 30 minutos a cada 8 horas.\n\nMorfina 10 mg/mL\n\n- A fonte descreve uma ampola diluída em 10 mL de água destilada e administração de 4 a 5 mL a cada 6 horas. Conferir dose real e concentração antes de qualquer uso.",
+        "sourcePages": [
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 71,
+            "label": "Fonte p071",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0033:4",
+        "title": "Outros medicamentos mencionados",
+        "text": "Ondansetrona — apresentação anotada como 4 mg/mL\n\n- Uma ampola em 100 mL de SF 0,9%, ao longo de 20 minutos a cada 8 horas.\n\nEnoxaparina 40 mg\n\n- Uma aplicação subcutânea a cada 24 horas, apresentada como profilaxia.",
+        "sourcePages": [
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 71,
+            "label": "Fonte p071",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0033:5",
+        "title": "Infecção no contexto da pancreatite",
+        "text": "Meropenem 1 g\n\n- O guia cita 1 g EV a cada 8 horas, reconstituído em 10 mL de água destilada, se houver infecção identificada por imagem.\n\nAntimicrobiano não é profilaxia rotineira\n\nA decisão deve distinguir pancreatite estéril de infecção comprovada ou fortemente suspeita, além de avaliar drenagem e outras medidas de controle do foco.",
+        "sourcePages": [
+          {
+            "page": 70,
+            "label": "Fonte p070",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 71,
+            "label": "Fonte p071",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 72,
+            "label": "Fonte p072",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-refluxo-gastroesofagico",
+    "name": "Refluxo gastroesofágico",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Gastroenterologia e hepatologia"],
+    "keywords": [
+      "refluxo gastroesofágico",
+      "DRGE",
+      "pirose",
+      "azia",
+      "regurgitação ácida",
+      "esofagite de refluxo"
+    ],
+    "indications": "Inibidores da bomba de prótons, pró-cinéticos e orientações comportamentais para DRGE.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 77,
+        "label": "Fonte p077",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 78,
+        "label": "Fonte p078",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0035"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0018",
+        "dcb": "Bromoprida"
+      },
+      {
+        "sourceId": "FRM-0050",
+        "dcb": "Domperidona"
+      },
+      {
+        "sourceId": "FRM-0100",
+        "dcb": "Omeprazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0035:1",
+        "title": "Inibidores de bomba de prótons citados",
+        "text": "O documento propõe tratamento empírico por 4 a 12 semanas.\n\nOmeprazol 20 a 40 mg VO\n\n- Um comprimido uma vez ao dia, pela manhã em jejum, pelo menos 30 minutos antes da refeição.\n- A fonte admite fracionamento a cada 12 horas.\n\nOU: esomeprazol 20 a 40 mg VO\n\n- Mesmo horário e possibilidade de fracionamento apresentados no guia.",
+        "sourcePages": [
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0035:2",
+        "title": "Pró-cinéticos adicionados na fonte",
+        "text": "Domperidona 10 mg VO\n\n- Um comprimido a cada 8 horas.\n\nOU: bromoprida 10 mg VO\n\n- Um comprimido a cada 8 horas.\n\nUso de pró-cinéticos\n\nA adição de pró-cinéticos não deve ser automática. Conferir indicação, interações, riscos cardíacos e necessidade de uso prolongado.",
+        "sourcePages": [
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0035:3",
+        "title": "Orientações comportamentais citadas",
+        "text": "- Elevar a cabeceira ao dormir, quando indicado.\n- Evitar deitar imediatamente após refeições.\n- Reduzir peso, quando indicado.\n- Cessar tabagismo.\n- Evitar refeições volumosas e alimentos que desencadeiem sintomas individualmente.",
+        "sourcePages": [
+          {
+            "page": 77,
+            "label": "Fonte p077",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 78,
+            "label": "Fonte p078",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

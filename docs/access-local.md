@@ -1,0 +1,241 @@
+# Acesso local e recuperação
+
+## Primeiro uso (Pluma Health Desktop)
+
+O **Pluma Health Desktop (Electron)** é o servidor principal do prontuário em Windows, Linux e macOS.
+Ele inicia automaticamente o servidor embutido (`pep-local`), o motor clínico Lean nativo
+(`medcalc_native`) e a interface gráfica em uma janela dedicada.
+
+Ao abrir o aplicativo pela primeira vez, crie o cofre com uma senha mestra e guarde a chave de
+recuperação fora do computador, depois cadastre o administrador. A senha da conta e a senha de
+recuperação têm funções diferentes: não existe redefinição capaz de abrir um cofre sem a chave ou
+senha mestra.
+
+O servidor embutido escuta `127.0.0.1:8787` por padrão e armazena o cofre na pasta de dados do
+sistema operacional (ou no caminho passado por `--vault` ou salvo em `desktop-config.json`, que
+aceita apenas opções não secretas). Nenhum segredo em `.env` é necessário. Não coloque o arquivo de
+trabalho, WAL ou journal em OneDrive, Dropbox ou outro diretório sincronizado. Use cópias
+imutáveis `.pepvault` produzidas em Configurações.
+
+**Ao fechar a janela do Pluma Health Desktop (inclusive no macOS), o servidor embutido encerra de forma
+controlada**, fechando todas as conexões WebSocket com código `1001`, desconectando imediatamente
+todos os clientes Web e Android e encerrando o motor Lean, os processos auxiliares de IA e o SQLite
+WAL.
+
+## Acesso remoto com TLS híbrido
+
+Inicialize o cofre e o administrador no próprio computador. Para atender à rede local ou à
+Tailnet, execute o Caddy no mesmo computador com o perfil
+[`Caddyfile.pqc`](../packaging/Caddyfile.pqc).
+
+1. Defina `MEDSUITE_HTTPS_ORIGIN` com a origem do proxy, por exemplo
+   `https://clinica.tailnet.ts.net`. Defina `MEDSUITE_HTTPS_BIND` com o IP da interface da
+   clínica ou da Tailnet. Em caso de outra porta para o servidor interno, defina
+   `MEDSUITE_LOCAL_PORT` com a mesma porta passada ao Pluma Health.
+2. Configure um certificado HTTPS que os clientes confiem. Para um nome `.ts.net`, habilite
+   HTTPS na Tailnet e conceda ao Caddy acesso ao serviço de certificados do Tailscale.
+   [Configuração de TLS do Caddy](https://caddyserver.com/docs/caddyfile/directives/tls)
+3. Execute `caddy run --config packaging/Caddyfile.pqc --adapter caddyfile`. Inicie o Pluma Health com
+   `--host=127.0.0.1 --public-url=https://clinica.tailnet.ts.net`, usando a origem que definiu.
+4. Teste o login e a captura de áudio em cada navegador ou aparelho Android usado pela clínica.
+   O perfil exige TLS 1.3 e `X25519MLKEM768`. Um cliente sem esse grupo não consegue se conectar.
+   A autenticação do servidor usa o certificado HTTPS configurado.
+
+O servidor interno recebe conexões só pelo endereço local. O Caddy termina o TLS, preserva o
+cabeçalho `Host` e encaminha HTTP e WebSockets ao servidor interno. A proteção híbrida depende
+do perfil do proxy que atende aos clientes. [RFC 10024](https://datatracker.ietf.org/doc/html/rfc10024)
+
+Para desenvolver no repositório, use a versão do Bun definida em `.bun-version`. Use
+`bun run dev:desktop` para abrir o Electron com o servidor embutido. Para rodar servidor e Vite
+separadamente, use `bun run dev` com `PEP_LOCAL_WEB_ORIGIN=http://127.0.0.1:5173`.
+
+Em **Configurações → Equipe e sessões**, o QR Code envia ao celular um token de uso único e
+os endereços configurados. O celular usa esses endereços para validar o token e abrir o login.
+O pareamento não cadastra um dispositivo para sincronização nem cria uma sessão clínica.
+
+## Captura no celular
+
+Na consulta, abra o endereço de captura no celular pela mesma rede autorizada (no navegador móvel
+ou no aplicativo Android). No fluxo com QR, o código abre `/capture/:encounterId` com um token
+temporário da consulta. Use HTTPS para liberar o microfone no navegador do celular. O token dá
+acesso à captura de áudio, ao rascunho colaborativo e à transcrição da consulta. Gravações no
+prontuário e aprovações exigem a sessão do profissional. Ao expirar o token ou ao fechar o Pluma Health
+Desktop, o celular descarta os dados clínicos da tela.
+
+## MedCalc, exames e receitas
+
+Todas as avaliações do MedCalc (no Pluma Health Desktop, na Web e no Android) executam nativamente no
+motor Lean do servidor embutido (`/api/medcalc/*`) enquanto a sessão estiver conectada. Não há
+motor WebAssembly nem modo offline nos clientes; ao fechar o Pluma Health Desktop, as calculadoras
+também são desconectadas junto com o restante da aplicação.
+
+Na consulta, revise os dados de cada proposta de escore antes de aceitá-la. Os escores embutidos e
+o Hub MedCalc usam o mesmo catálogo. Resultados laboratoriais estruturados preservam analito,
+valor, unidade e data da coleta para a consulta e os protocolos de prescrição. O profissional
+revisa propostas de IA. Um alerta de bloqueio impede a emissão.
+
+## IA local e Cloud ZDR
+
+### Recursos portáteis no Windows Desktop
+
+Abra **Configurações → Recursos locais** com o perfil administrador. Selecione a função clínica,
+clique em **Instalar** e aguarde o teste de prontidão. Quando aparecer **Pronto para uso**, ative
+a função na lista. O teste usa uma amostra fictícia e a instalação roda enquanto o prontuário
+continua aberto.
+
+O Electron fornece o `uv.exe`. O primeiro uso baixa o CPython portátil e instala as dependências
+fixadas no `uv.lock`. O OCR usa as bibliotecas nativas distribuídas com `tesserocr` e `pypdfium2`.
+O Liquid d1-2B e o OCR usam CPU. O Nemotron usa PyTorch CUDA em modo eager, com
+identificação de falantes ao vivo e refinamento dos segmentos. Ao clicar em **Iniciar gravação**,
+aguarde **Motor pronto · Gravando** para começar a falar. A preparação pode levar até quatro minutos
+e pode ser cancelada. Ao encerrar a última gravação ativa, o Pluma Health persiste os refinamentos,
+encerra o Nemotron e libera a GPU antes de gerar texto com o Strata.
+
+O perfil do app, o cofre padrão e os logs ficam em `%APPDATA%\MedSuite`. A pasta padrão dos
+artefatos é `%LOCALAPPDATA%\MedSuite\data`. É possível escolher uma pasta curta e local antes
+de instalar. A seleção rejeita OneDrive e outras pastas sincronizadas. As versões do motor e
+dos pesos são fixadas pelo catálogo do app. Atualizar, reinstalar, voltar à versão anterior e
+remover são ações manuais. Desative a função antes de trocar ou remover a versão.
+
+Para usar um servidor de modelos administrado fora do Pluma Health, configure-o em **Preparar IA**.
+
+### Modelo de texto no Windows
+
+1. No computador que roda o Pluma Health, abra **Configurações → Preparar IA → Baixar o Strata** e
+   instale o aplicativo do fornecedor. [Guia oficial do Strata](https://www.stratat.com/en/install)
+2. Se o Strata solicitar um motor na primeira abertura, selecione **Download the engine**. Em
+   **Your model** ou **Models**, selecione **Inkling-2-Mini** e a versão **Compact SQ-10**.
+   O Strata Desktop anuncia um download de cerca de 12 GB para esse pacote. Carregue o modelo
+   e mantenha o Strata aberto. O fornecedor recomenda uma placa de 12 GiB para esse pacote.
+   [Arquivos e requisitos do modelo](https://huggingface.co/strata-engine/Inkling-2-Mini-Strata)
+3. Volte para **Preparar IA** no Pluma Health. Clique em **Verificar IA neste computador** e confira
+   o nome que o servidor anuncia. O Pluma Health verifica as portas locais 47831, 11234 e 8080.
+4. Clique em **Preencher funções de texto sem provedor**. Confira a configuração e selecione
+   **Salvar provedores de IA**. Os provedores já configurados são preservados.
+5. Clique em **Testar no Assistente Clínico** e envie uma mensagem fictícia. A lista de modelos
+   indica que o servidor respondeu. A mensagem verifica se o modelo gera texto de fato.
+
+Se o servidor usa outra porta ou exige chave, abra o serviço correspondente, selecione
+**Provedor Local** e preencha o endereço com `/v1`, o nome anunciado pelo servidor e a chave
+quando necessária. Use o endereço local do computador que roda o Pluma Health.
+
+### Outros recursos locais
+
+Em **Preparar IA → Outros recursos locais**, confira quais arquivos o computador tem disponíveis.
+Os comandos abaixo partem da pasta do repositório do Pluma Health no computador da clínica.
+Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/) antes de executar um comando.
+O instalador do Nemotron também usa o [Git](https://git-scm.com/install/windows).
+
+Para instalar o OCR em CPU, disponível para a leitura de laudos:
+
+```sh
+uv run --no-project --python 3.13.16 apps/local-ai/install.py --ocr-only
+```
+
+Para instalar o Liquid d1-2B, usado na seleção de escores e prescrições:
+
+```sh
+uv run --no-project --python 3.13.16 apps/local-ai/install.py --d1-only
+```
+
+No Windows x64, esse comando também instala o runtime CPU do llama.cpp. Nas demais
+plataformas, instale um [llama.cpp compatível](https://huggingface.co/LiquidAI/d1-2B-GGUF)
+e indique o executável com `PEP_LOCAL_LLAMA_SERVER_BIN`. Reinicie o Pluma Health e selecione
+**Liquid d1-2B** na função correspondente em **Preparar IA**.
+
+Para instalar também o OpenMed PII, execute o instalador sem `--ocr-only` ou `--d1-only`.
+O OpenMed PII exige uma GPU NVIDIA compatível com CUDA 13.2. O instalador verifica se o
+PyTorch consegue acessar a GPU.
+
+Para transcrição com separação de vozes em um computador com GPU NVIDIA que suporta CUDA
+BF16, execute `uv run --no-project --python 3.13.16 apps/nemotron/install.py`. Em Provedores de IA, selecione
+**NVIDIA Nemotron** em **Transcrição de áudio**. O servidor abre o processo auxiliar ao iniciar a
+primeira captura e o encerra junto com o Pluma Health Desktop. O instalador verifica a GPU e extrai
+os pesos antes do uso. Execute o instalador novamente se você só tem os arquivos `.nemo`.
+A instalação pode usar
+`PEP_LOCAL_NEMOTRON_DIR` para trocar o diretório padrão. Ao iniciar o aplicativo, use a mesma
+variável ou `--nemotron-directory` para indicar esse diretório.
+
+Ao iniciar uma nova captura com o Nemotron descarregado, o servidor aguarda as tarefas de
+inferência que usam a GPU, solicita o descarregamento do Strata configurado e verifica a
+disponibilidade da reserva de VRAM antes de iniciar o processo auxiliar. A variável
+`PEP_LOCAL_GPU_HANDOFF_TIMEOUT_MS` ajusta o prazo para a troca, de 30 segundos por padrão
+e até 90 segundos. A falta de memória livre aparece como erro ao iniciar a captura.
+Se o Strata Desktop estiver usando toda a VRAM, descarregue o Inkling no Strata antes de
+iniciar a captura.
+
+O refinamento reutiliza o áudio já processado pelo encoder. Para manter apenas a transcrição
+greedy, inicie o servidor com `PEP_LOCAL_REFINEMENT_ENABLED=0`. A variável
+`PEP_LOCAL_FUNNEL1_CONFIG` aceita um objeto JSON com os limiares que deseja ajustar, por exemplo
+`{"dTie":0.06}`. Uma configuração inválida registra um erro local e mantém a captura greedy.
+O tempo limite de cada decodificação B1 começa quando ela recebe a GPU. Ao parar a captura, um
+limite independente encerra a espera por todos os refinamentos pendentes e conserva os finais
+greedy correspondentes.
+
+Com uma sessão clínica autorizada, `GET /api/encounters/:encounterId/audio-review/telemetry`
+retorna as contagens dos dois funis, das resoluções e o tempo médio de revisão em milissegundos.
+O cofre local mantém esses agregados por atendimento. Para conferir o fluxo com dados sintéticos
+e um LLM local configurado, execute `bun run verify:audio-review --ai-url URL --ai-model MODELO`.
+
+Para habilitar uma função de texto em Cloud ZDR, configure também o `deidentifier` com um LLM
+compatível com a API da OpenAI em um endereço de loopback do host (ou `OpenMed PII`). O operador
+cadastra a rota HTTPS, o modelo e a credencial ZDR no servidor. Se o desidentificador ou a rota
+falhar nas validações, o servidor recusa o envio. [Segurança e escopo](security-compliance.md)
+
+## Google Agenda
+
+Habilite a API do Google Agenda no projeto do Google Cloud e configure o consentimento de um
+cliente OAuth do tipo aplicativo da Web. Registre o endereço exato do retorno OAuth do hub, com
+o caminho `/api/integrations/google-calendar/callback`. Use HTTPS para clientes remotos.
+Para uso local no mesmo computador, o Google aceita HTTP em loopback com porta fixa. O endereço
+precisa ser acessível pelo navegador que abre o consentimento. [Regras de retorno do Google](https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation)
+
+Forneça `MEDSUITE_GOOGLE_CALENDAR_CLIENT_ID`, `MEDSUITE_GOOGLE_CALENDAR_CLIENT_SECRET` e
+`MEDSUITE_GOOGLE_CALENDAR_REDIRECT_URI` no ambiente de inicialização do servidor ou do processo
+Electron. Guarde o segredo no mecanismo de configuração do host. Mantenha o segredo fora da
+linha de comando, do repositório e da configuração do Electron.
+
+Abra **Configurações → Integrações → Google Agenda** com um perfil clínico. Autorize no navegador
+do sistema. Quando aparecer a confirmação, volte ao Pluma Health, selecione o calendário e salve a
+direção da sincronização. O envio requer permissão de escrita no calendário escolhido. Use
+**Sincronizar agora** para iniciar imediatamente. O hub também sincroniza em segundo plano quando
+o cofre está aberto. A agenda indica horários importados e conflitos de agendamento.
+
+Ao trocar de calendário ou desconectar, o Pluma Health deixa de atualizar os horários já enviados ao
+calendário anterior. Para apagar esses horários, use o Google Agenda. Se restaurar um cofre em uma
+nova identidade do dispositivo, conecte o Google Agenda novamente.
+
+## Cópias e restauração
+
+Configurações permite gerar, baixar e verificar um snapshot `.pepvault`. Cópias automáticas
+guardam somente o arquivo já criptografado; não precisam de uma senha adicional em variável de
+ambiente. Uma restauração exige prévia autenticada, confirmação `RESTAURAR` e cópia de segurança do
+estado atual. Qualquer alteração clínica após a prévia exige nova conferência. Após restaurar,
+entre novamente. A política de cópias automáticas fica suspensa até revisão pelo administrador.
+Envios pelo navegador aceitam até 64 MiB. Para uma cópia maior já publicada no servidor, use "Usar
+na restauração" na lista de cópias. Para uma cópia externa maior, use a restauração local com o
+Pluma Health Desktop fechado.
+
+Para recuperar em um novo arquivo com o aplicativo fechado, execute o binário do servidor embutido
+(`pep-local` / `pep-local.exe`):
+
+`pep-local.exe --restore-source copia.pepvault --restore-as-new --vault recuperacao/novo.pepvault`
+
+Crie uma pasta de destino vazia antes de executar o comando. Cada pasta comporta um único cofre.
+Forneça pela entrada padrão um objeto JSON com o campo `passphrase`.
+Não coloque senhas nos argumentos, histórico do terminal, arquivos `.env` ou scripts persistentes.
+
+## Recuperação administrativa
+
+1. Feche o Pluma Health Desktop (ou o servidor que usa o cofre).
+2. Execute `pep-local.exe --recover-admin --vault clinic.pepvault --confirm-local-recovery` (ou
+   `bun run recover:admin -- --confirm-local-recovery --vault clinic.pepvault` no repositório).
+3. Forneça pela entrada padrão um objeto JSON com `recoveryPassphrase`, `email`, `newPassword` e
+   `reason`. Use um meio protegido de entrada; não grave as senhas em arquivo nem em comandos do
+   histórico.
+4. Reabra o Pluma Health Desktop, desbloqueie o cofre e entre com a nova senha.
+
+A operação exige administrador existente, valida a integridade, cria uma cópia de segurança,
+revoga sessões e registra a justificativa. Ela nunca exibe a nova senha ou dados clínicos.
+
+O app nunca foi lançado: não há importação de bancos SQLCipher nem de backups legados.

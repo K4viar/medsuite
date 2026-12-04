@@ -1,0 +1,14 @@
+import { createSuiteMode } from "@medsuite/medcalc-core/shared/clinical/index";
+
+import Mode0Component from "./modes/classificacao-funcional-nyha/App";
+import { metadata as mode0Metadata } from "@medsuite/medcalc-core/apps/cardiovascular/heart-failure-risk/modes/classificacao-funcional-nyha/metadata";
+import Mode1Component from "./modes/maggic-insuficiencia-cardiaca/App";
+import { metadata as mode1Metadata } from "@medsuite/medcalc-core/apps/cardiovascular/heart-failure-risk/modes/maggic-insuficiencia-cardiaca/metadata";
+import Mode2Component from "./modes/risco-de-mortalidade-na-ic-gwtg/App";
+import { metadata as mode2Metadata } from "@medsuite/medcalc-core/apps/cardiovascular/heart-failure-risk/modes/risco-de-mortalidade-na-ic-gwtg/metadata";
+
+export const suiteModes = [
+  createSuiteMode(mode0Metadata, Mode0Component),
+  createSuiteMode(mode1Metadata, Mode1Component),
+  createSuiteMode(mode2Metadata, Mode2Component),
+] as const;

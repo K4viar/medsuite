@@ -1,0 +1,111 @@
+import { Schema } from "effect";
+import { EvidenceRef } from "../primitives/provenance";
+import { UuidString } from "../schema";
+import { calendarDateSchema, isoDateTimeSchema } from "../shared";
+
+export const ocrMaxBytes = 10 * 1024 * 1024;
+export const ocrMediaTypes = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
+export const OcrMediaType = Schema.Literals(ocrMediaTypes);
+
+const page = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }));
+const excerpt = Schema.NonEmptyString.check(Schema.isMaxLength(1000));
+
+export const OcrExtractionResult = Schema.Struct({
+  pages: Schema.NonEmptyArray(
+    Schema.Struct({
+      page,
+      text: Schema.String.check(Schema.isMaxLength(32_000)),
+      blocks: Schema.Array(excerpt).check(Schema.isMaxLength(500)),
+    }),
+  ).check(Schema.isMaxLength(10)),
+});
+
+export const OcrLabAnalyte = Schema.Literals([
+  "creatinine",
+  "egfr",
+  "urea",
+  "hemoglobin",
+  "platelets",
+  "leukocytes",
+  "sodium",
+  "potassium",
+  "hba1c",
+  "glucose",
+  "tsh",
+  "ast",
+  "alt",
+  "bilirubin_total",
+  "bilirubin_direct",
+  "bilirubin_indirect",
+  "crp",
+  "inr",
+]);
+
+const labText = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(120));
+export const LabValue = Schema.Union([
+  Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+  Schema.Struct({ kind: Schema.Literal("qualitative"), text: labText }),
+]);
+
+const ocrEvidence = EvidenceRef.pipe(
+  Schema.fieldsAssign({ sourceKind: Schema.Literal("lab_result"), page, excerpt }),
+);
+
+const reviewedFields = {
+  value: LabValue,
+  unit: Schema.NullOr(labText),
+  collectionDate: Schema.NullOr(calendarDateSchema),
+};
+
+export const OcrLabSource = Schema.Struct({
+  extracted: Schema.Struct(reviewedFields),
+  proposalId: UuidString,
+  rawLabel: labText,
+  evidence: ocrEvidence,
+  collectionEvidence: Schema.NullOr(ocrEvidence),
+  referenceRange: Schema.NullOr(labText),
+  reviewedRevision: Schema.NonEmptyString,
+  reviewedAt: isoDateTimeSchema,
+});
+
+const proposedFields = {
+  id: UuidString,
+  ...reviewedFields,
+};
+export const LabExtractionRow = Schema.Struct({
+  ...proposedFields,
+  analyte: OcrLabAnalyte,
+  rawLabel: labText,
+  referenceRange: Schema.NullOr(labText),
+  evidence: ocrEvidence,
+  collectionEvidence: Schema.NullOr(ocrEvidence),
+});
+export const LabExtractionProposal = Schema.Struct({
+  proposalId: UuidString,
+  patientId: UuidString,
+  consultationId: Schema.NullOr(UuidString),
+  revision: Schema.NonEmptyString,
+  approvalRequired: Schema.Literal(true),
+  rows: Schema.Array(LabExtractionRow).check(Schema.isMaxLength(80)),
+  report: OcrExtractionResult,
+});
+
+export const ApproveLabExtractionInput = Schema.Struct({
+  approved: Schema.Literal(true),
+  expectedRevision: Schema.NonEmptyString,
+  rows: Schema.NonEmptyArray(
+    Schema.Struct({ ...proposedFields, collectionDate: calendarDateSchema }),
+  ).check(Schema.isMaxLength(80)),
+});
+
+export const OcrUploadInput = Schema.Struct({
+  mediaType: OcrMediaType,
+  contentBase64: Schema.NonEmptyString.check(Schema.isMaxLength(Math.ceil(ocrMaxBytes / 3) * 4)),
+});
+
+export const LabExtractionInput = OcrUploadInput.pipe(
+  Schema.fieldsAssign({
+    consultationId: Schema.optional(UuidString),
+    refineLabels: Schema.optional(Schema.Boolean),
+  }),
+);

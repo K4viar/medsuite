@@ -1,0 +1,32 @@
+{
+  "revision": "73f961d024cc76d6de819e794ed4686677c584b3",
+  "two_clean_native_builds": true,
+  "json_equal_between_runs": {
+    "witnesses.json": "dfe5e1ae6151c4e0b9650744c4ab55eec2ed4abbaba1af7bf171c0fc3afc52e1",
+    "boundary-witnesses.json": "b654a9a4c06d9dccfd0fb353f7a98e1050134ac4b0c6bf1aae7c19365489f7c3",
+    "coverage.json": "8e2385fb8d2142702eee1d364d961411a9189e9bdd572575230b50a3427ac819",
+    "registries.json": "feaa0c896d68be96016813a6a72f34f0bfa376f1912db006289c9767813db19c",
+    "storage-checks.json": "ccf3b4af66fc88ee9e84d8946f090167f378de1f848e3af537d61c65899aa473",
+    "storage-schema.json": "a5ded4cad05c1658e2a4408e49b0459dd1407a8589826e88b8636458a0c02491",
+    "catalog-results.json": "e144b3b5cf30fc53ec60af43401058fca5ecbf472e8db626881e04a293d0125d",
+    "calculator-evidence.json": "e8b85d8a7c0708a458b196612593404af0d5ea0c39c414f7db7fac30f78c521e"
+  },
+  "printed_theorem_axioms_equal_between_runs": {
+    "approval-model.log": 4,
+    "implicit-proof.log": 13,
+    "state-models.log": 10,
+    "protocol-models.log": 8
+  },
+  "both_runs": {
+    "system_checks_passed": 5,
+    "repository_theorems_checked": 5735,
+    "signed_audit_cases_passed": 6,
+    "selected_component_tests": {
+      "passed": 110,
+      "skipped": 1
+    },
+    "rx_sync_tests_passed": 19,
+    "sidecar_tests_passed": 14
+  },
+  "source_checkout_git_clean": true
+}

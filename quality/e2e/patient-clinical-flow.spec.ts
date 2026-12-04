@@ -1,0 +1,389 @@
+import { expect, test } from "@playwright/test";
+import type { Dialog } from "@playwright/test";
+import {
+  apiBaseUrl,
+  createPatientAndOpen,
+  expectNoSeriousAccessibilityViolations,
+  openMainNavigation,
+  signInAsAdmin,
+} from "./helpers";
+
+test("clinician completes one linked encounter from note through clinical documents", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signInAsAdmin(page);
+  await createPatientAndOpen(page, {
+    name: "Paciente Atendimento E2E",
+    cpf: "123.456.789-09",
+  });
+
+  await page.getByRole("button", { name: "Adicionar segurança" }).click();
+  await page.getByLabel("Nome do item de segurança").fill("Dipirona");
+  await page.getByLabel("Detalhes do item de segurança").fill("rash confirmado");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Alergias: Dipirona")).toBeVisible();
+
+  await openMainNavigation(page, "Painel");
+  await page.getByLabel("Buscar paciente").fill("123.456.789-09");
+  await expect(page.getByRole("link", { name: /Paciente Atendimento E2E/u })).toBeVisible();
+  await page.getByLabel("Paciente cadastrado").fill("Paciente Atendimento");
+  await page
+    .getByRole("button", { name: /Paciente Atendimento E2E/u })
+    .filter({ hasText: "12345678909" })
+    .click();
+  await page.getByLabel("Motivo", { exact: true }).fill("Dor e febre");
+  await page.getByRole("button", { name: "Agendar", exact: true }).click();
+  await expect(page.getByText("Próximo", { exact: true })).toBeVisible();
+  const queueItem = page.getByRole("article", {
+    name: "Agendamento de Paciente Atendimento E2E",
+  });
+  await queueItem.getByRole("button", { name: "Faltou" }).click();
+  await queueItem.getByLabel("Motivo da falta").fill("Paciente avisou atraso");
+  await queueItem.getByRole("button", { name: "Confirmar" }).click();
+  await expect(queueItem.getByText("Faltou", { exact: true })).toBeVisible();
+  await queueItem.getByRole("button", { name: "Desfazer status" }).click();
+  await expect(queueItem.getByText("Agendado", { exact: true })).toBeVisible();
+  await queueItem.getByRole("button", { name: "Cancelar" }).click();
+  await queueItem.getByLabel("Motivo do cancelamento").fill("Reagendamento solicitado");
+  await queueItem.getByRole("button", { name: "Confirmar" }).click();
+  await expect(queueItem.getByText("Cancelado", { exact: true })).toBeVisible();
+  await queueItem.getByRole("button", { name: "Desfazer status" }).click();
+  await expect(queueItem.getByText("Agendado", { exact: true })).toBeVisible();
+  await expect(queueItem.getByRole("button", { name: "Atender", exact: true })).toBeEnabled();
+  let explicitPointerClicks = 0;
+  const workflowStartedAt = performance.now();
+  explicitPointerClicks += 1;
+  await queueItem.getByRole("button", { name: "Atender", exact: true }).click();
+  await expect(page).toHaveURL(/tab=consulta/u);
+  await expect(
+    page.getByRole("tabpanel", { name: "Consulta" }).getByText(/^Em andamento ·/u),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Registro do atendimento" })).toBeVisible();
+  expect(performance.now() - workflowStartedAt).toBeLessThan(1_000);
+
+  const reviewEncounter = page.getByRole("button", { name: "Revisar e concluir" }).first();
+  const completionReview = page.getByRole("dialog", { name: "Concluir atendimento" });
+  const confirmCompletion = completionReview.getByRole("button", { name: "Confirmar conclusão" });
+  await expect(reviewEncounter).toBeEnabled();
+  await reviewEncounter.press("Enter");
+  await expect(completionReview.getByText("Avaliação: pendente")).toBeVisible();
+  await expect(confirmCompletion).toBeDisabled();
+  await completionReview.getByRole("button", { name: "Preencher campos pendentes" }).press("Enter");
+  await expect(page.getByLabel("Avaliação", { exact: true })).toBeFocused();
+
+  const encounterTabs = page.getByRole("tablist", { name: "Documentos do atendimento" });
+  const tabStrip = await encounterTabs.boundingBox();
+  expect(tabStrip).not.toBeNull();
+  if (!tabStrip) throw new Error("A navegação da consulta não está visível.");
+  const tabBoxes = await Promise.all(
+    (await encounterTabs.getByRole("tab").all()).map((tab) => tab.boundingBox()),
+  );
+  for (const box of tabBoxes) {
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(tabStrip.x - 1);
+    expect(box ? box.x + box.width : Infinity).toBeLessThanOrEqual(tabStrip.x + tabStrip.width + 1);
+  }
+
+  const editor = page.getByTestId("clinical-editor-yjs");
+  await page.evaluate(() => {
+    Object.defineProperty(window, "SpeechRecognition", {
+      configurable: true,
+      value: class extends EventTarget {
+        processLocally = false;
+        lang = "";
+        static available(options: { langs: string[]; processLocally: boolean }) {
+          document.body.dataset.dictationProbe = JSON.stringify(options);
+          return Promise.resolve(document.body.dataset.dictationAvailability ?? "downloadable");
+        }
+        start() {
+          document.body.dataset.dictationStarted = JSON.stringify([this.lang, this.processLocally]);
+        }
+        stop() {
+          this.dispatchEvent(new Event("end"));
+        }
+      },
+    });
+  });
+  await editor.getByRole("button", { name: "Ditado por voz" }).press("Enter");
+  await expect(
+    editor.getByText("Ditado local em português indisponível neste navegador."),
+  ).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-dictation-probe",
+    JSON.stringify({ langs: ["pt-BR"], processLocally: true }),
+  );
+  expect(await page.locator("body").getAttribute("data-dictation-started")).toBeNull();
+
+  await page.evaluate(() => {
+    document.body.dataset.dictationAvailability = "available";
+  });
+  await editor.getByRole("button", { name: "Ditado indisponível neste navegador" }).press("Enter");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-dictation-started",
+    JSON.stringify(["pt-BR", true]),
+  );
+  await editor.getByRole("button", { name: "Ditado por voz" }).press("Enter");
+
+  const note = editor.locator("[contenteditable=true]");
+  await note.focus();
+  await note.press("Control+Shift+s");
+  await page.keyboard.insertText("Instrução retirada");
+  await note.press("Control+Shift+s");
+  await page.keyboard.insertText(" Texto vigente");
+  await expect(note.locator("s")).toHaveText("Instrução retirada");
+  await page.getByLabel("Motivo do atendimento").fill("Dor e febre há dois dias");
+  const tools = page.getByRole("complementary", { name: "Ferramentas do atendimento" });
+  const selectConduct = async (name: "Sinais" | "Receitas" | "Exames" | "Atestados") => {
+    const conductToggle = tools.getByRole("button", { name: "Condutas rápidas", exact: true });
+    if ((await conductToggle.getAttribute("aria-pressed")) !== "true") {
+      await conductToggle.click();
+    }
+    await tools.getByRole("button", { name, exact: true }).click();
+  };
+  await selectConduct("Sinais");
+  await page.getByLabel("PA", { exact: true }).fill("120/80");
+  await page.getByLabel("FC", { exact: true }).fill("78");
+  await selectConduct("Receitas");
+  await page.getByLabel("Medicamento", { exact: true }).fill("Dipirona");
+  await page.getByLabel("Dose", { exact: true }).fill("500 mg");
+  await page.getByLabel("Via", { exact: true }).fill("oral");
+  await page.getByLabel("Frequência", { exact: true }).fill("a cada 6 horas se dor");
+  await page.getByLabel("Duração", { exact: true }).fill("3 dias");
+  await page.getByLabel("Quantidade", { exact: true }).fill("12 comprimidos");
+  await selectConduct("Exames");
+  await page.getByRole("button", { name: "Check-up" }).press("Enter");
+  await page
+    .getByLabel("Indicação clínica", { exact: true })
+    .fill("Avaliação complementar do quadro atual");
+  await selectConduct("Atestados");
+  await page
+    .getByLabel("Texto", { exact: true })
+    .fill("Declaro comparecimento em consulta nesta data.");
+  await expect(page.getByText("Rascunho salvo no servidor criptografado")).toBeVisible({
+    timeout: 3000,
+  });
+  await expect(
+    page.getByText("Rascunho protegido no servidor criptografado", { exact: true }),
+  ).toHaveCount(4, { timeout: 5000 });
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) => key.includes("encounter-draft")),
+    ),
+  ).toEqual([]);
+  await openMainNavigation(page, "Painel");
+  await expect(page.getByRole("heading", { name: "Painel do dia" })).toBeVisible();
+  await page.goBack();
+  await selectConduct("Sinais");
+  await expect(page.getByLabel("FC", { exact: true })).toHaveValue("78");
+  await page.getByLabel("FC", { exact: true }).fill("79");
+  await selectConduct("Receitas");
+  await expect(page.getByLabel("Medicamento", { exact: true })).toHaveValue("Dipirona");
+  await selectConduct("Exames");
+  await expect(page.getByLabel("Exames solicitados")).toHaveValue(/Hemograma/u);
+  await selectConduct("Atestados");
+  await expect(page.getByRole("textbox", { name: "Texto", exact: true })).toHaveValue(
+    "Declaro comparecimento em consulta nesta data.",
+  );
+  await expect(
+    page.getByText("Rascunho protegido no servidor criptografado", { exact: true }),
+  ).toHaveCount(1);
+  page.once("dialog", acceptReloadDialog);
+  await page.reload();
+  page.off("dialog", acceptReloadDialog);
+  await expect(page.getByLabel("Motivo do atendimento")).toHaveValue("Dor e febre há dois dias");
+  await expect(page.getByText("Rascunho criptografado recuperado", { exact: true })).toHaveCount(5);
+  await selectConduct("Sinais");
+  await expect(page.getByLabel("PA", { exact: true })).toHaveValue("120/80");
+  await expect(page.getByLabel("FC", { exact: true })).toHaveValue("79");
+  await selectConduct("Receitas");
+  await expect(page.getByLabel("Medicamento", { exact: true })).toHaveValue("Dipirona");
+  await selectConduct("Exames");
+  await expect(page.getByLabel("Exames solicitados")).toHaveValue(/Hemograma/u);
+  await selectConduct("Atestados");
+  await expect(
+    page.getByText("Declaro comparecimento em consulta nesta data.", { exact: true }).last(),
+  ).toBeVisible();
+
+  await page.getByLabel("Avaliação", { exact: true }).fill("Quadro viral sem sinais de alarme.");
+  await page
+    .getByLabel("Conduta", { exact: true })
+    .fill("Hidratação, sintomáticos e retorno se piora.");
+  await reviewEncounter.press("Enter");
+  await expect(completionReview.getByText("Avaliação: preenchido")).toBeVisible();
+  await expect(completionReview.getByText("Conduta: preenchido")).toBeVisible();
+  await expect(confirmCompletion).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(reviewEncounter).toBeFocused();
+  await page.keyboard.press("Control+S");
+  await expect(page.getByText("Salvo no prontuário")).toBeVisible();
+
+  await selectConduct("Sinais");
+  await page.getByRole("button", { name: "Salvar sinais" }).press("Enter");
+  await expect(
+    tools.getByText("Sinais vitais salvos no prontuário.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("1 sinais", { exact: true })).toBeVisible();
+
+  await selectConduct("Receitas");
+  await expect(page.getByText("Atenção: alergia estruturada")).toBeVisible();
+  const reviewPrescription = page.getByRole("button", { name: "Revisar receita" });
+  await reviewPrescription.press("Enter");
+  const prescriptionReview = page.getByRole("dialog", { name: "Revisar e emitir receita" });
+  await expect(prescriptionReview.getByText("Paciente Atendimento E2E")).toBeVisible();
+  await expect(prescriptionReview.getByText(/Alergia ativa a Dipirona/u)).toBeVisible();
+  await expect(prescriptionReview.getByRole("button", { name: "Confirmar emissão" })).toHaveCount(
+    0,
+  );
+  await page.keyboard.press("Escape");
+  await expect(reviewPrescription).toBeFocused();
+  const patientId = new URL(page.url()).pathname.split("/").at(-1);
+  const active = await page.request.post(apiBaseUrl + "/api/patient-safety", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { patientId, category: "medication", label: "Losartana" },
+  });
+  expect(active.status()).toBe(201);
+  await page.getByLabel("Medicamento", { exact: true }).fill("Ibuprofeno");
+  await page.getByLabel("Dose", { exact: true }).fill("200 mg");
+  await reviewPrescription.press("Enter");
+  await expect(prescriptionReview).toBeVisible();
+  const alertAcknowledgement = prescriptionReview.getByRole("checkbox", {
+    name: /Revisei os alertas/u,
+  });
+  await alertAcknowledgement.focus();
+  await alertAcknowledgement.press("Space");
+  await prescriptionReview
+    .getByLabel("Motivo da decisão clínica")
+    .fill("Uso registrado apenas para validar o fluxo de segurança E2E.");
+  await prescriptionReview.getByRole("button", { name: "Confirmar emissão" }).press("Enter");
+  await expect(page.getByText("1 receitas", { exact: true })).toBeVisible();
+
+  await selectConduct("Exames");
+  await page.getByRole("button", { name: "Revisar solicitação" }).press("Enter");
+  const examReview = page.getByRole("dialog", { name: "Revisar e emitir solicitação" });
+  await expect(examReview.getByText("Paciente Atendimento E2E")).toBeVisible();
+  await examReview.getByRole("button", { name: "Confirmar emissão" }).press("Enter");
+  await expect(page.getByText("1 exames", { exact: true })).toBeVisible();
+
+  await selectConduct("Atestados");
+  await page.getByRole("button", { name: "Revisar atestado" }).press("Enter");
+  const certificateReview = page.getByRole("dialog", { name: "Revisar e emitir atestado" });
+  await expect(certificateReview.getByText("Paciente Atendimento E2E")).toBeVisible();
+  await certificateReview.getByRole("button", { name: "Confirmar emissão" }).press("Enter");
+  await expect(page.getByText("1 atestados", { exact: true })).toBeVisible();
+
+  await reviewEncounter.press("Enter");
+  await expect(page.getByText("Confirma o encerramento deste atendimento?")).toBeVisible();
+  await confirmCompletion.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Nenhum atendimento em andamento" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Atendimentos concluídos" })).toBeVisible();
+  expect(performance.now() - workflowStartedAt).toBeLessThan(180_000);
+  expect(explicitPointerClicks).toBeLessThanOrEqual(10);
+
+  await page.getByRole("tab", { name: "Receitas", exact: true }).click();
+  await expect(page.locator("article").filter({ hasText: "Ibuprofeno" })).toBeVisible();
+  const prescriptionPrintPromise = page.context().waitForEvent("page");
+  await page.getByRole("link", { name: "Abrir prévia de impressão" }).first().click();
+  const prescriptionPrint = await prescriptionPrintPromise;
+  await expect(prescriptionPrint.getByRole("heading", { name: "Receita" })).toBeVisible();
+  await prescriptionPrint.close();
+
+  await page.getByRole("tab", { name: "Linha do tempo" }).click();
+  const timelineConsultation = page.getByRole("article").filter({
+    has: page.locator(".clinical-content s").filter({ hasText: "Instrução retirada" }),
+  });
+  await expect(timelineConsultation.getByText(/^\d{2}\/\d{2}\/\d{4}$/u)).toBeVisible();
+  const timelinePrescription = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Ibuprofeno", exact: true }),
+  });
+  await expect(timelinePrescription.getByText(/^\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}$/u)).toBeVisible();
+  await expect(
+    page.locator(".clinical-content s").filter({ hasText: "Instrução retirada" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ibuprofeno", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Hemograma/u })).toBeVisible();
+
+  await page.getByRole("button", { name: "Exportar" }).click();
+  const exportDialog = page.getByRole("dialog", {
+    name: "Exportar prontuário em texto legível",
+  });
+  await expect(exportDialog.getByText("Paciente Atendimento E2E")).toBeVisible();
+  await exportDialog
+    .getByLabel("Finalidade auditável da exportação")
+    .fill("Cópia solicitada pelo paciente no teste E2E");
+  await exportDialog.getByRole("checkbox").check();
+  await exportDialog
+    .getByLabel("Digite EXPORTAR PRONTUARIO SEM CRIPTOGRAFIA")
+    .fill("EXPORTAR PRONTUARIO SEM CRIPTOGRAFIA");
+  await expectNoSeriousAccessibilityViolations(page);
+  const chartDownload = page.waitForEvent("download");
+  await exportDialog.getByRole("button", { name: "Baixar JSON legível" }).click();
+  expect((await chartDownload).suggestedFilename()).toContain(
+    "prontuario-paciente-atendimento-e2e",
+  );
+  await expectNoSeriousAccessibilityViolations(page);
+});
+
+function acceptReloadDialog(dialog: Dialog): Promise<void> {
+  return dialog.accept();
+}
+
+test("switching cached charts discards the old form and retrying Omni records one vital", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await signInAsAdmin(page);
+  const first = "Paciente Origem Omni";
+  const second = "Paciente Destino Omni";
+  await createPatientAndOpen(page, { name: second, cpf: "777.888.999-41" });
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
+  await createPatientAndOpen(page, { name: first, cpf: "390.533.447-05" });
+  await page.getByLabel("Nome", { exact: true }).fill("Alergia exclusiva do primeiro paciente");
+  await page.getByRole("button", { name: "Abrir navegação" }).press("Enter");
+  await page.getByRole("button", { name: /^Buscar/u }).press("Enter");
+  const search = page.getByRole("combobox", { name: "Buscar páginas, pacientes e ações" });
+  await search.fill(second);
+  await expect(page.getByRole("option", { name: second })).toBeVisible();
+  await search.press("Enter");
+  await expect(page.getByRole("heading", { name: second })).toBeVisible();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Adicionar à segurança" })).toBeDisabled();
+  await page.keyboard.press("Control+k");
+  const omni = page.getByRole("dialog", { name: "Omni local" });
+  await expect(omni.getByText(`Paciente: ${second}`)).toBeVisible();
+  const command = omni.getByLabel("Comando");
+  const confirm = omni.getByRole("button", { name: "Confirmar criação" });
+  await command.fill("pa 120/80 fc abc");
+  await expect(confirm).toBeDisabled();
+  await command.fill("pa 120/80 fc 85 sat 98.5");
+  await expect(omni.getByText("98.5 %")).toBeVisible();
+  await page.route(
+    "**/api/vital-signs",
+    async (route) => {
+      const reply = await route.fetch();
+      expect(reply.ok()).toBe(true);
+      await route.fulfill({
+        response: reply,
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Falha após a gravação" }),
+      });
+    },
+    { times: 1 },
+  );
+  await confirm.press("Enter");
+  await expect(omni.getByRole("alert")).toBeVisible();
+  await confirm.press("Enter");
+  await expect(omni).toBeHidden();
+  const readings = await page.request.get(
+    apiBaseUrl +
+      new URL(page.url()).pathname.replace("/patients/", "/api/patients/") +
+      "/vital-signs",
+  );
+  expect(readings.ok()).toBe(true);
+  expect(await readings.json()).toMatchObject({
+    vitalSigns: [{ heartRateBpm: 85, oxygenSaturationPercent: 98.5 }],
+  });
+});

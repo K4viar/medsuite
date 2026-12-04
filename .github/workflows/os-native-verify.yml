@@ -1,0 +1,214 @@
+name: Native smoke
+
+on:
+  workflow_call:
+  push:
+    tags:
+      - v*
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Operating system to verify
+        type: choice
+        options:
+          - all
+          - windows
+          - macos
+          - linux
+        default: all
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    branches:
+      - main
+    paths:
+      - "packages/server-runtime/src/vault/**"
+      - "packages/vault-store/**"
+      - "packages/vault-crypto/**"
+      - "apps/desktop/**"
+      - "apps/web/**"
+      - "apps/server/src/server.ts"
+      - "apps/server/src/native-maintenance.ts"
+      - "packages/medcalc-core/src/lean/**"
+      - "quality/e2e-desktop/**"
+      - "quality/e2e/helpers.ts"
+      - "tooling/build-standalone.ts"
+      - "tooling/os-native-smoke.ts"
+      - "bun.lock"
+      - ".github/workflows/os-native-verify.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-native-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ELAN_VERSION: v4.4.0
+
+jobs:
+  smoke:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: >-
+          ${{ fromJSON(
+          inputs.target == 'windows' && '["windows-latest"]' ||
+          inputs.target == 'macos' && '["macos-latest"]' ||
+          inputs.target == 'linux' && '["ubuntu-latest"]' ||
+          '["ubuntu-latest","windows-latest","macos-latest"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.23.3
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bun-version') }}-
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Cache the native Lean executable
+        id: lean-engine
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            formal/medcalc-lean/.lake/build/bin/medcalc_native
+            formal/medcalc-lean/.lake/build/bin/medcalc_native.exe
+          key: lean-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/medcalc-lean/lean-toolchain', 'formal/medcalc-lean/lake-manifest.json', 'formal/medcalc-lean/**/*.lean') }}
+      - name: Install elan and the pinned Lean toolchain
+        if: steps.lean-engine.outputs.cache-hit != 'true' && runner.os != 'Windows'
+        shell: bash
+        working-directory: formal/medcalc-lean
+        run: |
+          if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
+            case "$RUNNER_OS/$RUNNER_ARCH" in
+              Linux/X64)
+                platform=x86_64-unknown-linux-gnu
+                sha256=0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2
+                ;;
+              macOS/ARM64)
+                platform=aarch64-apple-darwin
+                sha256=27af24edeace839730e8c9119783f12d5f694327d4771605021ca09db1ab0a87
+                ;;
+              macOS/X64)
+                platform=x86_64-apple-darwin
+                sha256=a5123096d662216ceaf69d68d6bbabb118c024d20d270bf0d639a830dd4ff97e
+                ;;
+              *) echo "Unsupported Lean runner $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
+            esac
+            stage=$(mktemp -d)
+            archive="$stage/elan.tar.gz"
+            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-$platform.tar.gz" -o "$archive"
+            if command -v sha256sum >/dev/null 2>&1; then
+              echo "$sha256  $archive" | sha256sum -c -
+            else
+              echo "$sha256  $archive" | shasum -a 256 -c -
+            fi
+            tar -xz -f "$archive" -C "$stage"
+            "$stage/elan-init" -y --no-modify-path --default-toolchain none
+          fi
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Install elan and the pinned Lean toolchain on Windows
+        if: steps.lean-engine.outputs.cache-hit != 'true' && runner.os == 'Windows'
+        shell: pwsh
+        working-directory: formal/medcalc-lean
+        run: |
+          $bin = Join-Path $HOME '.elan/bin'
+          $elan = Join-Path $bin 'elan.exe'
+          if (-not (Test-Path $elan)) {
+            $stage = Join-Path $env:RUNNER_TEMP 'elan-install'
+            New-Item -ItemType Directory -Path $stage | Out-Null
+            $archive = Join-Path $stage 'elan.zip'
+            $base = "https://github.com/leanprover/elan/releases/download/$env:ELAN_VERSION"
+            $expectedSha256 = '63f50605424284927799702347e2bdbd99d017b9d80ae083c65ee2189c4caf75'
+            Invoke-WebRequest "$base/elan-x86_64-pc-windows-msvc.zip" -OutFile $archive
+            $actualSha256 = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
+            if ($actualSha256 -ne $expectedSha256) {
+              throw "elan archive SHA-256 mismatch: expected $expectedSha256, got $actualSha256"
+            }
+            Expand-Archive $archive $stage
+            & (Join-Path $stage 'elan-init.exe') -y --no-modify-path --default-toolchain none
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $elan toolchain install (Get-Content lean-toolchain -Raw).Trim()
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bin >> $env:GITHUB_PATH
+      - name: Build native Lean engine
+        if: steps.lean-engine.outputs.cache-hit != 'true'
+        working-directory: formal/medcalc-lean
+        run: lake build medcalc_native
+      - name: Build standalone server and desktop host
+        run: bun run build
+      - name: Install Electron display dependencies
+        if: runner.os == 'Linux'
+        run: bun x playwright install-deps chromium
+      - name: Verify Electron Desktop on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          bun -e 'import { createRequire } from "node:module"; import { resolve } from "node:path"; createRequire(resolve("apps/desktop/package.json"))("electron");'
+          electron_bin=$(bun -e 'import { createRequire } from "node:module"; import { resolve } from "node:path"; console.log(createRequire(resolve("apps/desktop/package.json"))("electron"));')
+          sandbox_bin="$(dirname "$electron_bin")/chrome-sandbox"
+          test -f "$sandbox_bin"
+          sudo chown root:root "$sandbox_bin"
+          sudo chmod 4755 "$sandbox_bin"
+          trap 'sudo chown "$(id -u):$(id -g)" "$sandbox_bin" && sudo chmod 0755 "$sandbox_bin"' EXIT
+          CHROME_DEVEL_SANDBOX="$sandbox_bin" xvfb-run --auto-servernum bun run test:e2e:desktop
+      - name: Verify Electron Desktop on Windows and macOS
+        if: runner.os != 'Linux'
+        run: bun run test:e2e:desktop
+      - name: Set up temporary macOS Keychain
+        id: smoke-keychain
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          state="$RUNNER_TEMP/pep-smoke-keychain"
+          mkdir "$state"
+          security list-keychains -d user | sed -E 's/^[[:space:]]*"(.+)"$/\1/' > "$state/list"
+          { security default-keychain -d user 2>/dev/null || true; } |
+            sed -E 's/^[[:space:]]*"(.+)"$/\1/' > "$state/default"
+          keychain="$state/smoke.keychain-db"
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 900 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
+          echo 'isolated=1' >> "$GITHUB_OUTPUT"
+      - name: Smoke test the standalone executable
+        timeout-minutes: 3
+        env:
+          TMPDIR: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+          MEDSUITE_SMOKE_EPHEMERAL_KEYCHAIN: ${{ steps.smoke-keychain.outputs.isolated }}
+        run: bun run verify:os-smoke
+      - name: Remove temporary macOS Keychain
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          state="$RUNNER_TEMP/pep-smoke-keychain"
+          keychain="$state/smoke.keychain-db"
+          if [[ ! -f "$keychain" ]]; then exit 0; fi
+          status=0
+          security delete-keychain "$keychain" || status=$?
+          previous=()
+          while IFS= read -r entry; do previous+=("$entry"); done < "$state/list"
+          if [[ ${#previous[@]} -gt 0 ]]; then
+            security list-keychains -d user -s "${previous[@]}" || status=$?
+          fi
+          if [[ -s "$state/default" ]]; then
+            security default-keychain -d user -s "$(cat "$state/default")" || status=$?
+          fi
+          exit "$status"

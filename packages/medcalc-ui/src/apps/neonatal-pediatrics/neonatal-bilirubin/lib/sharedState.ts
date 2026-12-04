@@ -1,0 +1,64 @@
+import type {
+  BilirubinMeasurement,
+  BilirubinMeasurementList,
+  LatestBilirubinMeasurement,
+  MeasureType,
+} from "@medsuite/medcalc-core/apps/neonatal-pediatrics/neonatal-bilirubin/types";
+import { parsePositiveNumber } from "@medsuite/medcalc-core/shared/lib/numbers";
+import { ageHours, mgPerDl } from "@medsuite/medcalc-core/shared/lib/units";
+export {
+  parseBilirubinAgeFields,
+  resolveBilirubinAge,
+} from "@medsuite/medcalc-presentation/instruments/bilirubin-age";
+
+export function sortMeasurementsByAge(
+  measurements: BilirubinMeasurementList,
+): BilirubinMeasurement[] {
+  return measurements
+    .map((measurement, index) => ({ measurement, index }))
+    .toSorted((a, b) => a.measurement.ageHours - b.measurement.ageHours || a.index - b.index)
+    .map(({ measurement }) => measurement);
+}
+
+export function getLatestMeasurement(
+  measurements: BilirubinMeasurementList,
+): LatestBilirubinMeasurement {
+  if (measurements.length === 0) return null;
+  return sortMeasurementsByAge(measurements).at(-1) ?? null;
+}
+
+export function getChartBaselineAge(
+  ageHoursLocal: number | null,
+  latestMeasurement: LatestBilirubinMeasurement,
+): number {
+  return latestMeasurement?.ageHours ?? ageHoursLocal ?? 0;
+}
+
+export function createMeasurement(input: {
+  rawValue: string;
+  ageHours: number | null;
+  measureType: MeasureType;
+  birthDateTime: string;
+  days: number | string;
+  hours: number | string;
+}): BilirubinMeasurement | null {
+  if (input.ageHours === null || !Number.isFinite(input.ageHours) || input.ageHours < 0) {
+    return null;
+  }
+  if (!input.birthDateTime && (input.days === "" || input.hours === "")) {
+    return null;
+  }
+
+  const value = parsePositiveNumber(input.rawValue);
+  if (value === null) {
+    return null;
+  }
+
+  return {
+    id: Date.now().toString(),
+    ageHours: ageHours(input.ageHours),
+    value: mgPerDl(value),
+    unit: "mg/dL",
+    type: input.measureType,
+  };
+}

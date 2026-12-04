@@ -1,0 +1,192 @@
+import {
+  CorrectLabResultInput,
+  CreateLabResultInput,
+  type VersionedEncounterLabResult,
+} from "@medsuite/contracts/realtime/encounter-api";
+import {
+  editedLabValue,
+  absoluteRenalAnalytes,
+  labAnalyteLabel,
+  labCollectionDateLabel,
+  labValueLabel,
+  labValueText,
+} from "@medsuite/client-runtime/lab-review";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Schema } from "effect";
+import { useState } from "react";
+import { Action, Field, Message, Section } from "../../ui";
+import { LabImport } from "./lab-import";
+import type { PatientPanelProps } from "./types";
+
+export function LabsPanel({ hub, patient, encounter, canWrite }: PatientPanelProps) {
+  const queries = useQueryClient();
+  const key = ["chart", patient.id, "longitudinal"];
+  const history = useQuery({
+    queryKey: key,
+    queryFn: () => hub.clinical.getPatientLongitudinalContext(patient.id),
+  });
+  const [editing, setEditing] = useState<typeof VersionedEncounterLabResult.Type | null>();
+  const [form, setForm] = useState({
+    analyte: "",
+    value: "",
+    unit: "",
+    measuredAt: "",
+    reason: "",
+    requestId: "",
+  });
+  const begin = (lab: typeof VersionedEncounterLabResult.Type | null) => {
+    setEditing(lab);
+    setForm({
+      analyte: lab?.analyte ?? "",
+      value: lab ? labValueText(lab.value) : "",
+      unit: lab?.unit ?? "",
+      measuredAt: lab?.measuredAt ?? new Date().toISOString(),
+      reason: "",
+      requestId: hub.newRequestId(),
+    });
+  };
+  const save = useMutation({
+    mutationFn: () => {
+      const measuredAt = form.measuredAt;
+      const valid = editing
+        ? CorrectLabResultInput.fields.measuredAt
+        : CreateLabResultInput.fields.measuredAt;
+      if (!Schema.is(valid)(measuredAt)) throw new Error("Informe uma data e hora válidas.");
+      const base = {
+        requestId: form.requestId,
+        analyte: form.analyte.trim(),
+        value: editedLabValue(form.value, false),
+        unit: form.unit.trim(),
+        measuredAt: measuredAt.length === 10 ? measuredAt : new Date(measuredAt).toISOString(),
+      };
+      if (editing) {
+        const parsed = Schema.decodeUnknownResult(CorrectLabResultInput)({
+          ...base,
+          value: editedLabValue(form.value, typeof editing.value !== "number"),
+          unit: base.unit || null,
+          expectedRevision: editing.revision,
+          reason: form.reason,
+        });
+        if (parsed._tag === "Failure")
+          throw new Error("Confira o valor, a unidade e o motivo da correção.");
+        return hub.clinical.correctLabResult(
+          patient.id,
+          editing.id,
+          Schema.encodeSync(CorrectLabResultInput)(parsed.success),
+        );
+      }
+      const parsed = Schema.decodeUnknownResult(CreateLabResultInput)({
+        ...base,
+        consultationId: encounter?.id ?? null,
+      });
+      if (parsed._tag === "Failure")
+        throw new Error("Confira o analito, o valor, a unidade e a data.");
+      return hub.clinical.createLabResult(
+        patient.id,
+        Schema.encodeSync(CreateLabResultInput)(parsed.success),
+      );
+    },
+    onSuccess: async () => {
+      setEditing(undefined);
+      await queries.invalidateQueries({ queryKey: ["chart", patient.id] });
+    },
+  });
+  return (
+    <Section title="Resultados laboratoriais">
+      {canWrite && editing === undefined && (
+        <LabImport
+          key={`${patient.id}:${encounter?.id ?? ""}`}
+          hub={hub}
+          patientId={patient.id}
+          consultationId={encounter?.id}
+          onSaved={() => queries.invalidateQueries({ queryKey: ["chart", patient.id] })}
+        />
+      )}
+      {history.error && <Message error>{history.error.message}</Message>}
+      {history.data?.labs.map((lab) => (
+        <Section key={lab.id} title={labAnalyteLabel(lab.analyte)}>
+          <Message>{`${labValueLabel(lab.value, lab.unit)} · ${labCollectionDateLabel(lab.measuredAt)}`}</Message>
+          {canWrite && editing === undefined && (
+            <Action label="Corrigir resultado" secondary onPress={() => begin(lab)} />
+          )}
+        </Section>
+      ))}
+      {canWrite && editing === undefined && (
+        <Action label="Registrar resultado" onPress={() => begin(null)} />
+      )}
+      {editing !== undefined && (
+        <>
+          <Action
+            label="Creatinina sérica (mg/dL)"
+            secondary
+            disabled={save.isPending}
+            onPress={() => setForm({ ...form, analyte: "creatinine", unit: "mg/dL" })}
+          />
+          <Action
+            label="TFGe"
+            secondary
+            onPress={() => setForm({ ...form, analyte: "egfr", unit: "mL/min/1.73 m²" })}
+          />
+          {absoluteRenalAnalytes.map(([analyte, label]) => (
+            <Action
+              key={analyte}
+              label={label + " (mL/min)"}
+              secondary
+              disabled={save.isPending}
+              onPress={() => setForm({ ...form, analyte, unit: "mL/min" })}
+            />
+          ))}
+          <Field
+            label="Analito"
+            value={form.analyte}
+            onChangeText={(analyte) => setForm({ ...form, analyte })}
+            editable={!save.isPending}
+          />
+          <Field
+            label="Valor"
+            keyboardType={editing && typeof editing.value !== "number" ? "default" : "decimal-pad"}
+            value={form.value}
+            onChangeText={(value) => setForm({ ...form, value })}
+            editable={!save.isPending}
+          />
+          <Field
+            label="Unidade"
+            value={form.unit}
+            onChangeText={(unit) => setForm({ ...form, unit })}
+            editable={!save.isPending}
+          />
+          <Field
+            label={
+              editing?.measuredAt.length === 10
+                ? "Data da coleta (AAAA-MM-DD)"
+                : "Data e hora da medição (ISO 8601)"
+            }
+            value={form.measuredAt}
+            onChangeText={(measuredAt) => setForm({ ...form, measuredAt })}
+            editable={!save.isPending}
+          />
+          {editing && (
+            <Field
+              label="Motivo da correção"
+              value={form.reason}
+              onChangeText={(reason) => setForm({ ...form, reason })}
+              editable={!save.isPending}
+            />
+          )}
+          <Action
+            label={editing ? "Salvar correção" : "Salvar resultado"}
+            disabled={save.isPending}
+            onPress={() => save.mutate()}
+          />
+          <Action
+            label="Cancelar"
+            secondary
+            disabled={save.isPending}
+            onPress={() => setEditing(undefined)}
+          />
+          {save.error && <Message error>{save.error.message}</Message>}
+        </>
+      )}
+    </Section>
+  );
+}

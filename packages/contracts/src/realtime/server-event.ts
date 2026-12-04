@@ -1,0 +1,114 @@
+import { Struct, Schema } from "effect";
+import { pepEnvironmentSchema, pepServerStatusSchema } from "../environment";
+import { jobProgressSchema, jobSummarySchema } from "../jobs";
+import { idSchema, isoDateTimeSchema } from "../shared";
+
+const recordChangedEntitySchema = Schema.Literals([
+  "patient",
+  "appointment",
+  "consultation",
+  "encounterDocument",
+  "letterhead",
+  "documentTemplate",
+  "savedPrompt",
+  "assistantMemory",
+  "knowledgeDocument",
+  "assistantThread",
+  "clinicService",
+  "clinicLocation",
+  "scheduleAvailability",
+  "scheduleBlock",
+  "holidayPreference",
+  "waitlistEntry",
+  "patientGroup",
+  "patientExtended",
+  "pendingItem",
+  "notificationAlert",
+  "notificationPreferences",
+  "apiKey",
+  "mcpServer",
+  "googleCalendarBinding",
+  "prescription",
+  "examRequest",
+  "patientDocument",
+  "medicalCertificate",
+  "patientSafetyEntry",
+  "clinicalSummary",
+  "vitalSigns",
+  "labResult",
+  "acceptedScore",
+  "transcriptFinal",
+]);
+
+export const pepServerEventSchema = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal("server.ready"),
+    environment: pepEnvironmentSchema,
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("server.status.changed"),
+    status: pepServerStatusSchema,
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({ type: Schema.Literal("vault.security.changed") }),
+  Schema.Struct({
+    type: Schema.Literal("record.changed"),
+    entityType: recordChangedEntitySchema,
+    entityId: idSchema,
+    patientId: Schema.NullOr(idSchema),
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("audit.appended"),
+    auditEventId: idSchema,
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("job.created"),
+    job: jobSummarySchema,
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("job.progress"),
+    jobId: Schema.String.check(Schema.isMinLength(1)),
+    progress: jobProgressSchema,
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("job.completed"),
+    jobId: idSchema,
+    result: Schema.optional(Schema.Unknown),
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("job.failed"),
+    jobId: idSchema,
+    error: Schema.Struct({
+      code: Schema.String.check(Schema.isMinLength(1)),
+      message: Schema.String.check(Schema.isMinLength(1)),
+    }).mapFields(Struct.map(Schema.mutableKey)),
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("backup.started"),
+    jobId: Schema.String.check(Schema.isMinLength(1)),
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("backup.completed"),
+    jobId: Schema.String.check(Schema.isMinLength(1)),
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("restore.preflight.completed"),
+    jobId: Schema.String.check(Schema.isMinLength(1)),
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("pairing.token.created"),
+    tokenId: idSchema,
+    expiresAt: isoDateTimeSchema,
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("pairing.token.consumed"),
+    tokenId: idSchema,
+  }).mapFields(Struct.map(Schema.mutableKey)),
+  Schema.Struct({
+    type: Schema.Literal("encounter.focus.changed"),
+    encounterId: Schema.NullOr(idSchema),
+    patientId: Schema.NullOr(idSchema),
+    sourceDevice: Schema.NullOr(Schema.Literals(["desktop", "mobile"])),
+  }).mapFields(Struct.map(Schema.mutableKey)),
+]);
+
+export type PepServerEvent = Schema.Schema.Type<typeof pepServerEventSchema>;

@@ -1,0 +1,294 @@
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import {
+  AiRole,
+  aiRoleLabels,
+  type AiProviderConfig,
+  type DecisionModelProvider,
+  type LocalProvider,
+  type NemotronProvider,
+  type OpenMedPiiProvider,
+} from "@medsuite/contracts/ai/provider-config";
+import { encounterProposalTimeoutSeconds } from "@medsuite/contracts/realtime/encounter-api";
+import { ZdrPolicyViolationError } from "@medsuite/contracts/primitives/errors";
+import { wrapLanguageModel, type LanguageModelMiddleware } from "ai";
+import { Context, Effect, Layer } from "effect";
+import type { DecisionModel } from "./decision-model";
+import {
+  assertZdrPolicy,
+  modelDetector,
+  withMandatoryDeidentification,
+  type ContextPii,
+  type DeidentifierDetector,
+  type ZdrAllowlistEntry,
+} from "./deidentification";
+
+export type InjectedModel = Parameters<typeof wrapLanguageModel>[0]["model"];
+
+export function withModelLease(
+  model: InjectedModel,
+  runWithLease: <T>(signal: AbortSignal | undefined, work: () => PromiseLike<T>) => Promise<T>,
+): InjectedModel {
+  const middleware: LanguageModelMiddleware = {
+    specificationVersion: "v4",
+    wrapGenerate({ doGenerate, params }) {
+      return runWithLease(params.abortSignal, doGenerate);
+    },
+    wrapStream({ doStream, params }) {
+      return new Promise((resolve, reject) => {
+        void runWithLease(params.abortSignal, async () => {
+          const result = await doStream();
+          const reader = result.stream.getReader();
+          const lease = Promise.withResolvers<void>();
+          const stream = new ReadableStream({
+            async pull(controller) {
+              try {
+                const chunk = await reader.read();
+                if (chunk.done) {
+                  lease.resolve();
+                  controller.close();
+                } else controller.enqueue(chunk.value);
+              } catch (error) {
+                lease.resolve();
+                controller.error(error);
+              }
+            },
+            async cancel(reason) {
+              try {
+                await reader.cancel(reason);
+              } finally {
+                lease.resolve();
+              }
+            },
+          });
+          resolve({ ...result, stream });
+          await lease.promise;
+        }).catch(reject);
+      });
+    },
+  };
+  return wrapLanguageModel({ model, middleware });
+}
+export type DecisionRole = "score_router" | "rx_selector";
+export type AnyRoleProvider =
+  AiProviderConfig | NemotronProvider | OpenMedPiiProvider | DecisionModelProvider;
+export type RegistryRoleConfig = Partial<Record<AiRole, AnyRoleProvider>>;
+
+export interface ModelRegistryOptions {
+  readonly allowlist?: readonly ZdrAllowlistEntry[];
+  readonly resolveApiKey?: (ref: string) => string | undefined;
+  readonly models?: Partial<Record<AiRole, InjectedModel>>;
+  readonly decisionModels?: Partial<Record<DecisionRole, DecisionModel>>;
+  readonly openMedPiiDetector?: DeidentifierDetector;
+  readonly d1DecisionModel?: DecisionModel;
+  readonly wrapLocalModel?: (
+    role: AiRole,
+    model: InjectedModel,
+    config: LocalProvider,
+  ) => InjectedModel;
+}
+
+export class ModelRegistry extends Context.Service<
+  ModelRegistry,
+  {
+    readonly get: (
+      role: AiRole,
+      contextPii?: ContextPii,
+    ) => Effect.Effect<InjectedModel, ZdrPolicyViolationError>;
+    readonly getDecisionModel: (
+      role: DecisionRole,
+    ) => Effect.Effect<DecisionModel | undefined, ZdrPolicyViolationError>;
+    readonly getDeidentifierDetector: () => Effect.Effect<
+      DeidentifierDetector | undefined,
+      ZdrPolicyViolationError
+    >;
+  }
+>()("@medsuite/ai-pipeline/ModelRegistry") {}
+
+function localModel(
+  role: AiRole,
+  config: LocalProvider,
+  wrapLocalModel?: ModelRegistryOptions["wrapLocalModel"],
+): InjectedModel {
+  const base = createOpenAICompatible({
+    name: "local",
+    baseURL: config.baseUrl,
+    ...(config.apiKey && { apiKey: config.apiKey }),
+    supportsStructuredOutputs: true,
+    fetch: Object.assign(
+      (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+        fetch(input, {
+          ...init,
+          proxy: false,
+          redirect: "error",
+          timeout: encounterProposalTimeoutSeconds * 1000,
+        }),
+      { preconnect() {} },
+    ),
+  }).languageModel(config.model);
+  return wrapLocalModel ? wrapLocalModel(role, base, config) : base;
+}
+
+export function makeModelRegistry(
+  config: RegistryRoleConfig,
+  options: ModelRegistryOptions = {},
+): Context.Service.Shape<typeof ModelRegistry> {
+  const deidentifier = config.deidentifier;
+  if ((deidentifier as { kind?: string } | undefined)?.kind === "cloud_zdr") {
+    throw new ZdrPolicyViolationError({ message: "A desidentificação exige um provedor local." });
+  }
+  if ((config.stt as { kind?: string } | undefined)?.kind === "cloud_zdr") {
+    throw new ZdrPolicyViolationError({ message: "A transcrição exige um provedor local." });
+  }
+  if (deidentifier?.kind === "local") {
+    const url = URL.parse(deidentifier.baseUrl);
+    if (
+      !url ||
+      !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+      !["http:", "https:"].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
+      throw new ZdrPolicyViolationError({
+        message: "Configure um endpoint local no servidor da clínica para a desidentificação.",
+      });
+    }
+  }
+  const deidentifierModel =
+    options.models?.deidentifier ??
+    (deidentifier?.kind === "local"
+      ? localModel("deidentifier", deidentifier, options.wrapLocalModel)
+      : undefined);
+  const deidentifierDetector =
+    deidentifier?.kind === "openmed_pii" ? options.openMedPiiDetector : undefined;
+  if (deidentifier?.kind === "openmed_pii" && !deidentifierDetector) {
+    throw new ZdrPolicyViolationError({
+      message: "O modelo local OpenMed PII não está disponível no servidor da clínica.",
+    });
+  }
+  const allowlist =
+    options.allowlist?.map((entry) => ({ ...entry, models: [...entry.models] })) ?? [];
+  const factories = new Map<AiRole, (contextPii?: ContextPii) => InjectedModel>();
+  const decisions = new Map<DecisionRole, DecisionModel>();
+  if (deidentifierModel) factories.set("deidentifier", () => deidentifierModel);
+
+  for (const role of AiRole.literals) {
+    if (role === "deidentifier") continue;
+    const configured = config[role];
+    const injected = options.models?.[role];
+    if (role === "score_router" || role === "rx_selector") {
+      const injectedDecision = options.decisionModels?.[role];
+      if (injectedDecision) {
+        decisions.set(role, injectedDecision);
+        continue;
+      }
+      if (configured?.kind === "d1_2b") {
+        if (!options.d1DecisionModel) {
+          throw new ZdrPolicyViolationError({
+            message: "O modelo local de decisão d1-2B não está disponível no servidor da clínica.",
+          });
+        }
+        decisions.set(role, options.d1DecisionModel);
+        continue;
+      }
+    }
+    if (configured?.kind === "nemotron") continue;
+    if (configured?.kind === "cloud_zdr") {
+      const provider = { ...configured };
+      assertZdrPolicy(provider, allowlist);
+      if (!deidentifierModel && !deidentifierDetector) {
+        throw new ZdrPolicyViolationError({
+          message: "Cloud ZDR exige um modelo local de desidentificação configurado.",
+        });
+      }
+      const apiKey = injected ? undefined : options.resolveApiKey?.(provider.apiKeyRef);
+      if (!injected && !apiKey) {
+        throw new ZdrPolicyViolationError({ message: "Credencial do provedor ZDR indisponível." });
+      }
+      const origin = new URL(provider.baseUrl).origin;
+      const model =
+        injected ??
+        createOpenAICompatible({
+          name: provider.providerId,
+          baseURL: provider.baseUrl,
+          ...(apiKey && { apiKey }),
+          supportsStructuredOutputs: true,
+          fetch: Object.assign(
+            (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+              const url = new URL(input instanceof Request ? input.url : input);
+              if (url.origin !== origin) {
+                throw new ZdrPolicyViolationError({
+                  message: "Destino fora do endpoint ZDR autorizado.",
+                });
+              }
+              return fetch(input, {
+                ...init,
+                redirect: "error",
+                timeout: encounterProposalTimeoutSeconds * 1000,
+              });
+            },
+            { preconnect() {} },
+          ),
+        }).languageModel(provider.model);
+      factories.set(role, (contextPii) =>
+        withMandatoryDeidentification(model, provider, {
+          allowlist,
+          ...(deidentifierDetector
+            ? { deidentifierDetector }
+            : deidentifierModel
+              ? { deidentifierModel }
+              : {}),
+          ...(contextPii && { contextPii }),
+        }),
+      );
+    } else if (injected || configured?.kind === "local") {
+      const model =
+        injected ??
+        (configured?.kind === "local"
+          ? localModel(role, configured, options.wrapLocalModel)
+          : undefined);
+      if (model) factories.set(role, () => model);
+    }
+  }
+
+  return {
+    get: (role, contextPii) =>
+      Effect.try({
+        try: () => {
+          const factory =
+            factories.get(role) ??
+            (role === "score_extractor"
+              ? (factories.get("score_router") ?? factories.get("scribe"))
+              : undefined);
+          if (!factory)
+            throw new ZdrPolicyViolationError({
+              message: `${aiRoleLabels[role]} está sem provedor. Abra as configurações de IA.`,
+            });
+          return factory(contextPii);
+        },
+        catch: (error) =>
+          error instanceof ZdrPolicyViolationError
+            ? error
+            : new ZdrPolicyViolationError({ message: "Configuração de IA inválida." }),
+      }),
+    getDecisionModel: (role) => Effect.succeed(decisions.get(role)),
+    getDeidentifierDetector: () =>
+      Effect.succeed(
+        deidentifierDetector ?? (deidentifierModel ? modelDetector(deidentifierModel) : undefined),
+      ),
+  };
+}
+
+export function modelRegistryLayer(config: RegistryRoleConfig, options?: ModelRegistryOptions) {
+  return Layer.effect(
+    ModelRegistry,
+    Effect.try({
+      try: () => makeModelRegistry(config, options),
+      catch: (error) =>
+        error instanceof ZdrPolicyViolationError
+          ? error
+          : new ZdrPolicyViolationError({ message: "Configuração de IA inválida." }),
+    }),
+  );
+}

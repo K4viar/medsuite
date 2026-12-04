@@ -1,0 +1,379 @@
+import { NativeActorSchema } from "@medsuite/contracts/native-patient";
+import { pepEnvironmentResponseSchema } from "@medsuite/contracts/environment";
+import { VaultLifecycleError } from "@medsuite/contracts/vault";
+import { NativeBackupService } from "@medsuite/server-runtime/native-backup";
+import { readNativeJob } from "@medsuite/projections/jobs";
+import { nativeGraphPolicy } from "@medsuite/projections/integrity";
+import { openVault } from "@medsuite/vault-store";
+import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
+import { NativeJobsService } from "@medsuite/server-runtime/native-jobs";
+import { afterEach, expect, test } from "bun:test";
+import { Effect, Schedule, Schema } from "effect";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readNativePatient } from "@medsuite/projections/patient";
+import { VaultManager, vaultMetaPath } from "@medsuite/server-runtime/vault-manager";
+import { restoreNativeCopy } from "../src/native-maintenance";
+import { createNativeHttpFixture, nativeSyntheticPassphrase } from "./native-http-helpers";
+
+const fixtures: Awaited<ReturnType<typeof createNativeHttpFixture>>[] = [];
+afterEach(async () => {
+  const results = await Promise.allSettled(fixtures.splice(0).map((entry) => entry.close()));
+  for (const result of results) if (result.status === "rejected") throw result.reason;
+});
+async function fixture() {
+  const api = await createNativeHttpFixture();
+  fixtures.push(api);
+  const session = await (await api.send("/api/session")).json();
+  const actor = Schema.decodeUnknownSync(NativeActorSchema)(session.user);
+  return { ...api, actor };
+}
+async function completed(api: Awaited<ReturnType<typeof fixture>>, id: string) {
+  return api.runtime.runPromise(
+    Effect.gen(function* () {
+      return yield* (yield* NativeJobsService).await(api.actor, id);
+    }).pipe(
+      Effect.retry({
+        while: (error) => error instanceof VaultLifecycleError && error.code === "restoring",
+        schedule: Schedule.spaced("10 millis"),
+      }),
+      Effect.timeout("20 seconds"),
+    ),
+  );
+}
+async function snapshot(api: Awaited<ReturnType<typeof fixture>>) {
+  const response = await api.send("/api/vault/snapshots", "POST", {
+    requestId: crypto.randomUUID(),
+  });
+  expect(response.status).toBe(202);
+  const job = await completed(api, (await response.json()).jobId);
+  expect(job.status).toBe("succeeded");
+  if (job.result?.type !== "snapshot") throw new Error("Synthetic snapshot missing");
+  const file = await api.send("/api/vault/snapshots/" + job.result.artifactId + "/file");
+  expect(file.status).toBe(200);
+  expect(file.headers.get("content-disposition")).toContain(".pepvault");
+  expect(file.headers.get("cache-control")).toBe("no-store");
+  return { result: job.result, bytes: new Uint8Array(await file.arrayBuffer()) };
+}
+async function upload(api: Awaited<ReturnType<typeof fixture>>, bytes: Uint8Array<ArrayBuffer>) {
+  const response = await fetch(api.origin + "/api/vault/restore/uploads", {
+    method: "POST",
+    headers: {
+      Origin: api.origin,
+      Cookie: api.cookie,
+      "Content-Type": "application/octet-stream",
+    },
+    body: bytes,
+  });
+  expect(response.status).toBe(201);
+  return Schema.decodeUnknownSync(Schema.Struct({ uploadId: Schema.String }))(await response.json())
+    .uploadId;
+}
+async function preview(
+  api: Awaited<ReturnType<typeof fixture>>,
+  source: { uploadId: string } | { artifactId: string },
+) {
+  const response = await api.send("/api/vault/restore/preflight", "POST", {
+    requestId: crypto.randomUUID(),
+    ...source,
+    passphrase: nativeSyntheticPassphrase,
+  });
+  expect(response.status).toBe(202);
+  const job = await completed(api, (await response.json()).jobId);
+  expect(job.status).toBe("succeeded");
+  if (job.result?.type !== "preflight") throw new Error("Synthetic preflight missing");
+  return job.result;
+}
+
+test("native snapshot jobs restore only after bound preflight, safety publication and explicit confirmation", async () => {
+  const api = await fixture(),
+    first = await api.patient();
+  const saved = await snapshot(api);
+  const second = await api.patient("52998224725");
+  const selected = await preview(api, { artifactId: saved.result.artifactId });
+  expect(selected.sameVault).toBe(true);
+  expect(selected.olderSnapshot).toBe(true);
+  expect((await api.send("/api/patients/" + second.id)).status).toBe(200);
+  expect(
+    (
+      await api.send("/api/vault/restore/apply", "POST", {
+        requestId: crypto.randomUUID(),
+        preflightId: selected.preflightId,
+        passphrase: nativeSyntheticPassphrase,
+        confirmation: "WRONG",
+      })
+    ).status,
+  ).toBe(400);
+  const applied = await api.send("/api/vault/restore/apply", "POST", {
+    requestId: crypto.randomUUID(),
+    preflightId: selected.preflightId,
+    passphrase: nativeSyntheticPassphrase,
+    confirmation: "RESTAURAR",
+  });
+  expect(applied.status).toBe(202);
+  const job = await completed(api, (await applied.json()).jobId);
+  expect(job.status).toBe("succeeded");
+  if (job.result?.type !== "restore") throw new Error("Synthetic restore result missing");
+  const publishedPath = join(api.directory, "published.pepvault");
+  const copied = Bun.spawnSync([
+    process.execPath,
+    "-e",
+    'require("node:fs").copyFileSync(process.argv[1], process.argv[2])',
+    join(api.directory, "clinic.pepvault"),
+    publishedPath,
+  ]);
+  expect(copied.exitCode).toBe(0);
+  const published = await openVault(publishedPath, nativeSyntheticPassphrase);
+  try {
+    published.validateOnOpen(nativeGraphPolicy, () => {
+      throw new Error("A cópia de trabalho restaurada foi publicada sem prova clínica.");
+    });
+    expect(readNativePatient(published, first.id)?.fullName).toBe(first.fullName);
+  } finally {
+    published.close();
+  }
+  expect((await (await api.send("/api/session")).json()).authenticated).toBe(false);
+  const login = await api.send(
+    "/api/auth/sign-in/password",
+    "POST",
+    { email: api.admin.email, password: api.admin.password },
+    "",
+  );
+  expect(login.status).toBe(200);
+  const cookie = login.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  expect((await api.send("/api/patients/" + first.id, "GET", undefined, cookie)).status).toBe(200);
+  expect((await api.send("/api/patients/" + second.id, "GET", undefined, cookie)).status).toBe(404);
+  const safety = await api.send(
+    "/api/vault/snapshots/" + job.result.safetyArtifactId + "/file",
+    "GET",
+    undefined,
+    cookie,
+  );
+  expect(safety.status).toBe(200);
+  expect(Number(safety.headers.get("content-length"))).toBeGreaterThan(0);
+  expect(
+    (await (await api.send("/api/vault/backup-policy", "GET", undefined, cookie)).json()).policy
+      .enabled,
+  ).toBe(false);
+  expect(readdirSync(api.directory).some((value) => value.startsWith(".restore-retired-"))).toBe(
+    true,
+  );
+  expect(readdirSync(api.directory).some((value) => value.endsWith(".restore-journal"))).toBe(
+    false,
+  );
+}, 30000);
+
+test("a cross-vault restore removes unexpired audio from the replaced vault", async () => {
+  const api = await fixture();
+  const source = await fixture();
+  const identify = async (app: typeof api) => {
+    const response = await app.send("/api/environment");
+    expect(response.status).toBe(200);
+    return Schema.decodeUnknownSync(pepEnvironmentResponseSchema)(await response.json()).environment
+      .environmentId;
+  };
+  const destinationIdentity = await identify(api);
+  expect(await identify(source)).not.toBe(destinationIdentity);
+  const patient = await api.patient();
+  const saved = await snapshot(source);
+  const selected = await preview(api, { uploadId: await upload(api, saved.bytes) });
+  expect(selected.sameVault).toBe(false);
+  const requestId = crypto.randomUUID();
+  const audioPath = await api.runtime.runPromise(
+    Effect.flatMap(VaultLifecycleService, (lifecycle) =>
+      lifecycle.withVault((vault) =>
+        Effect.sync(() => {
+          const blobId = crypto.randomUUID();
+          vault.writeBlob(patient.id, blobId, [Buffer.from("SYNTHETIC_RETIRED_AUDIO")], {
+            retentionPolicy: "ephemeral_audio",
+            ttlSeconds: 600,
+          });
+          return [vault.path, vault.vaultId, blobId, "audio"].join(".");
+        }),
+      ),
+    ),
+  );
+  expect(existsSync(audioPath)).toBe(true);
+  const applied = await api.send("/api/vault/restore/apply", "POST", {
+    requestId,
+    preflightId: selected.preflightId,
+    passphrase: nativeSyntheticPassphrase,
+    confirmation: "RESTAURAR",
+  });
+  expect(applied.status).toBe(202);
+  const readJob = Effect.flatMap(VaultLifecycleService, (lifecycle) =>
+    lifecycle.withVault((vault) => Effect.sync(() => readNativeJob(vault, requestId)?.job)),
+  ).pipe(
+    Effect.retry({
+      while: (error) => error instanceof VaultLifecycleError && error.code === "restoring",
+      schedule: Schedule.spaced("20 millis"),
+    }),
+  );
+  const result = await api.runtime.runPromise(
+    readJob.pipe(
+      Effect.delay("20 millis"),
+      Effect.repeat({ until: (job) => job?.status === "succeeded" || job?.status === "failed" }),
+      Effect.timeout("15 seconds"),
+    ),
+  );
+  expect(result).toMatchObject({
+    status: "succeeded",
+    result: { type: "restore", vaultId: selected.vaultId },
+  });
+  expect(await identify(api)).toBe(destinationIdentity);
+  expect(existsSync(audioPath)).toBe(false);
+}, 30_000);
+
+test("automatic snapshots, untrusted input rejection and stale preflight invalidation protect active records", async () => {
+  const api = await fixture(),
+    patient = await api.patient();
+  const policy = await api.send("/api/vault/backup-policy", "PATCH", {
+    enabled: true,
+    intervalMinutes: 5,
+  });
+  expect(policy.status).toBe(200);
+  const scheduled = await api.runtime.runPromise(
+    Effect.gen(function* () {
+      return yield* (yield* NativeBackupService).scheduled;
+    }),
+  );
+  expect(scheduled).not.toBe(null);
+  if (!scheduled) throw new Error("Synthetic scheduled job missing");
+  expect((await completed(api, scheduled.id)).status).toBe("succeeded");
+  expect(
+    await api.runtime.runPromise(
+      Effect.gen(function* () {
+        return yield* (yield* NativeBackupService).scheduled;
+      }),
+    ),
+  ).toBe(null);
+
+  const bad = await upload(api, Buffer.from("SYNTHETIC_UNTRUSTED_PLAINTEXT_RESTORE_INPUT"));
+  const badPreflight = await api.send("/api/vault/restore/preflight", "POST", {
+    requestId: crypto.randomUUID(),
+    uploadId: bad,
+    passphrase: nativeSyntheticPassphrase,
+  });
+  expect(badPreflight.status).toBe(202);
+  expect((await completed(api, (await badPreflight.json()).jobId)).status).toBe("failed");
+  expect((await api.send("/api/patients/" + patient.id)).status).toBe(200);
+  for (const name of readdirSync(api.directory, { withFileTypes: true }))
+    if (name.isFile())
+      expect(
+        readFileSync(join(api.directory, name.name)).includes(
+          Buffer.from("SYNTHETIC_UNTRUSTED_PLAINTEXT_RESTORE_INPUT"),
+        ),
+      ).toBe(false);
+
+  const saved = await snapshot(api),
+    uploadId = await upload(api, saved.bytes),
+    selected = await preview(api, { uploadId });
+  expect(
+    (
+      await api.send("/api/appointments", "POST", {
+        patientId: patient.id,
+        patientName: patient.fullName,
+        startsAt: "2026-11-01T12:00:00.000Z",
+      })
+    ).status,
+  ).toBe(201);
+  const response = await api.send("/api/vault/restore/apply", "POST", {
+    requestId: crypto.randomUUID(),
+    preflightId: selected.preflightId,
+    passphrase: nativeSyntheticPassphrase,
+    confirmation: "RESTAURAR",
+  });
+  expect(response.status).toBe(202);
+  const job = await completed(api, (await response.json()).jobId);
+  expect(job.status).toBe("failed");
+  expect((await (await api.send("/api/appointments")).json()).appointments).toHaveLength(1);
+  expect((await api.send("/api/patients/" + patient.id)).status).toBe(200);
+  expect(readdirSync(api.directory).some((value) => value.startsWith(".restore-retired-"))).toBe(
+    false,
+  );
+}, 30000);
+
+test("exported backup after master password rotation and recovery key regeneration restores cleanly into a fresh directory", async () => {
+  const api = await fixture();
+  const patient = await api.patient("52998224725");
+  const rotatedMaster = "SYNTHETIC_ROTATED_HTTP_MASTER_94f1";
+  const postRecoveryMaster = "SYNTHETIC_POST_RECOVERY_HTTP_MASTER_82a3";
+
+  const initialRegen = await api.send("/api/vault/recovery-key/regenerate", "POST", {
+    currentPassword: nativeSyntheticPassphrase,
+  });
+  expect(initialRegen.status).toBe(200);
+  const oldRecoveryKey = Schema.decodeUnknownSync(Schema.Struct({ recoveryKey: Schema.String }))(
+    await initialRegen.json(),
+  ).recoveryKey;
+
+  const rotate = await api.send("/api/vault/recovery", "POST", {
+    currentPassword: nativeSyntheticPassphrase,
+    newPassword: rotatedMaster,
+  });
+  expect(rotate.status).toBe(200);
+
+  const regen = await api.send("/api/vault/recovery-key/regenerate", "POST", {
+    currentPassword: rotatedMaster,
+  });
+  expect(regen.status).toBe(200);
+  const newRecoveryKey = Schema.decodeUnknownSync(Schema.Struct({ recoveryKey: Schema.String }))(
+    await regen.json(),
+  ).recoveryKey;
+  expect(newRecoveryKey).not.toBe(oldRecoveryKey);
+
+  const exported = await snapshot(api);
+  const sameDirectory = join(api.directory, "same-directory.pepvault");
+  const originalMeta = vaultMetaPath(sameDirectory);
+  const originalMetaBefore = readFileSync(originalMeta);
+  const sameDirectorySource = join(api.directory, exported.result.fileName);
+  writeFileSync(sameDirectorySource, exported.bytes);
+  await expect(
+    restoreNativeCopy(sameDirectorySource, sameDirectory, { passphrase: rotatedMaster }),
+  ).rejects.toThrow("pasta nova");
+  expect(existsSync(sameDirectory)).toBe(false);
+  expect(readFileSync(originalMeta)).toEqual(originalMetaBefore);
+  const cleanDir = mkdtempSync(join(tmpdir(), "pep-clean-restore-http-"));
+  const exportedFile = join(cleanDir, "exported.pepvault");
+  const restoredVaultPath = join(cleanDir, "restored.pepvault");
+  const restoredManager = new VaultManager(restoredVaultPath);
+  try {
+    writeFileSync(exportedFile, exported.bytes);
+    await expect(
+      restoreNativeCopy(exportedFile, restoredVaultPath, { passphrase: nativeSyntheticPassphrase }),
+    ).rejects.toThrow();
+    const restored = await restoreNativeCopy(exportedFile, restoredVaultPath, {
+      passphrase: rotatedMaster,
+    });
+    expect(restored.ok).toBe(true);
+    expect(restored.recoveryKeyPreserved).toBe(true);
+    expect(
+      readdirSync(cleanDir).some((name) => name.includes(".bak") || name.includes(".tmp")),
+    ).toBe(false);
+
+    await expect(
+      restoredManager.unlockWithMasterPassword(nativeSyntheticPassphrase),
+    ).rejects.toThrow();
+    await expect(
+      restoredManager.unlockWithRecoveryKey(oldRecoveryKey, postRecoveryMaster),
+    ).rejects.toThrow();
+
+    const byNewMaster = await restoredManager.unlockWithMasterPassword(rotatedMaster);
+    expect(readNativePatient(byNewMaster.vault, patient.id)?.fullName).toBe(patient.fullName);
+    restoredManager.lock();
+
+    const byNewRecovery = await restoredManager.unlockWithRecoveryKey(
+      newRecoveryKey,
+      postRecoveryMaster,
+    );
+    expect(readNativePatient(byNewRecovery.vault, patient.id)?.fullName).toBe(patient.fullName);
+    restoredManager.lock();
+  } finally {
+    restoredManager.lock();
+    rmSync(cleanDir, { recursive: true, force: true });
+  }
+}, 40000);

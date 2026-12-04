@@ -1,0 +1,1662 @@
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { MockLanguageModelV4 } from "ai/test";
+import { Effect, Fiber, Schema, Stream } from "effect";
+import { TestClock } from "effect/testing";
+import { WebSocket } from "ws";
+import * as Y from "yjs";
+import { prepareTranscriptFinal } from "@medsuite/clinical-facts/record";
+import { nativeVaultReducer } from "@medsuite/projections/system-audit";
+import { consultationOutputSchema } from "@medsuite/contracts/consultation";
+import { NativePatientOutputSchema } from "@medsuite/contracts/native-patient";
+import { ScoreProposalCard } from "@medsuite/contracts/medcalc/extraction";
+import { prescriptionSchema } from "@medsuite/contracts/prescription";
+import {
+  EncounterCaptureSession,
+  VersionedEncounterLabResult,
+} from "@medsuite/contracts/realtime/encounter-api";
+import { PrescriptionProposal } from "@medsuite/contracts/rx/proposal";
+import { YjsSnapshotCommit } from "@medsuite/contracts/realtime/yjs-sync";
+import { MedCalcService } from "@medsuite/server-runtime/medcalc";
+import { NativeJobsService } from "@medsuite/server-runtime/native-jobs";
+import { EncounterAiService } from "@medsuite/server-runtime/encounter-ai";
+import { EncounterCollaboration } from "@medsuite/server-runtime/encounter-collaboration";
+import { readVaultSession } from "@medsuite/server-runtime/native-auth";
+import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
+import { TranscriptTurnId } from "@medsuite/contracts/primitives/ids";
+import type { Vault } from "@medsuite/vault-store";
+import { NativeUserSessionSchema } from "@medsuite/contracts/native-auth";
+import { createNativeHttpFixture, issueWebSocketProtocol } from "../bun-test/native-http-helpers";
+
+async function reaches<A extends boolean | number | string | undefined>(
+  read: () => A | Promise<A>,
+  expected: A,
+) {
+  const deadline = Date.now() + 5000;
+  let actual = await read();
+  while (actual !== expected && Date.now() < deadline) {
+    await Bun.sleep(10);
+    actual = await read();
+  }
+  expect(actual).toBe(expected);
+}
+
+const fixtures: Awaited<ReturnType<typeof createNativeHttpFixture>>[] = [];
+const sockets: WebSocket[] = [];
+afterEach(async () => {
+  for (const socket of sockets.splice(0)) socket.terminate();
+  for (const fixture of fixtures.splice(0)) await fixture.close();
+});
+
+const provider = { kind: "local", baseUrl: "http://127.0.0.1:8123/v1", model: "synthetic" };
+const usage = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 10, text: 10, reasoning: undefined },
+};
+function responses(...values: unknown[]) {
+  return new MockLanguageModelV4({
+    doGenerate: values.map((value) => ({
+      content: [{ type: "text", text: JSON.stringify(value) }],
+      finishReason: { unified: "stop", raw: "stop" },
+      usage,
+      warnings: [],
+    })),
+  });
+}
+
+async function setup(options?: Parameters<typeof createNativeHttpFixture>[0]) {
+  const api = await createNativeHttpFixture(options);
+  fixtures.push(api);
+  const account = {
+    name: "Clínica sintética",
+    email: "encounter-fixture@example.invalid",
+    password: "SYNTHETIC_ENCOUNTER_SESSION_51",
+    role: "clinician",
+  };
+  expect((await api.send("/api/users", "POST", account)).status).toBe(201);
+  const login = await api.send(
+    "/api/auth/sign-in/password",
+    "POST",
+    {
+      email: account.email,
+      password: account.password,
+    },
+    "",
+  );
+  expect(login.status).toBe(200);
+  const cookie = login.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  const send = (path: string, method = "GET", payload?: unknown) =>
+    api.send(path, method, payload, cookie);
+  const actor = Schema.decodeUnknownSync(Schema.Struct({ user: NativeUserSessionSchema }))(
+    await (await send("/api/session")).json(),
+  ).user;
+  const patient = await api.patient();
+  const started = await send("/api/consultations/start", "POST", { patientId: patient.id });
+  expect(started.status).toBe(201);
+  const { consultation } = Schema.decodeUnknownSync(consultationOutputSchema)(await started.json());
+  const path = "/api/encounters/" + consultation.id;
+  const open = async (optionsLocal: { token?: string; id?: string } = {}) => {
+    const encounterId = optionsLocal.id ?? consultation.id;
+    const socket = new WebSocket(
+      api.origin.replace("http:", "ws:") + "/ws/encounters/" + encounterId,
+      optionsLocal.token
+        ? ["medsuite-capture." + optionsLocal.token]
+        : [await issueWebSocketProtocol(api.origin, cookie, { purpose: "encounter", encounterId })],
+      { headers: { Origin: api.origin, Cookie: optionsLocal.token ? "" : cookie } },
+    );
+    sockets.push(socket);
+    type Message = { type: string; payload?: { [key: string]: unknown } };
+    const events: Message[] = [];
+    const binary: Buffer[] = [];
+    socket.on("message", (data, isBinary) => {
+      if (!Buffer.isBuffer(data)) throw new Error("Expected a WebSocket buffer");
+      if (isBinary) binary.push(data);
+      else events.push(JSON.parse(data.toString()));
+    });
+    await new Promise<void>((resolve, reject) => {
+      socket.once("open", resolve);
+      socket.on("error", reject);
+    });
+    await reaches(() => events.some(({ type }) => type === "ready"), true);
+    return {
+      socket,
+      events,
+      binary,
+      send: (type: string, rest = {}) => socket.send(JSON.stringify({ version: 1, type, ...rest })),
+    };
+  };
+  const inVault = <A>(use: (vault: Vault) => Effect.Effect<A>) =>
+    api.runtime.runPromise(
+      Effect.flatMap(VaultLifecycleService, (service) => service.withVault(use)),
+    );
+  return {
+    ...api,
+    clinicianCookie: cookie,
+    actor,
+    send,
+    registerPatient: api.patient,
+    adminSend: api.send,
+    patient,
+    consultation,
+    path,
+    open,
+    inVault,
+  };
+}
+
+const confirmed = (field: string, value: unknown, excerpt: string) => ({
+  field,
+  value,
+  excerpt,
+  state: "Confirmed",
+  sourceIndex: 0,
+});
+
+test("native encounter sockets converge, commit snapshots, enforce ZDR/Rx blocks and persist clinician-completed scores", async () => {
+  const api = await setup({
+    models: {
+      models: {
+        score_router: responses(
+          { ids: ["curb-65"] },
+          {
+            fields: [
+              confirmed("mode", "curb-65", "CURB-65"),
+              {
+                field: "confusion",
+                state: "ExplicitlyDenied",
+                sourceIndex: 0,
+                excerpt: "Nega confusão",
+              },
+              confirmed("respiratoryRate", 22, "FR 22"),
+              confirmed("systolicBloodPressure", 120, "PAS 120"),
+              confirmed("diastolicBloodPressure", 70, "PAD 70"),
+              confirmed("ageYears", 70, "idade 70"),
+              confirmed("urea", { value: 5, unit: "mmol-l" }, "ureia 5 mmol/L"),
+            ],
+          },
+          { ids: ["curb-65"] },
+          {
+            fields: [
+              {
+                field: "mode",
+                value: "crb-65",
+                excerpt: "crb-65",
+                state: "Confirmed",
+                sourceIndex: 0,
+              },
+            ],
+          },
+        ),
+        rx_selector: responses(
+          { ids: ["outpatient:pneumologia"] },
+          { ids: ["pneumonia-comunitaria"] },
+        ),
+      },
+    },
+  });
+
+  const a = await api.open(),
+    b = await api.open();
+  const local = new Y.Doc(),
+    remote = new Y.Doc();
+  try {
+    a.send("join", { clientId: local.clientID, deviceKind: "desktop" });
+    b.send("join", { clientId: remote.clientID, deviceKind: "mobile" });
+    await reaches(
+      () => a.binary.some((frame) => frame[0] === 2) && b.binary.some((frame) => frame[0] === 2),
+      true,
+    );
+    a.send("presence", { status: "idle", cursor: null, isRecordingAudio: false });
+    await reaches(
+      () =>
+        b.events.some(
+          ({ type, payload }) =>
+            type === "presence" &&
+            payload?.["clientId"] === local.clientID &&
+            payload["status"] === "idle",
+        ),
+      true,
+    );
+    local.getText("note").insert(0, "Nota sintética A.");
+    remote.getText("note").insert(0, "Nota sintética B.");
+    a.socket.send(Buffer.concat([Buffer.from([3]), Y.encodeStateAsUpdate(local)]));
+    b.socket.send(Buffer.concat([Buffer.from([3]), Y.encodeStateAsUpdate(remote)]));
+    await reaches(
+      () => a.binary.some((frame) => frame[0] === 3) && b.binary.some((frame) => frame[0] === 3),
+      true,
+    );
+    for (const frame of a.binary.filter((frameLocal) => frameLocal[0] === 3))
+      Y.applyUpdate(local, frame.subarray(1));
+    for (const frame of b.binary.filter((frameLocal2) => frameLocal2[0] === 3))
+      Y.applyUpdate(remote, frame.subarray(1));
+    expect(local.getText("note").toString()).toEqual(remote.getText("note").toString());
+    const commit = await api.send(api.path + "/yjs/snapshot", "POST", {
+      expectedUpdatedAt: api.consultation.updatedAt,
+    });
+    expect(commit.status).toBe(201);
+    const snapshot = Schema.decodeUnknownSync(YjsSnapshotCommit)(await commit.json());
+    expect(snapshot.previousRevisionId).toBeTruthy();
+    expect(
+      await api.inVault((vault) =>
+        Effect.sync(() => vault.blobInfo(snapshot.snapshotBlobId).retentionPolicy),
+      ),
+    ).toBe("durable");
+    const refreshed = await api.send("/api/consultations/" + api.consultation.id);
+    expect(
+      Schema.decodeUnknownSync(consultationOutputSchema)(await refreshed.json()).consultation
+        .renderedHtml,
+    ).toContain(local.getText("note").toString());
+    expect(
+      (
+        await api.send(api.path + "/yjs/snapshot", "POST", {
+          expectedUpdatedAt: api.consultation.updatedAt,
+        })
+      ).status,
+    ).toBe(409);
+  } finally {
+    local.destroy();
+    remote.destroy();
+  }
+
+  const rejected = await api.send("/api/settings/ai", "PUT", {
+    scribe: {
+      kind: "cloud_zdr",
+      providerId: "synthetic",
+      baseUrl: "https://unlisted.invalid",
+      model: "test",
+      apiKeyRef: "TEST",
+      requireDeidentification: true,
+      zdrAllowlistId: "test",
+    },
+  });
+  expect(rejected.status).toBe(400);
+  expect(await rejected.json()).toMatchObject({ code: "ZdrPolicyViolationError" });
+
+  const scorePatient = await api.registerPatient("52998224725");
+  const scoreConsult = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await (
+      await api.send("/api/consultations/start", "POST", { patientId: scorePatient.id })
+    ).json(),
+  ).consultation;
+  const scorePath = "/api/encounters/" + scoreConsult.id;
+  const chart = await api.send("/api/consultations/" + scoreConsult.id, "PATCH", {
+    expectedUpdatedAt: scoreConsult.updatedAt,
+    reasonForEncounter:
+      "CURB-65. Nega confusão. FR 22; PAS 120; PAD 70; idade 70; ureia 5 mmol/L. Pneumonia.",
+  });
+  expect(chart.status).toBe(200);
+  expect(
+    (
+      await api.send("/api/patient-safety", "POST", {
+        category: "allergy",
+        label: "amoxicilina",
+        patientId: scorePatient.id,
+      })
+    ).status,
+  ).toBe(201);
+  const factCount = () =>
+    api.inVault((vault) =>
+      Effect.sync(() => {
+        let count = 0;
+        vault.visitFacts(() => {
+          count++;
+        });
+        return count;
+      }),
+    );
+  const before = await factCount();
+  expect((await api.send(scorePath + "/scribe/propose", "POST", {})).status).toBe(200);
+  const scores = await api.send(scorePath + "/scores/propose", "POST", {});
+  expect(scores.status).toBe(200);
+  const [score] = Schema.decodeUnknownSync(Schema.Array(ScoreProposalCard))(await scores.json());
+  expect(score).toMatchObject({ kind: "computable", numericScore: 1 });
+  const rx = await api.send(scorePath + "/rx/propose", "POST", {});
+  expect(rx.status).toBe(200);
+  const [proposal] = Schema.decodeUnknownSync(Schema.Array(PrescriptionProposal))(await rx.json());
+  expect(proposal).toMatchObject({
+    blocked: true,
+    alerts: expect.arrayContaining([expect.objectContaining({ severity: "blocking" })]),
+  });
+  expect(await factCount()).toBe(before);
+  const refusal = await api.send(scorePath + "/rx/approve", "POST", {
+    proposalId: proposal?.proposalId,
+  });
+  expect(refusal.status).toBe(409);
+  expect(await refusal.json()).toMatchObject({ code: "PrescriptionSafetyBlockedError" });
+  expect(await factCount()).toBe(before);
+  const approveScore = () =>
+    api.send(scorePath + "/scores/approve", "POST", { proposalId: score?.proposalId });
+  const accepted = await approveScore();
+  expect(accepted.status).toBe(201);
+  expect(await accepted.json()).toMatchObject({ factType: "accepted_score", numericScore: 1 });
+  expect((await approveScore()).status).toBe(201);
+  expect(await factCount()).toBe(before + 1);
+  expect(
+    await (await api.send("/api/patients/" + scorePatient.id + "/longitudinal")).json(),
+  ).toMatchObject({
+    acceptedScores: [{ numericScore: 1 }],
+  });
+
+  const partialPatient = await api.registerPatient("11144477735");
+  const partialConsult = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await (
+      await api.send("/api/consultations/start", "POST", { patientId: partialPatient.id })
+    ).json(),
+  ).consultation;
+  const partialPath = "/api/encounters/" + partialConsult.id;
+  expect(
+    (
+      await api.send("/api/consultations/" + partialConsult.id, "PATCH", {
+        expectedUpdatedAt: partialConsult.updatedAt,
+        reasonForEncounter: "Avaliar crb-65.",
+      })
+    ).status,
+  ).toBe(200);
+  const suggested = await api.send(partialPath + "/scores/propose", "POST", {});
+  expect(suggested.status).toBe(200);
+  const [card] = Schema.decodeUnknownSync(Schema.Array(ScoreProposalCard))(await suggested.json());
+  if (card?.kind !== "partial") throw new Error("Expected a partial CRB-65 proposal");
+  const { proposalId } = card;
+  const approvePartial = (input: Readonly<Record<string, unknown>>) =>
+    api.send(partialPath + "/scores/approve", "POST", { proposalId, ...input });
+  const evidence = { sourceKind: "clinician_input", sourceId: proposalId };
+  const fields = {
+    ...card.fields,
+    confusion: { state: "ExplicitlyDenied", evidence },
+    respiratoryRate: { state: "Confirmed", value: 22, evidence },
+    systolicBloodPressure: { state: "Confirmed", value: 120, evidence },
+    diastolicBloodPressure: { state: "Confirmed", value: 70, evidence },
+    ageYears: { state: "Confirmed", value: 70, evidence },
+  };
+  expect((await approvePartial({})).status).toBe(409);
+  expect((await approvePartial({ fields: card.fields })).status).toBe(409);
+  expect(
+    (await approvePartial({ fields: { ...fields, ageYears: { state: "Confirmed", value: 70 } } }))
+      .status,
+  ).toBe(400);
+  expect(
+    (
+      await approvePartial({
+        fields: { ...fields, ageYears: { ...fields.ageYears, value: "invalid" } },
+      })
+    ).status,
+  ).toBe(409);
+  expect((await approvePartial({ fields, numericScore: 99 })).status).toBe(400);
+  const partialAccepted = await approvePartial({ fields });
+  expect(partialAccepted.status).toBe(201);
+  const saved = await partialAccepted.json();
+  expect(saved).toMatchObject({
+    factType: "accepted_score",
+    numericScore: 1,
+    inputs: fields,
+    engineStamp: { engine: "medcalc-lean" },
+  });
+  expect(
+    await (await api.send("/api/patients/" + partialPatient.id + "/longitudinal")).json(),
+  ).toMatchObject({ acceptedScores: [saved] });
+  expect((await approvePartial({ fields })).status).toBe(201);
+  const auditFacts = await api.inVault((vault) =>
+    Effect.sync(() => {
+      vault.verify();
+      const facts: unknown[] = [];
+      vault.visitFacts(({ content }) => {
+        if (content.type === "AcceptedScoreFact.v1") facts.push(content.payload);
+      });
+      return facts;
+    }),
+  );
+  expect(auditFacts).toHaveLength(2);
+  expect(auditFacts.slice(-1)).toMatchObject([
+    { entity: saved, actor: { id: api.actor.id }, reason: "Escore aceito pelo profissional" },
+  ]);
+}, 25_000);
+
+test("a stalled proposal interrupts the model and returns a timeout without accepting a score", async () => {
+  const started = Promise.withResolvers<AbortSignal>();
+  const model = new MockLanguageModelV4({
+    doGenerate: ({ abortSignal }) =>
+      new Promise((_resolve, reject) => {
+        if (!abortSignal) throw new Error("A cancellable model request is required");
+        abortSignal.addEventListener("abort", () => reject(abortSignal.reason), { once: true });
+        started.resolve(abortSignal);
+      }),
+  });
+  const api = await setup({ models: { models: { score_router: model } } });
+  const note = await api.send("/api/consultations/" + api.consultation.id, "PATCH", {
+    expectedUpdatedAt: api.consultation.updatedAt,
+    reasonForEncounter: "Revisar CURB-65.",
+  });
+  expect(note.status).toBe(200);
+  await api.runtime.runPromise(
+    Effect.gen(function* () {
+      const ai = yield* EncounterAiService;
+      const generation = yield* ai
+        .proposeScores(api.actor, api.consultation.id)
+        .pipe(Effect.flip, Effect.forkChild);
+      const signal = yield* Effect.promise(() => started.promise);
+      yield* TestClock.adjust("6 minutes");
+      expect(signal.aborted).toBe(false);
+      yield* TestClock.adjust("9 minutes");
+      expect(yield* Fiber.join(generation)).toMatchObject({ status: 504 });
+      expect(signal.aborted).toBe(true);
+    }).pipe(Effect.provide(TestClock.layer())),
+  );
+  const response = await api.send("/api/patients/" + api.patient.id + "/longitudinal");
+  expect(await response.json()).toMatchObject({ acceptedScores: [] });
+});
+
+test("reviewing audio measurements recalculates CRB-65 on the server and requires a separate approval", async () => {
+  const text =
+    "Fico em segura para sair. CRB-65. Nega confusão. FR 32. PAS 120. PAD 70. idade 70. Observação geral.";
+  const model = responses(
+    { ids: ["curb-65"] },
+    {
+      fields: [
+        confirmed("mode", "crb-65", "CRB-65"),
+        { field: "confusion", state: "ExplicitlyDenied", sourceIndex: 0, excerpt: "Nega confusão" },
+        confirmed("respiratoryRate", 32, "FR 32"),
+        confirmed("systolicBloodPressure", 120, "PAS 120"),
+        confirmed("diastolicBloodPressure", 70, "PAD 70"),
+        confirmed("ageYears", 70, "idade 70"),
+      ],
+    },
+  );
+  const api = await setup({ models: { models: { score_router: model } } });
+  const { id, name, role } = api.actor;
+  const turnId = crypto.randomUUID();
+  const choices = [
+    ["polar", "em segura", "insegura"],
+    ["fr", "32", "22"],
+    ["pas", "120", "80"],
+    ["outro", "Observação geral", "Observações gerais"],
+  ] as const;
+  await api.inVault((vault) =>
+    Effect.sync(() => {
+      vault.append(
+        prepareTranscriptFinal(
+          { id, name, role },
+          {
+            factType: "transcript_final",
+            patientId: api.patient.id,
+            encounterId: api.consultation.id,
+            turnId,
+            streamId: crypto.randomUUID(),
+            sequence: 0,
+            text,
+            speaker: "unknown",
+            startedAtMs: 0,
+            endedAtMs: 4000,
+            recordedAt: new Date().toISOString(),
+            diarizationReconciled: false,
+            segment: { id: "1-1", speakerId: "1", revision: 2 },
+            uncertainties: choices.map(([point, surfaceText, alt], index) => ({
+              id: point,
+              kind: "substitution",
+              surfaceText,
+              alternatives: [{ text: alt, supportCount: 1, beamSize: 4, deltaScore: 0.04 }],
+              triggerReasons: ["tight_beam_tie"],
+              wordConfidence: 0.78,
+              startMs: 1000 * index,
+              endMs: 1000 * index + 500,
+              startChar: Array.from(text.slice(0, text.indexOf(surfaceText))).length,
+              endChar: Array.from(text.slice(0, text.indexOf(surfaceText) + surfaceText.length))
+                .length,
+            })),
+          },
+          crypto.randomUUID(),
+        ),
+        nativeVaultReducer,
+      );
+    }),
+  );
+  const approve = (proposalId: string) =>
+    api.send(api.path + "/scores/approve", "POST", { proposalId });
+  const propose = await api.send(api.path + "/scores/propose", "POST", {});
+  expect(propose.status).toBe(200);
+  const [old] = Schema.decodeUnknownSync(Schema.Array(ScoreProposalCard))(await propose.json());
+  if (!old) throw new Error("Missing score");
+  expect(old).toMatchObject({
+    kind: "computable",
+    numericScore: 2,
+    engineStamp: { engine: "medcalc-lean" },
+  });
+  expect(old.pendingReview?.map((item) => item.uncertaintyId).toSorted()).toEqual(["fr", "pas"]);
+  const refresh = async (proposalId: string) => {
+    const response = await api.send(api.path + "/scores/review", "POST", { proposalId });
+    expect(response.status).toBe(200);
+    return Schema.decodeUnknownSync(ScoreProposalCard)(await response.json());
+  };
+  expect((await approve(old.proposalId)).status).toBe(409);
+  expect(
+    (
+      await api.send(api.path + "/uncertainties/polar", "PATCH", {
+        status: "replaced_with_alternative",
+        chosenText: "insegura",
+        reviewTimeMs: 1350,
+      })
+    ).status,
+  ).toBe(200);
+
+  expect(
+    (
+      await api.send(api.path + "/uncertainties/fr", "PATCH", {
+        status: "replaced_with_alternative",
+        chosenText: "22",
+        reviewTimeMs: 1300,
+      })
+    ).status,
+  ).toBe(200);
+  const next = await refresh(old.proposalId);
+  expect(next).toMatchObject({
+    kind: "computable",
+    numericScore: 1,
+    engineStamp: { engine: "medcalc-lean" },
+    fields: { respiratoryRate: { state: "Confirmed", value: 22 } },
+    pendingReview: [{ uncertaintyId: "pas" }],
+  });
+  expect(next.proposalId).not.toBe(old.proposalId);
+  expect(await refresh(old.proposalId)).toEqual(next);
+  expect((await approve(next.proposalId)).status).toBe(409);
+  expect(
+    (
+      await api.send(api.path + "/uncertainties/pas", "PATCH", {
+        status: "edited_manual",
+        chosenText: "85",
+        reviewTimeMs: 1400,
+      })
+    ).status,
+  ).toBe(200);
+  const final = await refresh(next.proposalId);
+  expect(await refresh(old.proposalId)).toEqual(final);
+  expect(final).toMatchObject({
+    kind: "computable",
+    numericScore: 2,
+    pendingReview: [],
+    fields: {
+      systolicBloodPressure: {
+        state: "Confirmed",
+        value: 85,
+        evidence: { sourceKind: "clinician_input", sourceId: "pas" },
+      },
+    },
+  });
+  expect(
+    (await api.clinicalFacts()).filter((f) => f.content.type === "AcceptedScoreFact.v1"),
+  ).toHaveLength(0);
+  expect(await (await api.send(api.path + "/audio-review/telemetry")).json()).toMatchObject({
+    replacedCount: 2,
+    editedCount: 1,
+    avgReviewTimeMs: 1350,
+  });
+  expect((await approve(final.proposalId)).status).toBe(201);
+  expect((await approve(old.proposalId)).status).toBe(409);
+  expect(model.doGenerateCalls).toHaveLength(2);
+  expect(
+    (
+      await api.send(api.path + "/uncertainties/outro", "PATCH", {
+        status: "edited_manual",
+        chosenText: "FR 12",
+        reviewTimeMs: 1000,
+      })
+    ).status,
+  ).toBe(200);
+  const clinicalChange = await api.send(api.path + "/scores/review", "POST", {
+    proposalId: old.proposalId,
+  });
+  expect(clinicalChange.status).toBe(409);
+  expect(await clinicalChange.json()).toMatchObject({
+    error: "A revisão alterou outra fonte do escore. Gere uma nova proposta.",
+  });
+
+  expect(
+    (
+      await api.send("/api/consultations/" + api.consultation.id, "PATCH", {
+        expectedUpdatedAt: api.consultation.updatedAt,
+        assessment: "Nova informação clínica.",
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (await api.send(api.path + "/scores/review", "POST", { proposalId: old.proposalId })).status,
+  ).toBe(409);
+});
+
+test("a lab correction invalidates a computed proposal and a partial approval in flight", async () => {
+  const common = [
+    confirmed("mode", "curb-65", "CURB-65"),
+    confirmed("respiratoryRate", 22, "FR 22"),
+    confirmed("systolicBloodPressure", 120, "PAS 120"),
+    confirmed("diastolicBloodPressure", 70, "PAD 70"),
+    confirmed("ageYears", 70, "idade 70"),
+    { ...confirmed("urea", { value: 5, unit: "mmol-l" }, "Ureia: 5 mmol/L"), sourceIndex: 1 },
+  ];
+  const api = await setup({
+    models: {
+      models: {
+        score_router: responses(
+          { ids: ["curb-65"] },
+          {
+            fields: [
+              ...common,
+              {
+                field: "confusion",
+                state: "ExplicitlyDenied",
+                sourceIndex: 0,
+                excerpt: "Nega confusão",
+              },
+            ],
+          },
+          { ids: ["curb-65"] },
+          { fields: common },
+        ),
+      },
+    },
+  });
+  expect(
+    (
+      await api.send("/api/consultations/" + api.consultation.id, "PATCH", {
+        expectedUpdatedAt: api.consultation.updatedAt,
+        reasonForEncounter: "CURB-65. Nega confusão. FR 22; PAS 120; PAD 70; idade 70.",
+      })
+    ).status,
+  ).toBe(200);
+  const labs = "/api/patients/" + api.patient.id + "/labs";
+  const lab = Schema.decodeUnknownSync(VersionedEncounterLabResult)(
+    await (
+      await api.send(labs, "POST", {
+        analyte: "Ureia",
+        value: 5,
+        unit: "mmol/L",
+        measuredAt: "2020-01-01T12:00:00Z",
+      })
+    ).json(),
+  );
+  const propose = async () =>
+    Schema.decodeUnknownSync(Schema.Array(ScoreProposalCard))(
+      await (await api.send(api.path + "/scores/propose", "POST", {})).json(),
+    );
+  const [complete] = await propose();
+  const [partial] = await propose();
+  if (complete?.kind !== "computable" || partial?.kind !== "partial")
+    throw new Error("Expected both kinds of CURB-65 proposal");
+  expect(complete.numericScore).toBe(1);
+  expect(partial.missingFields).toEqual(["confusion"]);
+  const adapter = await api.runtime.runPromise(MedCalcService);
+  const evaluate = adapter.evaluate.bind(adapter);
+  const evaluated = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const paused = spyOn(adapter, "evaluate").mockImplementation(async (...args) => {
+    const output = await evaluate(...args);
+    evaluated.resolve();
+    await release.promise;
+    return output;
+  });
+  try {
+    const approval = api.send(api.path + "/scores/approve", "POST", {
+      proposalId: partial.proposalId,
+      fields: {
+        confusion: {
+          state: "ExplicitlyDenied",
+          evidence: { sourceKind: "clinician_input", sourceId: partial.proposalId },
+        },
+      },
+    });
+    await Promise.race([
+      evaluated.promise,
+      approval.then(() => {
+        throw new Error("Approval returned before native evaluation");
+      }),
+    ]);
+    expect(
+      (
+        await api.send(labs + "/" + lab.id, "PATCH", {
+          expectedRevision: lab.revision,
+          value: 11,
+          reason: "Correção sintética do laudo",
+        })
+      ).status,
+    ).toBe(200);
+    release.resolve();
+    expect((await approval).status).toBe(409);
+    expect(
+      (await api.send(api.path + "/scores/approve", "POST", { proposalId: complete.proposalId }))
+        .status,
+    ).toBe(409);
+    expect(
+      await (await api.send("/api/patients/" + api.patient.id + "/longitudinal")).json(),
+    ).toMatchObject({ acceptedScores: [] });
+  } finally {
+    release.resolve();
+    paused.mockRestore();
+  }
+}, 15_000);
+
+test("native scoped capture stages PCM, streams an interim without a row, persists one final, then queues reconciliation", async () => {
+  const finishRecognition = Promise.withResolvers<void>();
+  const secondPass = Promise.withResolvers<void>();
+  const transcript = "TRANSCRIÇÃO SINTÉTICA 9f003";
+  const api = await setup({
+    audio: {
+      transcription: () => ({
+        recognize: ({ frames }) =>
+          Stream.concat(
+            Stream.map(
+              frames,
+              () =>
+                ({
+                  kind: "interim",
+                  text: transcript,
+                  speaker: "unknown",
+                  startedAtMs: 0,
+                  updatedAtMs: 250,
+                }) as const,
+            ),
+            Stream.fromEffect(
+              Effect.promise(() => finishRecognition.promise).pipe(
+                Effect.as({
+                  kind: "final" as const,
+                  text: transcript,
+                  speaker: "unknown" as const,
+                  startedAtMs: 0,
+                  endedAtMs: 250,
+                }),
+              ),
+            ),
+          ),
+      }),
+      diarize: async (_provider, wave, [turn], signal) => {
+        expect(Buffer.from(wave.subarray(0, 4)).toString()).toBe("RIFF");
+        await Promise.race([
+          secondPass.promise,
+          new Promise<void>((_, reject) =>
+            signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
+          ),
+        ]);
+        return turn ? [{ turnId: TranscriptTurnId.make(turn.turnId), speaker: "patient" }] : [];
+      },
+    },
+    models: {
+      models: {
+        scribe: responses({ sections: [] }),
+        score_router: responses({ ids: [] }),
+        rx_selector: responses({ ids: [] }),
+      },
+    },
+  });
+  const file = join(api.directory, "clinic.pepvault");
+  const db = new Database(file, { readonly: true });
+  const count = () =>
+    db.query<{ total: number }, []>("SELECT count(*) AS total FROM clinical_facts").get()?.total ??
+    -1;
+  try {
+    const settings = await api.send("/api/settings/ai", "PUT", {
+      stt: { ...provider, apiKey: "SYNTH_AUDIO_KEY" },
+    });
+    expect(settings.status).toBe(200);
+    expect(await settings.json()).toEqual({ stt: { ...provider, hasApiKey: true } });
+    expect(await (await api.send("/api/settings/ai")).json()).toEqual({
+      stt: { ...provider, hasApiKey: true },
+    });
+    const settingsFact = (await api.clinicalFacts()).find(
+      ({ content }) => content.type === "ClinicianAiSettingsUpdated.v1",
+    );
+    expect(settingsFact).toBeDefined();
+    expect(JSON.stringify(settingsFact?.content)).not.toContain("SYNTH_AUDIO_KEY");
+    const reader = await api.open();
+    reader.send("join", { clientId: 123, deviceKind: "desktop" });
+    await reaches(() => reader.binary.length, 2);
+    const issued = await api.send(api.path + "/capture-session", "POST", {});
+    expect(issued.status).toBe(201);
+    const { token } = Schema.decodeUnknownSync(EncounterCaptureSession)(await issued.json());
+    const otherPatient = await api.registerPatient("52998224725");
+    const started = await api.send("/api/consultations/start", "POST", {
+      patientId: otherPatient.id,
+    });
+    expect(started.status).toBe(201);
+    const other = Schema.decodeUnknownSync(consultationOutputSchema)(await started.json());
+    await expect(api.open({ token, id: other.consultation.id })).rejects.toThrow(/401/u);
+    const capture = await api.open({ token });
+    capture.send("join", { clientId: 456, deviceKind: "mobile" });
+    await reaches(() => capture.binary.length, 2);
+    const draft = new Y.Doc();
+    try {
+      draft.getText("note").insert(0, "Nota pareada.");
+      capture.socket.send(Buffer.concat([Buffer.from([3]), Y.encodeStateAsUpdate(draft)]));
+      await reaches(() => reader.binary.some((frame) => frame[0] === 3), true);
+    } finally {
+      draft.destroy();
+    }
+    const streamId = crypto.randomUUID();
+    const before = count();
+    capture.send("audio.start", {
+      streamId,
+      config: {
+        sampleRateHz: 16000,
+        channels: 1,
+        encoding: "pcm_s16le",
+        frameDurationMs: 250,
+        ttlSeconds: 300,
+      },
+    });
+    await reaches(
+      () =>
+        capture.events.some(
+          ({ type, payload }) => type === "audio.ack" && payload?.["lastAckedSequence"] === -1,
+        ),
+      true,
+    );
+    const frame = Buffer.alloc(41 + 8000, 55);
+    frame[0] = 4;
+    frame.write(streamId, 1, "ascii");
+    frame.writeUInt32BE(1, 37);
+    capture.socket.send(frame);
+    await reaches(
+      () =>
+        capture.events.some(
+          ({ type, payload }) =>
+            type === "error" && payload?.["code"] === "AudioStreamSequenceError",
+        ),
+      true,
+    );
+    frame.writeUInt32BE(0, 37);
+    capture.socket.send(frame);
+    await reaches(
+      () =>
+        reader.events.some(
+          ({ type, payload }) => type === "transcript" && payload?.["kind"] === "interim",
+        ),
+      true,
+    );
+    expect(count()).toBe(before);
+    const stagingName = readdirSync(api.directory).find((name) =>
+      name.startsWith("medsuite-audio-"),
+    );
+    if (!stagingName) throw new Error("Missing encrypted audio stage");
+    const staging = join(api.directory, stagingName);
+    const [stagedFile] = readdirSync(staging);
+    if (!stagedFile) throw new Error("Missing staged PCM");
+    expect(readFileSync(join(staging, stagedFile)).includes(frame.subarray(41))).toBe(false);
+    capture.send("audio.stop", { streamId });
+    capture.send("ping", {});
+    await reaches(() => capture.events.some(({ type }) => type === "pong"), true);
+    expect(capture.events.some(({ type }) => type === "audio.stopped")).toBe(false);
+    finishRecognition.resolve();
+    await reaches(() => capture.events.some(({ type }) => type === "audio.stopped"), true);
+    await reaches(
+      () =>
+        reader.events.filter(
+          ({ type, payload }) => type === "transcript" && payload?.["kind"] === "final",
+        ).length,
+      1,
+    );
+    expect(capture.events.filter(({ type }) => type === "transcript")).toEqual(
+      reader.events.filter(({ type }) => type === "transcript"),
+    );
+    expect(
+      await api.inVault((vault) =>
+        Effect.sync(() => {
+          const recorded: string[] = [];
+          vault.visitFacts((fact) => {
+            if (fact.content.type === "TranscriptFinal.v1") recorded.push(fact.header.factId);
+          });
+          const blob = vault.blobInfo(streamId);
+          return { recorded, blob, exactPcm: vault.readBlob(streamId).equals(frame.subarray(41)) };
+        }),
+      ),
+    ).toMatchObject({
+      recorded: [expect.any(String)],
+      blob: { retentionPolicy: "ephemeral_audio", ttlSeconds: 300, bytes: 8000 },
+      exactPcm: true,
+    });
+    expect(readFileSync(file + "-wal").includes(transcript)).toBe(false);
+    expect(readdirSync(staging)).toHaveLength(0);
+    const jobs = await api.runtime.runPromise(
+      Effect.flatMap(NativeJobsService, (service) => service.list(api.actor)),
+    );
+    expect(jobs.map(({ type }) => type)).toEqual(
+      expect.arrayContaining(["encounter.diarization", "encounter.proposals"]),
+    );
+    secondPass.resolve();
+    await reaches(
+      async () => (await (await api.send(api.path + "/transcripts")).json())[0]?.speaker,
+      "patient",
+    );
+    const turnsPath = api.path + "/transcripts";
+    const [original] = await (await api.send(turnsPath)).json();
+    const correction = await api.send(turnsPath + "/" + original.turnId, "PATCH", {
+      speaker: "companion",
+    });
+    expect(correction.status).toBe(200);
+    expect(await correction.json()).toEqual({ ...original, speaker: "companion" });
+    expect(await (await api.send(turnsPath)).json()).toEqual([
+      { ...original, speaker: "companion" },
+    ]);
+    await reaches(() => reader.events.some(({ type }) => type === "proposal"), true);
+    expect(capture.events.some(({ type }) => type === "proposal")).toBe(false);
+    const closed = Promise.withResolvers<number>();
+    capture.socket.once("close", closed.resolve);
+    expect((await api.send("/api/auth/sign-out", "POST", {})).status).toBe(200);
+    const timeout = AbortSignal.timeout(2500);
+    const revoked = new Promise<never>((_, reject) =>
+      timeout.addEventListener("abort", () => reject(timeout.reason), { once: true }),
+    );
+    expect(await Promise.race([closed.promise, revoked])).toBe(1008);
+    expect(
+      await api.inVault((vault) =>
+        Effect.sync(
+          () => vault.purgeExpiredBlobs({ now: new Date(Date.now() + 301_000) }).purgedBlobIds,
+        ),
+      ),
+    ).toContain(streamId);
+  } finally {
+    finishRecognition.resolve();
+    secondPass.resolve();
+    db.close();
+  }
+}, 20_000);
+
+test("an expired capture grant finalizes the audio already accepted by the hub", async () => {
+  const text = "Final sintético após o fim da captura.";
+  const api = await setup({
+    audio: {
+      transcription: () => ({
+        recognize: ({ frames }) =>
+          Stream.concat(
+            Stream.drain(frames),
+            Stream.succeed({
+              kind: "final",
+              text,
+              speaker: "unknown",
+              startedAtMs: 0,
+              endedAtMs: 250,
+            }),
+          ),
+      }),
+    },
+  });
+  expect((await api.send("/api/settings/ai", "PUT", { stt: provider })).status).toBe(200);
+  const session = await api.inVault((vault) =>
+    Effect.sync(() => readVaultSession(vault, new Headers({ cookie: api.clinicianCookie }))),
+  );
+  if (!session) throw new Error("Missing clinician session");
+  const { token } = await api.runtime.runPromise(
+    Effect.flatMap(EncounterCollaboration, (service) =>
+      service.captureSession(api.actor, session.sessionId, Date.now() + 2_000, api.consultation.id),
+    ),
+  );
+  const capture = await api.open({ token });
+  capture.send("join", { clientId: 9876, deviceKind: "mobile" });
+  await reaches(() => capture.binary.length, 2);
+  const streamId = crypto.randomUUID();
+  capture.send("audio.start", {
+    streamId,
+    config: {
+      sampleRateHz: 16000,
+      channels: 1,
+      encoding: "pcm_s16le",
+      frameDurationMs: 250,
+      ttlSeconds: 300,
+    },
+  });
+  await reaches(() => capture.events.some(({ type }) => type === "audio.ack"), true);
+  const frame = Buffer.alloc(41 + 8000, 55);
+  frame[0] = 4;
+  frame.write(streamId, 1, "ascii");
+  frame.writeUInt32BE(0, 37);
+  capture.socket.send(frame);
+  await reaches(
+    () =>
+      capture.events.some(
+        ({ type, payload }) => type === "audio.ack" && payload?.lastAckedSequence === 0,
+      ),
+    true,
+  );
+  const transcripts = async () => await (await api.send(api.path + "/transcripts")).json();
+  expect(await transcripts()).toEqual([]);
+  await reaches(async () => (await transcripts())[0]?.text, text);
+  const turns = await transcripts();
+  expect(turns).toMatchObject([{ text, encounterId: api.consultation.id, audioBlobId: streamId }]);
+  expect(
+    await api.inVault((vault) =>
+      Effect.sync(() => vault.readBlob(streamId).equals(frame.subarray(41))),
+    ),
+  ).toBe(true);
+  expect(capture.events.some(({ type }) => type === "transcript")).toBe(false);
+}, 15000);
+
+test("Nemotron reports insufficient GPU memory on audio.start without acknowledging capture", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "medsuite-nemotron-capacity-"));
+  try {
+    for (const model of ["nemotron-3.5-asr-streaming-0.6b", "Nemotron-3-Diarization"]) {
+      const path = join(directory, "models", model);
+      mkdirSync(path, { recursive: true });
+      writeFileSync(join(path, "model_config.yaml"), "");
+      writeFileSync(join(path, "model_weights.ckpt"), "");
+    }
+    const sidecarPath = join(directory, "sidecar.py");
+    writeFileSync(sidecarPath, "");
+    const api = await setup({
+      audio: {
+        resolveNemotronInstallation: () => ({
+          python: process.execPath,
+          models: join(directory, "models"),
+        }),
+        sidecarPath,
+      },
+      gpu: {
+        handoffTimeoutMs: 35,
+        readVram: () => Effect.succeed({ freeMib: 1334, totalMib: 12282 }),
+      },
+    });
+    expect((await api.send("/api/settings/ai", "PUT", { stt: { kind: "nemotron" } })).status).toBe(
+      200,
+    );
+    const client = await api.open();
+    client.send("join", { clientId: 123, deviceKind: "desktop" });
+    await reaches(() => client.binary.length, 2);
+    client.send("audio.start", {
+      streamId: crypto.randomUUID(),
+      config: {
+        sampleRateHz: 16000,
+        channels: 1,
+        encoding: "pcm_s16le",
+        frameDurationMs: 250,
+        ttlSeconds: 300,
+      },
+    });
+    await reaches(() => client.events.some(({ type }) => type === "error"), true);
+    expect(client.events.find(({ type }) => type === "error")?.payload).toMatchObject({
+      code: "GpuVramUnavailableError",
+      message: expect.stringContaining("3500 MiB"),
+    });
+    expect(client.events.some(({ type }) => type === "audio.ack")).toBe(false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("a local OpenAI-compatible STT ends a turn at a pause and keeps final turns when diarization returns 404 or 501", async () => {
+  let diarizationStatus = 404;
+  const seen: { path: string; samples?: number }[] = [];
+  const stt = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      if (request.headers.get("Authorization") !== "Bearer SYNTH_STT_LOCAL_ONLY")
+        return new Response(null, { status: 401 });
+      const path = new URL(request.url).pathname;
+      if (path === "/v1/inference") {
+        seen.push({ path });
+        return new Response(null, { status: 404 });
+      }
+      const form = await request.formData();
+      const file = form.get("file");
+      if (!(file instanceof File)) return new Response(null, { status: 400 });
+      seen.push({ path, samples: (file.size - 44) / 2 });
+      if (path === "/v1/diarization") return new Response(null, { status: diarizationStatus });
+      return Response.json({ text: "Turno sintético final." });
+    },
+  });
+  try {
+    const api = await setup({
+      models: {
+        models: {
+          scribe: responses({ sections: [] }, { sections: [] }),
+          score_router: responses({ ids: [] }, { ids: [] }),
+          rx_selector: responses({ ids: [] }, { ids: [] }),
+        },
+      },
+    });
+    expect(
+      (
+        await api.send("/api/settings/ai", "PUT", {
+          stt: { ...provider, baseUrl: stt.url.origin + "/v1", apiKey: "SYNTH_STT_LOCAL_ONLY" },
+        })
+      ).status,
+    ).toBe(200);
+    const completedJobIds = new Set<string>();
+    for (const status of [404, 501] as const) {
+      diarizationStatus = status;
+      seen.length = 0;
+      const consultation =
+        status === 404
+          ? api.consultation
+          : Schema.decodeUnknownSync(consultationOutputSchema)(
+              await (
+                await api.send("/api/consultations/start", "POST", {
+                  patientId: (await api.registerPatient("52998224725")).id,
+                })
+              ).json(),
+            ).consultation;
+      const client = await api.open({ id: consultation.id });
+      client.send("join", { clientId: 123, deviceKind: "desktop" });
+      await reaches(() => client.binary.length, 2);
+      const streamId = crypto.randomUUID();
+      client.send("audio.start", {
+        streamId,
+        config: {
+          sampleRateHz: 16000,
+          channels: 1,
+          encoding: "pcm_s16le",
+          frameDurationMs: 250,
+          ttlSeconds: 300,
+        },
+      });
+      await reaches(() => client.events.some(({ type }) => type === "audio.ack"), true);
+      const frame = Buffer.alloc(41 + 8000);
+      frame[0] = 4;
+      frame.write(streamId, 1, "ascii");
+      for (let sequence = 0; sequence < 8; sequence++) {
+        frame.writeUInt32BE(sequence, 37);
+        frame.fill(sequence < 6 ? 12 : 0, 41);
+        client.socket.send(frame);
+      }
+      await reaches(
+        () =>
+          client.events.some(
+            ({ type, payload }) =>
+              type === "transcript" &&
+              payload?.["kind"] === "final" &&
+              payload["endedAtMs"] === 2000,
+          ),
+        true,
+      );
+      client.send("audio.stop", { streamId });
+      await reaches(() => client.events.some(({ type }) => type === "audio.stopped"), true);
+      const jobs = await api.runtime.runPromise(
+        Effect.flatMap(NativeJobsService, (service) =>
+          Effect.gen(function* () {
+            const queued = (yield* service.list(api.actor)).filter(
+              ({ id }) => !completedJobIds.has(id),
+            );
+            return yield* Effect.forEach(queued, ({ id }) => service.await(api.actor, id));
+          }),
+        ),
+      );
+      for (const job of jobs) completedJobIds.add(job.id);
+      expect(jobs).toHaveLength(2);
+      expect(jobs.map(({ status: jobStatus }) => jobStatus)).toEqual(["succeeded", "succeeded"]);
+      const transcript = await api.send("/api/encounters/" + consultation.id + "/transcripts");
+      expect(await transcript.json()).toMatchObject([
+        {
+          text: "Turno sintético final.",
+          speaker: "unknown",
+          diarizationReconciled: false,
+          startedAtMs: 0,
+          endedAtMs: 2000,
+        },
+      ]);
+      expect(seen).toEqual([
+        { path: "/v1/inference" },
+        { path: "/v1/audio/transcriptions", samples: 32000 },
+        { path: "/v1/diarization", samples: 32000 },
+      ]);
+      client.socket.terminate();
+    }
+  } finally {
+    await stt.stop(true);
+  }
+}, 20_000);
+
+test("historical encounter proposals respect consultation date and admin/clinician Rx approval enforces RBAC and model validation", async () => {
+  const api = await setup({
+    models: {
+      models: {
+        rx_selector: responses(
+          { ids: ["outpatient:cardiologia-e-vascular"] },
+          { ids: ["fibrilacao-atrial-nao-valvar"] },
+          { ids: ["outpatient:cardiologia-e-vascular"] },
+          { ids: ["fibrilacao-atrial-nao-valvar"] },
+          { ids: ["outpatient:pneumologia"] },
+          { ids: ["crise-asmatica"] },
+          { ids: ["outpatient:pneumologia"] },
+          { ids: ["crise-asmatica"] },
+          { invalid: true },
+        ),
+      },
+    },
+  });
+  const registered = await api.send("/api/patients", "POST", {
+    requestId: crypto.randomUUID(),
+    demographics: {
+      fullName: "Paciente Sintético Rx",
+      documentId: "52998224725",
+      dateOfBirth: "1940-11-24",
+      sexGender: "male",
+    },
+  });
+  expect(registered.status).toBe(201);
+  const { patient } = Schema.decodeUnknownSync(NativePatientOutputSchema)(await registered.json());
+  const started = await api.send("/api/consultations/start", "POST", { patientId: patient.id });
+  const { consultation } = Schema.decodeUnknownSync(consultationOutputSchema)(await started.json());
+  const note = await api.send("/api/consultations/" + consultation.id, "PATCH", {
+    expectedUpdatedAt: consultation.updatedAt,
+    consultationDate: "2020-11-23",
+    clinicalReviewDate: "2020-11-23",
+    clinicalReview: {
+      pregnancy: "absent",
+      unstableCreatinine: "absent",
+      kidneyReplacementTherapy: "absent",
+    },
+    reasonForEncounter: "Avaliar anticoagulação na fibrilação atrial não valvar.",
+  });
+  expect(note.status).toBe(200);
+  for (const [takenAt, vital] of [
+    ["2020-11-22T12:00:00.000Z", { weightKg: 59, heightCm: 170 }],
+    [
+      new Date("2020-11-23T23:59:59.998").toISOString(),
+      { bloodPressure: "120/80", heartRateBpm: 72, respiratoryRateBpm: 18 },
+    ],
+
+    ["2022-03-05T12:00:00.000Z", { weightKg: 48, heartRateBpm: 97 }],
+  ] as const) {
+    const result = await api.send("/api/vital-signs", "POST", {
+      patientId: patient.id,
+      consultationId: consultation.id,
+      takenAt,
+      ...vital,
+    });
+    expect(result.status).toBe(201);
+  }
+  const labsPath = "/api/patients/" + patient.id + "/labs";
+  expect(
+    (
+      await api.send("/api/vital-signs", "POST", {
+        patientId: patient.id,
+        takenAt: new Date("2020-11-23T23:59:59.999").toISOString(),
+        bloodPressure: "140/90",
+      })
+    ).status,
+  ).toBe(201);
+  const expectedLabs = [];
+  for (const [measuredAt, value] of [
+    [new Date("2020-11-23T23:59:59.999").toISOString(), 1.1],
+    ["2022-03-05T12:00:00.000Z", 1.6],
+  ] as const) {
+    const command = {
+      requestId: crypto.randomUUID(),
+      consultationId: consultation.id,
+      analyte: "creatinine",
+      value,
+      unit: "mg/dL",
+      measuredAt,
+    };
+    const result = await api.send(labsPath, "POST", command);
+    expect(result.status).toBe(201);
+    const lab = await result.json();
+    expect(lab).toMatchObject({ patientId: patient.id, consultationId: consultation.id, value });
+    expect(await (await api.send(labsPath, "POST", command)).json()).toEqual(lab);
+    expectedLabs.push(lab);
+  }
+  expect(await (await api.send(labsPath)).json()).toEqual(expectedLabs);
+  const encounterPath = "/api/encounters/" + consultation.id;
+  const suggested = await api.send(encounterPath + "/rx/propose", "POST", {});
+  expect(suggested.status).toBe(200);
+  const [proposal] = Schema.decodeUnknownSync(Schema.Array(PrescriptionProposal))(
+    await suggested.json(),
+  );
+  expect(proposal).toMatchObject({
+    blocked: false,
+    medications: [{ dcb: "apixabana", dose: { value: 5, unit: "mg" } }],
+  });
+  const scribe = await api.send(encounterPath + "/scribe/propose", "POST", {});
+  expect(scribe.status).toBe(200);
+  const draft = await scribe.json();
+  expect(draft.sections["exames laboratoriais"]).toBe("Creatinina: 1.1 mg/dL");
+  expect(draft.sections["sinais vitais"]).toBe("PA: 120/80\nFC: 72 bpm\nFR: 18 irpm");
+  expect(
+    (
+      await api.send("/api/patient-safety", "POST", {
+        patientId: patient.id,
+        category: "problem",
+        label: "Lesão renal aguda",
+      })
+    ).status,
+  ).toBe(201);
+  const reevaluation = await api.send(encounterPath + "/rx/propose", "POST", {});
+  expect(reevaluation.status).toBe(200);
+  const [blocked] = Schema.decodeUnknownSync(Schema.Array(PrescriptionProposal))(
+    await reevaluation.json(),
+  );
+  expect(blocked).toMatchObject({
+    blocked: true,
+    medications: [],
+    alerts: expect.arrayContaining([
+      expect.objectContaining({ code: "unstable_creatinine", severity: "blocking" }),
+    ]),
+  });
+  const blockedApproval = await api.send(encounterPath + "/rx/approve", "POST", {
+    proposalId: proposal?.proposalId,
+    quantities: ["1 embalagem"],
+  });
+  expect(blockedApproval.status).toBe(409);
+  expect(await blockedApproval.json()).toMatchObject({ code: "PrescriptionSafetyBlockedError" });
+
+  expect(
+    (
+      await api.send("/api/consultations/" + api.consultation.id, "PATCH", {
+        expectedUpdatedAt: api.consultation.updatedAt,
+        reasonForEncounter: "Avaliar crise asmática.",
+      })
+    ).status,
+  ).toBe(200);
+  const viewer = {
+    name: "Leitor sintético",
+    role: "viewer",
+    email: "rx-viewer@example.invalid",
+    password: "SYNTHETIC_RX_VIEWER_PASSWORD",
+  };
+  expect((await api.adminSend("/api/users", "POST", viewer)).status).toBe(201);
+  const viewerLogin = await api.adminSend(
+    "/api/auth/sign-in/password",
+    "POST",
+    { email: viewer.email, password: viewer.password },
+    "",
+  );
+  expect(viewerLogin.status).toBe(200);
+  const viewerCookie = viewerLogin.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  const viewerResponse = await fetch(api.origin + api.path + "/rx/approve", {
+    method: "POST",
+    headers: { origin: api.origin, cookie: viewerCookie, "content-type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  expect(viewerResponse.status).toBe(403);
+  for (const send of [api.adminSend, api.send]) {
+    const response = await send(api.path + "/rx/propose", "POST", {});
+    expect(response.status).toBe(200);
+    const [regimen] = Schema.decodeUnknownSync(Schema.Array(PrescriptionProposal))(
+      await response.json(),
+    );
+    expect(regimen).toMatchObject({
+      blocked: false,
+      medications: [{ dcb: "sulfato de salbutamol" }, { dcb: "prednisona", conditional: true }],
+    });
+    if (!regimen) throw new Error("Expected asthma proposal");
+    const reviewedWarnings = regimen.alerts
+      .filter(({ severity }) => severity === "warning")
+      .map(({ message }) => message);
+    expect(reviewedWarnings.length).toBeGreaterThan(0);
+    const approve = (
+      selectedMedications: readonly string[],
+      quantities: readonly string[],
+      acknowledge = true,
+    ) =>
+      send(api.path + "/rx/approve", "POST", {
+        proposalId: regimen.proposalId,
+        selectedMedications,
+        quantities,
+        ...(acknowledge && {
+          warningOverride: {
+            acknowledged: true,
+            reviewedWarnings,
+            reason: "Alertas do protocolo revisados na consulta sintética",
+          },
+        }),
+      });
+    expect((await approve([], [])).status).toBe(400);
+    expect((await approve(["Não proposto"], ["1 embalagem"])).status).toBe(400);
+    expect((await approve(["sulfato de salbutamol"], [])).status).toBe(400);
+    expect((await approve(["sulfato de salbutamol"], ["1 embalagem"], false)).status).toBe(409);
+    const approved = await approve(["sulfato de salbutamol"], ["1 embalagem"]);
+    expect(approved.status).toBe(201);
+    const issued = Schema.decodeUnknownSync(prescriptionSchema)(await approved.json());
+    expect(issued).toMatchObject({
+      medications: [{ medicationName: "sulfato de salbutamol", quantity: "1 embalagem" }],
+      interactionWarnings: reviewedWarnings,
+    });
+    const path = "/api/prescriptions/" + issued.id;
+    const notesOnly = {
+      expectedUpdatedAt: issued.updatedAt,
+      ...(send === api.send && { medications: issued.medications }),
+      notes: "Observação administrativa sintética",
+    };
+    const preview = await send(path + "/preview", "POST", notesOnly);
+    expect(await preview.json()).toMatchObject({
+      blocked: false,
+      interactionWarnings: reviewedWarnings,
+      priorAcknowledgementReason: issued.warningAcknowledgementReason,
+    });
+    const edit = await send(path, "PATCH", notesOnly);
+    expect(edit.status).toBe(200);
+    const edited = Schema.decodeUnknownSync(prescriptionSchema)((await edit.json()).prescription);
+    expect(edited).toMatchObject({
+      interactionWarnings: reviewedWarnings,
+      warningAcknowledgementReason: issued.warningAcknowledgementReason,
+      warningAcknowledgedAt: issued.warningAcknowledgedAt,
+    });
+    const revisedQuantity = {
+      expectedUpdatedAt: edited.updatedAt,
+      medications: [{ ...edited.medications[0]!, quantity: "2 embalagens" }],
+    };
+    expect((await send(path, "PATCH", revisedQuantity)).status).toBe(409);
+    if (send === api.send) {
+      expect(
+        (
+          await send("/api/patient-safety", "POST", {
+            patientId: issued.patientId,
+            category: "medication",
+            label: "sulfato de salbutamol",
+          })
+        ).status,
+      ).toBe(201);
+      const blockedEdit = { ...notesOnly, expectedUpdatedAt: edited.updatedAt };
+      const blockedPreview = await send(path + "/preview", "POST", blockedEdit);
+      expect(await blockedPreview.json()).toMatchObject({
+        blocked: true,
+        alerts: expect.arrayContaining([expect.objectContaining({ severity: "blocking" })]),
+      });
+      expect(
+        (
+          await send(path, "PATCH", {
+            ...blockedEdit,
+            warningOverride: { acknowledged: true, reviewedWarnings, reason: "Revisão sintética" },
+          })
+        ).status,
+      ).toBe(409);
+      const replacement = await send(path, "PATCH", {
+        expectedUpdatedAt: edited.updatedAt,
+        medications: [
+          { ...edited.medications[0]!, medicationName: "Medicamento sintético distinto" },
+        ],
+      });
+      expect(replacement.status).toBe(200);
+      expect((await replacement.json()).prescription).toMatchObject({
+        protocolId: null,
+        interactionWarnings: [],
+        warningAcknowledgementReason: null,
+      });
+      const history = await send("/api/revisions?entityType=prescription&entityId=" + issued.id);
+      expect((await history.json()).revisions.at(-1)).toMatchObject({
+        previousSnapshot: {
+          interactionWarnings: reviewedWarnings,
+          warningAcknowledgementReason: issued.warningAcknowledgementReason,
+          warningAcknowledgedAt: issued.warningAcknowledgedAt,
+        },
+        nextSnapshot: { interactionWarnings: [], warningAcknowledgementReason: null },
+      });
+    }
+  }
+  const invalidModelResponse = await api.send(api.path + "/rx/propose", "POST", {});
+  expect(invalidModelResponse.status).toBe(502);
+  expect(await invalidModelResponse.json()).toMatchObject({
+    error: "Falha ao obter uma resposta válida do modelo.",
+  });
+}, 25_000);
+
+test("Rx uses the current renal result and reviewed pregnancy, and rejects newly contraindicated ciprofloxacin on approval", async () => {
+  const diabetes = [
+    { ids: ["outpatient:endocrinologia-e-eletrolitos"] },
+    { ids: ["diabetes-tipo-2-inicial"] },
+  ];
+  const urinary = [{ ids: ["outpatient:urologia"] }, { ids: ["pielonefrite-aguda"] }];
+  const api = await setup({
+    models: {
+      models: {
+        rx_selector: responses(...diabetes, ...diabetes, ...diabetes, ...diabetes, ...urinary),
+      },
+    },
+  });
+  const demographics = {
+    fullName: "Paciente de teste renal",
+    documentId: "52998224725",
+    dateOfBirth: "1961-01-01",
+    sexGender: "female",
+  };
+  const register = (dateOfBirth: string) =>
+    api.send("/api/patients", "POST", {
+      requestId: crypto.randomUUID(),
+      demographics: { ...demographics, dateOfBirth },
+    });
+  expect((await register("2999-01-01")).ok).toBe(false);
+  const { patient } = Schema.decodeUnknownSync(NativePatientOutputSchema)(
+    await (await register(demographics.dateOfBirth)).json(),
+  );
+  const { consultation } = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await (await api.send("/api/consultations/start", "POST", { patientId: patient.id })).json(),
+  );
+  const encounter = "/api/consultations/" + consultation.id;
+  const rx = "/api/encounters/" + consultation.id + "/rx";
+  let revision = consultation.updatedAt;
+  async function update(fields: Record<string, unknown>) {
+    const response = await api.send(encounter, "PATCH", { ...fields, expectedUpdatedAt: revision });
+    expect(response.status).toBe(200);
+    revision = Schema.decodeUnknownSync(consultationOutputSchema)(await response.json())
+      .consultation.updatedAt;
+  }
+  async function currentReview() {
+    return Schema.decodeUnknownSync(consultationOutputSchema)(
+      await (await api.send(encounter)).json(),
+    ).consultation.clinicalReview;
+  }
+  await update({ clinicalReview: { pregnancy: "absent" } });
+  await update({ title: "Revisão sintética" });
+  expect(await currentReview()).toEqual({ pregnancy: "absent" });
+  const staleReview = await api.send(encounter, "PATCH", {
+    expectedUpdatedAt: revision,
+    consultationDate: "2026-05-01",
+    clinicalReview: { pregnancy: "absent" },
+  });
+  expect(staleReview.status).toBe(409);
+  await update({
+    consultationDate: "2026-05-01",
+    clinicalReviewDate: "2026-05-01",
+    clinicalReview: { pregnancy: "present" },
+  });
+  expect(await currentReview()).toEqual({ pregnancy: "present" });
+  const beforeBirth = await api.send(encounter, "PATCH", {
+    expectedUpdatedAt: revision,
+    consultationDate: "1960-12-31",
+  });
+  expect(beforeBirth.status).toBe(400);
+  await update({
+    consultationDate: "2026-06-01",
+    reasonForEncounter: "DM2 inicial com revisão da função renal.",
+  });
+  async function lab(analyte: string, value: number, unit: string, measuredAt: string) {
+    expect(
+      (
+        await api.send("/api/patients/" + patient.id + "/labs", "POST", {
+          consultationId: consultation.id,
+          analyte,
+          value,
+          unit,
+          measuredAt,
+        })
+      ).status,
+    ).toBe(201);
+  }
+  async function propose() {
+    const response = await api.send(rx + "/propose", "POST", {});
+    expect(response.status).toBe(200);
+    return Schema.decodeUnknownSync(Schema.NonEmptyArray(PrescriptionProposal))(
+      await response.json(),
+    )[0];
+  }
+  await lab("egfr", 90, "mL/min/1.73 m²", "2024-01-01T12:00:00Z");
+  await lab("creatinine", 3.03, "mg/dL", "2026-05-30T12:00:00Z");
+  expect(
+    (
+      await api.send("/api/patient-safety", "POST", {
+        patientId: patient.id,
+        category: "alert",
+        label: "Sem gestação",
+      })
+    ).status,
+  ).toBe(201);
+  const unknown = await propose();
+  expect(unknown.alerts.map(({ code }) => code)).toContain("pregnancy_status_missing");
+  expect(unknown.alerts.map(({ code }) => code)).not.toContain("pregnancy");
+  await update({
+    clinicalReview: {
+      pregnancy: "absent",
+      unstableCreatinine: "absent",
+      kidneyReplacementTherapy: "absent",
+    },
+  });
+  const blocked = await propose();
+  expect(blocked.blocked).toBe(true);
+  expect(blocked.engineStamp.engine).toBe("medcalc-lean");
+  expect(blocked.alerts.map(({ code }) => code)).toContain("renal_block");
+  await update({ clinicalReview: { pregnancy: "present" } });
+  expect((await propose()).alerts.map(({ code }) => code)).toContain("pregnancy");
+  await update({ clinicalReview: { pregnancy: "absent" } });
+  await lab("creatinine", 1.4, "mg/dL", "2026-06-01T10:00:00Z");
+  const eligible = await propose();
+  expect(eligible.medications[0]?.dose.value).toBe(250);
+  const approve = (proposal: PrescriptionProposal) =>
+    api.send(rx + "/approve", "POST", {
+      proposalId: proposal.proposalId,
+      quantities: ["1 caixa"],
+      warningOverride: {
+        acknowledged: true,
+        reason: "Revisão clínica dos alertas",
+        reviewedWarnings: proposal.alerts
+          .filter((a) => a.severity === "warning")
+          .map((a) => a.message),
+      },
+    });
+  expect((await approve(eligible)).ok).toBe(true);
+  await update({ reasonForEncounter: "Pielonefrite aguda." });
+  await lab("creatinine_clearance", 27.8, "mL/min", "2026-06-01T10:00:00Z");
+  const cipro = await propose();
+  expect(cipro.medications[0]?.frequency).toContain("18 horas");
+  expect(
+    (
+      await api.send("/api/patient-safety", "POST", {
+        patientId: patient.id,
+        category: "medication",
+        label: "Tizanidina",
+      })
+    ).status,
+  ).toBe(201);
+  expect((await approve(cipro)).status).toBe(409);
+  const manual = {
+    patientId: patient.id,
+    consultationId: consultation.id,
+    medications: [
+      {
+        medicationName: "Ciprofloxacino",
+        route: "oral",
+        dosage: "500 mg",
+        frequency: "a cada 18 horas",
+        duration: "7 dias",
+        quantity: "1 caixa",
+      },
+    ],
+  };
+  const preview = await api.send("/api/prescriptions/preview", "POST", manual);
+  expect(await preview.json()).toMatchObject({
+    blocked: true,
+    alerts: expect.arrayContaining([expect.objectContaining({ code: "ciprofloxacin_tizanidine" })]),
+  });
+  expect((await api.send("/api/prescriptions", "POST", manual)).status).toBe(409);
+}, 15_000);

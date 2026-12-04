@@ -1,0 +1,1325 @@
+[
+  {
+    "protocolId": "ref-candidiase-vaginal",
+    "name": "Candidíase vaginal",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST"],
+    "keywords": [
+      "candidíase vaginal",
+      "candidíase vulvovaginal",
+      "vulvovaginite fúngica",
+      "corrimento grumoso",
+      "prurido vulvar"
+    ],
+    "indications": "Antifúngicos intravaginais e orais para candidíase vulvovaginal episódica ou recorrente.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 105,
+        "label": "Fonte p105",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 106,
+        "label": "Fonte p106",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 107,
+        "label": "Fonte p107",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0063"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0062",
+        "dcb": "Fluconazol"
+      },
+      {
+        "sourceId": "FRM-0077",
+        "dcb": "Itraconazol"
+      },
+      {
+        "sourceId": "FRM-0090",
+        "dcb": "Miconazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0063:1",
+        "title": "Tratamentos intravaginais apresentados",
+        "text": "| Medicamento | Esquema citado |\n| --- | --- |\n| Clotrimazol creme 10 mg/g | Um aplicador cheio (aproximadamente 5 g) ao deitar, por 7 a 14 dias |\n| Miconazol creme 2% | Um aplicador cheio ao deitar, por 7 dias |\n| Nistatina creme 25.000 UI/g | Um aplicador cheio ao deitar, por 14 dias |\n| Butoconazol creme 2% | Um aplicador cheio em dose única |\n| Terconazol creme 0,8% | Um aplicador cheio ao deitar, por 3 dias |\n\nO guia menciona clotrimazol e miconazol como opções para gestantes. Ver também Candidíase vaginal na gestação.",
+        "sourcePages": [
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 106,
+            "label": "Fonte p106",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 107,
+            "label": "Fonte p107",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0063:2",
+        "title": "Antifúngicos por via oral citados",
+        "text": "Fluconazol 150 mg\n\n- Um comprimido VO em dose única.\n\nOU: itraconazol 100 mg\n\n- Dois comprimidos VO a cada 12 horas, durante um dia.",
+        "sourcePages": [
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 106,
+            "label": "Fonte p106",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 107,
+            "label": "Fonte p107",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0063:3",
+        "title": "Candidíase recorrente",
+        "text": "O documento descreve fluconazol:\n\n- Indução: 150 mg VO nos dias 1, 4 e 7.\n- Manutenção: 150 mg VO uma vez por semana, por seis meses.",
+        "sourcePages": [
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 106,
+            "label": "Fonte p106",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 107,
+            "label": "Fonte p107",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0063:4",
+        "title": "Suspeita de resistência a fluconazol ou *Candida* não-albicans",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 106,
+            "label": "Fonte p106",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 107,
+            "label": "Fonte p107",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      },
+      {
+        "id": "PRT-0063:5",
+        "title": "Orientações citadas",
+        "text": "Evitar duchas vaginais e produtos irritantes, e orientar cuidados de higiene íntima.",
+        "sourcePages": [
+          {
+            "page": 105,
+            "label": "Fonte p105",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 106,
+            "label": "Fonte p106",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 107,
+            "label": "Fonte p107",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-herpes-genital",
+    "name": "Herpes genital",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST", "Infectologia"],
+    "keywords": [
+      "herpes genital",
+      "úlcera genital dolorosa",
+      "vesículas genitais",
+      "IST ulcerativa",
+      "aciclovir"
+    ],
+    "indications": "Tratamento antiviral na primoinfecção, recorrências, terapia supressiva e gestação no herpes genital.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 109,
+        "label": "Fonte p109",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 110,
+        "label": "Fonte p110",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 111,
+        "label": "Fonte p111",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0067"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0001",
+        "dcb": "Aciclovir"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0067:1",
+        "title": "Primoinfecção: opções orais citadas",
+        "text": "- Aciclovir 200 mg: um comprimido VO a cada 4 horas, omitindo a dose da madrugada, por 7 dias.\n- OU: aciclovir 400 mg: um comprimido VO a cada 8 horas, por 7 dias.\n- OU: valaciclovir 500 mg: dois comprimidos VO a cada 12 horas, por 7 a 14 dias.\n- OU: fanciclovir 125 mg: dois comprimidos VO a cada 8 horas, por 7 dias.\n\nO guia recomenda início precoce, preferencialmente nas primeiras 72 horas dos sintomas.",
+        "sourcePages": [
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 110,
+            "label": "Fonte p110",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0067:2",
+        "title": "Infecção grave disseminada ou imunossupressão",
+        "text": "Aciclovir IV\n\n- 5 a 10 mg/kg EV a cada 8 horas, por 2 a 7 dias ou até melhora clínica, conforme a fonte.\n- Após melhora, o material descreve aciclovir 400 mg VO três vezes ao dia, por pelo menos 10 dias.",
+        "sourcePages": [
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 110,
+            "label": "Fonte p110",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0067:3",
+        "title": "Adultos imunocompetentes",
+        "text": "- Aciclovir 400 mg VO: três vezes ao dia, por 5 dias.\n- OU: valaciclovir 1 g VO: uma vez ao dia, por 5 dias.\n- OU: fanciclovir 250 mg VO: duas vezes ao dia, por 5 dias.",
+        "sourcePages": [
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 110,
+            "label": "Fonte p110",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0067:4",
+        "title": "Pessoas com HIV ou imunossuprimidas",
+        "text": "- Aciclovir 400 mg VO: três vezes ao dia, por 5 a 10 dias.\n- OU: valaciclovir 1 g VO: duas vezes ao dia, por 5 a 10 dias.\n- OU: fanciclovir 500 mg VO: duas vezes ao dia, por 5 a 10 dias.",
+        "sourcePages": [
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 110,
+            "label": "Fonte p110",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0067:5",
+        "title": "Tratamento supressivo descrito para recorrências frequentes",
+        "text": "O guia considera recorrência frequente com quatro a seis episódios anuais.\n\nImunocompetentes:\n\n- Aciclovir 400 mg VO a cada 12 horas; ou\n- Valaciclovir 500 mg VO a cada 12 horas; ou\n- Fanciclovir 250 mg VO a cada 12 horas.\n\nImunossuprimidos ou pessoas com HIV:\n\n- Aciclovir 400 a 800 mg VO, duas a três vezes ao dia; ou\n- Valaciclovir 500 mg VO a cada 12 horas; ou\n- Fanciclovir 500 mg VO a cada 12 horas.",
+        "sourcePages": [
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 110,
+            "label": "Fonte p110",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0067:6",
+        "title": "Gestação e puerpério: esquemas citados",
+        "text": "Infecção primária: aciclovir 400 mg VO a cada 8 horas, por 7 a 14 dias.\n\nRecorrência: aciclovir 400 mg VO a cada 8 horas por 5 dias, ou 800 mg VO a cada 12 horas por 5 dias.\n\nPlanejamento obstétrico\n\nConduta no parto e supressão no final da gestação exigem protocolo obstétrico atualizado, não descrito integralmente nesta nota.",
+        "sourcePages": [
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 110,
+            "label": "Fonte p110",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-orquiepididimite",
+    "name": "Orquiepididimite",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST", "Urologia"],
+    "keywords": [
+      "orquiepididimite",
+      "epididimite",
+      "orquite",
+      "dor escrotal aguda",
+      "sinal de Prehn"
+    ],
+    "indications": "Cobertura antimicrobiana direcionada a IST ou patógenos urinários e analgesia na orquiepididimite.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 114,
+        "label": "Fonte p114",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 115,
+        "label": "Fonte p115",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 116,
+        "label": "Fonte p116",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [
+      "Dipirona 1 g VO\n\n- Um comprimido a cada 6 horas, se dor.\n\nIbuprofeno 600 mg VO\n\n- Um comprimido a cada 12 horas, por 5 dias.\n\nA fonte também orienta suporte escrotal e compressas frias.\n\nReavaliação necessária\n\nFalha de melhora, dor súbita importante ou suspeita de torção exigem avaliação urgente; não confiar apenas em antibióticos e analgesia."
+    ],
+    "redFlags": [],
+    "sourceIds": ["PRT-0062"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      },
+      {
+        "sourceId": "FRM-0048",
+        "dcb": "Dipirona"
+      },
+      {
+        "sourceId": "FRM-0072",
+        "dcb": "Ibuprofeno"
+      },
+      {
+        "sourceId": "FRM-0080",
+        "dcb": "Levofloxacino"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0062:1",
+        "title": "Etiologias citadas na fonte",
+        "text": "O guia menciona Chlamydia trachomatis e Neisseria gonorrhoeae em pacientes jovens sexualmente ativos e enterobactérias em pacientes com obstrução urinária ou hiperplasia prostática.",
+        "sourcePages": [
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 115,
+            "label": "Fonte p115",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0062:2",
+        "title": "Suspeita de etiologia por IST: esquemas citados",
+        "text": "Ceftriaxona 500 mg IM\n\n- Uma ampola em dose única.\n\nAssociada a doxiciclina 100 mg VO\n\n- Um comprimido a cada 12 horas, por 10 dias.\n\nOU: ceftriaxona 500 mg IM em dose única associada a azitromicina 1 g VO em dose única.",
+        "sourcePages": [
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 115,
+            "label": "Fonte p115",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0062:3",
+        "title": "Suspeita de etiologia urinária: alternativas citadas",
+        "text": "Ciprofloxacino 500 mg VO\n\n- Um comprimido a cada 12 horas, por 14 dias.\n\nLevofloxacino 500 mg VO\n\n- Um comprimido uma vez ao dia, por 10 dias.",
+        "sourcePages": [
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 115,
+            "label": "Fonte p115",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0062:4",
+        "title": "Analgesia e medidas gerais",
+        "text": "Dipirona 1 g VO\n\n- Um comprimido a cada 6 horas, se dor.\n\nIbuprofeno 600 mg VO\n\n- Um comprimido a cada 12 horas, por 5 dias.\n\nA fonte também orienta suporte escrotal e compressas frias.\n\nReavaliação necessária\n\nFalha de melhora, dor súbita importante ou suspeita de torção exigem avaliação urgente; não confiar apenas em antibióticos e analgesia.",
+        "sourcePages": [
+          {
+            "page": 114,
+            "label": "Fonte p114",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 115,
+            "label": "Fonte p115",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-sangramento-uterino-anormal",
+    "name": "Sangramento uterino anormal",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST"],
+    "keywords": [
+      "sangramento uterino anormal",
+      "SUA",
+      "metrorragia",
+      "menorragia",
+      "hemorragia uterina aguda"
+    ],
+    "indications": "Avaliação hemodinâmica, terapia hormonal, antifibrinolíticos e AINEs no sangramento uterino anormal.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 116,
+        "label": "Fonte p116",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 117,
+        "label": "Fonte p117",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 118,
+        "label": "Fonte p118",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0070"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0132",
+        "dcb": "Ácido tranexâmico"
+      },
+      {
+        "sourceId": "FRM-0094",
+        "dcb": "Naproxeno"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0070:1",
+        "title": "Avaliação inicial descrita",
+        "text": "- Caracterizar volume, estabilidade hemodinâmica e causa provável.\n- Solicitar hemograma, coagulograma e β-hCG quando indicado.\n- O guia ressalta risco de anemia e choque.\n- Menciona transfusão quando hemoglobina abaixo de 7 g/dL, mas a decisão deve considerar quadro clínico e não um limiar isolado.",
+        "sourcePages": [
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 117,
+            "label": "Fonte p117",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0070:2",
+        "title": "Instabilidade ou impossibilidade de via oral",
+        "text": "Estrogênio conjugado (Premarin®), frasco-ampola de 20 mg\n\n- A fonte descreve uma ampola EV.\n\nUso restrito e contraindicações\n\nConfirmar disponibilidade da apresentação, indicação, risco trombótico e protocolo especializado antes do uso.",
+        "sourcePages": [
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 117,
+            "label": "Fonte p117",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0070:3",
+        "title": "Paciente estável: terapias orais descritas",
+        "text": "Estrogênio conjugado 0,65 mg\n\n- Um comprimido VO a cada 6 horas, por 21 a 25 dias, conforme o PDF.\n\nAssociado a medroxiprogesterona 10 mg\n\n- Um comprimido VO diariamente por 10 dias após o término do estrogênio.\n\nO guia também menciona medroxiprogesterona 10 mg VO uma vez ao dia por 10 dias como esquema separado.",
+        "sourcePages": [
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 117,
+            "label": "Fonte p117",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0070:4",
+        "title": "Antifibrinolíticos e AINEs citados",
+        "text": "Ácido tranexâmico 250 mg, via oral\n\n- Quatro comprimidos (1 g) a cada 8 horas, por 5 dias.\n\nOU: ácido tranexâmico 50 mg/mL, via EV\n\n- 10 mg/kg, máximo citado de 600 mg/dose, a cada 8 horas por até 5 dias.\n\nOU: naproxeno 500 mg VO\n\n- Um comprimido a cada 12 horas, por até 5 dias.\n\nOU: ácido mefenâmico 500 mg VO\n\n- Um comprimido a cada 8 horas, por até 5 dias.",
+        "sourcePages": [
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 117,
+            "label": "Fonte p117",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0070:5",
+        "title": "Manutenção após estabilização",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 116,
+            "label": "Fonte p116",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 117,
+            "label": "Fonte p117",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 118,
+            "label": "Fonte p118",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-sifilis",
+    "name": "Sífilis",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST", "Infectologia"],
+    "keywords": ["sífilis", "cancro duro", "VDRL reagente", "penicilina benzatina", "lues"],
+    "indications": "Esquemas para sífilis recente, tardia ou indeterminada e rastreamento de parceiros.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 141,
+        "label": "Fonte p141",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 142,
+        "label": "Fonte p142",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0071"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0015",
+        "dcb": "Benzilpenicilina benzatina"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0071:1",
+        "title": "Sífilis recente",
+        "text": "O PDF agrupa sífilis primária e secundária.\n\nPenicilina benzatina — frascos de 1,2 milhão UI\n\n- Duas ampolas IM, uma em cada glúteo, totalizando 2,4 milhões UI em dose única.\n\nAlternativa não indicada para gestantes: doxiciclina 100 mg VO\n\n- Um comprimido a cada 12 horas, por 15 dias.",
+        "sourcePages": [
+          {
+            "page": 141,
+            "label": "Fonte p141",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0071:2",
+        "title": "Sífilis tardia ou de duração desconhecida",
+        "text": "Penicilina benzatina\n\n- 2,4 milhões UI IM por aplicação, uma vez por semana, por três semanas (total de 7,2 milhões UI).\n\nAlternativa citada no guia: penicilina procaína 600 mil UI\n\n- Uma ampola IM por dia durante 17 a 21 dias se não houver penicilina benzatina, segundo referência europeia de 2020 citada no PDF.\n\nAlternativa exige atualização\n\nNão adotar o esquema de penicilina procaína sem verificar recomendações nacionais, disponibilidade e indicação.",
+        "sourcePages": [
+          {
+            "page": 141,
+            "label": "Fonte p141",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0071:3",
+        "title": "Avaliação de parceiros e rastreamento",
+        "text": "O guia recomenda:\n\n- Investigar e tratar parcerias sexuais conforme risco, janela e testes.\n- Oferecer rastreamento de HIV em pessoas com sífilis e vice-versa.\n\nPara a possibilidade de tratamento presumido de contatos, o PDF menciona penicilina benzatina 2,4 milhões UI IM em dose única, sem detalhar todos os critérios necessários.",
+        "sourcePages": [
+          {
+            "page": 141,
+            "label": "Fonte p141",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 142,
+            "label": "Fonte p142",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-tricomoniase",
+    "name": "Tricomoníase",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST"],
+    "keywords": [
+      "tricomoníase",
+      "trichomonas vaginalis",
+      "corrimento amarelo-esverdeado",
+      "colpite em framboesa"
+    ],
+    "indications": "Tratamento oral com nitroimidazólicos e abordagem de parceiros sexuais na tricomoníase.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 108,
+        "label": "Fonte p108",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 109,
+        "label": "Fonte p109",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0066"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      },
+      {
+        "sourceId": "FRM-0116",
+        "dcb": "Secnidazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0066:1",
+        "title": "Tratamentos orais citados como alternativas",
+        "text": "Metronidazol 400 mg\n\n- Cinco comprimidos VO em dose única (2 g).\n- Se disponível apenas comprimido de 250 mg, o guia menciona oito comprimidos em dose única.\n\nOU: tinidazol 500 mg\n\n- Quatro comprimidos VO em dose única (2 g).\n\nOU: secnidazol 1 g\n\n- Dois comprimidos VO em dose única (2 g).",
+        "sourcePages": [
+          {
+            "page": 108,
+            "label": "Fonte p108",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0066:2",
+        "title": "Orientações no guia",
+        "text": "- Avaliar e tratar parcerias sexuais para evitar reinfecção.\n- A fonte menciona uso de metronidazol em gestantes e lactantes, com recomendações específicas sobre amamentação que precisam ser conferidas antes de orientar a paciente.\n\nRegimes distintos segundo população\n\nNão presumir que o esquema em dose única tenha a mesma eficácia e indicação em todos os pacientes.",
+        "sourcePages": [
+          {
+            "page": 108,
+            "label": "Fonte p108",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 109,
+            "label": "Fonte p109",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-uretrite-gonococica",
+    "name": "Uretrite gonocócica",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST"],
+    "keywords": [
+      "uretrite gonocócica",
+      "gonorreia",
+      "corrimento uretral purulento",
+      "neisseria gonorrhoeae",
+      "ceftriaxona"
+    ],
+    "indications": "Esquemas combinados para tratamento empírico e dirigido de uretrite gonocócica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 111,
+        "label": "Fonte p111",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 112,
+        "label": "Fonte p112",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0068"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0068:1",
+        "title": "Quadro clínico mencionado",
+        "text": "O guia orienta suspeitar de gonococo diante de uretrite com secreção purulenta e avaliar tratamento de parcerias sexuais.",
+        "sourcePages": [
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 112,
+            "label": "Fonte p112",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0068:2",
+        "title": "Esquema 1",
+        "text": "Ceftriaxona 500 mg/2 mL\n\n- Uma ampola IM em dose única.\n\nAssociada a azitromicina 500 mg\n\n- Dois comprimidos VO (1 g) em dose única.",
+        "sourcePages": [
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 112,
+            "label": "Fonte p112",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0068:3",
+        "title": "Esquema 2",
+        "text": "Ceftriaxona 500 mg/2 mL\n\n- Uma ampola IM em dose única.\n\nAssociada a doxiciclina 100 mg\n\n- Um comprimido VO a cada 12 horas, por 7 dias.\n\nAssociação exige indicação\n\nA terapia combinada e o segundo antibiótico dependem de coinfecção provável ou confirmada e de recomendações atualizadas.",
+        "sourcePages": [
+          {
+            "page": 111,
+            "label": "Fonte p111",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 112,
+            "label": "Fonte p112",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-uretrite-nao-gonococica",
+    "name": "Uretrite não gonocócica",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST"],
+    "keywords": [
+      "uretrite não gonocócica",
+      "clamídia",
+      "chlamydia trachomatis",
+      "corrimento uretral mucoide",
+      "doxiciclina"
+    ],
+    "indications": "Antibioticoterapia oral para uretrite não gonocócica e investigação de coinfecções.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 112,
+        "label": "Fonte p112",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 113,
+        "label": "Fonte p113",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0069"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0014",
+        "dcb": "Azitromicina"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0069:1",
+        "title": "Alternativas orais citadas",
+        "text": "Azitromicina 500 mg\n\n- Dois comprimidos (1 g) VO em dose única.\n\nOU: doxiciclina 100 mg\n\n- Um comprimido VO a cada 12 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 112,
+            "label": "Fonte p112",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0069:2",
+        "title": "Avaliação adicional",
+        "text": "O trecho não define critérios de falha terapêutica ou investigação de Mycoplasma genitalium. Essas decisões exigem orientação atualizada.",
+        "sourcePages": [
+          {
+            "page": 112,
+            "label": "Fonte p112",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 113,
+            "label": "Fonte p113",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-vaginose-bacteriana",
+    "name": "Vaginose bacteriana",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST"],
+    "keywords": [
+      "vaginose bacteriana",
+      "gardnerella",
+      "corrimento com odor fétido",
+      "critérios de Amsel",
+      "metronidazol"
+    ],
+    "indications": "Tratamento antimicrobiano e manejo de recorrência na vaginose bacteriana.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 107,
+        "label": "Fonte p107",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 108,
+        "label": "Fonte p108",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0064"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      },
+      {
+        "sourceId": "FRM-0089",
+        "dcb": "Metronidazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0064:1",
+        "title": "Tratamento oral: alternativas citadas",
+        "text": "Metronidazol 250 mg\n\n- Dois comprimidos (500 mg) VO a cada 12 horas, por 7 dias.\n\nOU: clindamicina 150 mg\n\n- Dois comprimidos (300 mg) VO a cada 12 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 107,
+            "label": "Fonte p107",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 108,
+            "label": "Fonte p108",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0064:2",
+        "title": "Recorrência e aconselhamento",
+        "text": "O PDF recomenda, em caso de recorrência, considerar metronidazol por 10 a 14 dias, conforme avaliação clínica.\n\nTambém orienta:\n\n- Evitar duchas e produtos irritantes.\n- Em geral, não tratar rotineiramente parceiros sexuais.\n- O material aconselha evitar álcool durante o metronidazol e por 48 horas após o término.\n\nOrientações precisam ser conferidas\n\nA necessidade de abstinência alcoólica, regime para recorrência e tratamento de parceiros depende de evidência e diretrizes atualizadas.",
+        "sourcePages": [
+          {
+            "page": 107,
+            "label": "Fonte p107",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 108,
+            "label": "Fonte p108",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-vaginose-citolitica",
+    "name": "Vaginose citolítica",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Ginecologia e IST"],
+    "keywords": [
+      "vaginose citolítica",
+      "citólise vaginal",
+      "corrimento cíclico pré-menstrual",
+      "banho de assento bicarbonato"
+    ],
+    "indications": "Medidas alcalinizantes locais e orientações na vaginose citolítica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 108,
+        "label": "Fonte p108",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0065"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0016",
+        "dcb": "Bicarbonato de sódio"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0065:1",
+        "title": "Medidas citadas no PDF",
+        "text": "Banho de assento com bicarbonato de sódio\n\n- Diluir 30 a 60 g em 1 a 2 L de água.\n- Realizar três vezes ao dia, por 7 dias, segundo o guia.\n\nOU: irrigação vaginal com bicarbonato\n\n- O texto descreve 15 a 30 g em 0,5 L de água morna, aplicados por irrigação.\n\nIrrigação vaginal não deve ser prescrita por cópia\n\nConfirmar diagnóstico e discutir riscos antes de propor duchas ou irrigação.",
+        "sourcePages": [
+          {
+            "page": 108,
+            "label": "Fonte p108",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0065:2",
+        "title": "Recorrência: sugestões da fonte",
+        "text": "- Banho de assento uma a duas vezes por semana.\n- OU ducha vaginal nas 24 a 48 horas anteriores ao período previsto de sintomas.\n\nEssas recomendações permanecem como transcrição, sem validação clínica.",
+        "sourcePages": [
+          {
+            "page": 108,
+            "label": "Fonte p108",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

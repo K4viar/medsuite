@@ -1,0 +1,126 @@
+import { Schema } from "effect";
+import type { CreatePatientInput } from "@medsuite/contracts/patient";
+import {
+  createPatientInputSchema,
+  PatientSexSchema,
+  isValidCpf,
+  normalizeCpf,
+} from "@medsuite/contracts/patient";
+import { CalculatorDateInput } from "@medsuite/medcalc-ui/components/calculator";
+import { Field, Input, Select, Textarea } from "./ui/primitives";
+
+export const emptyPatient: CreatePatientInput = {
+  fullName: "",
+  dateOfBirth: "",
+  sexGender: "not_disclosed",
+  documentId: "",
+  phone: "",
+  email: "",
+  address: "",
+  notes: "",
+};
+
+export const validPatientBirthDate = Schema.is(createPatientInputSchema.fields.dateOfBirth);
+
+export function PatientForm({
+  form,
+  setForm,
+}: {
+  form: CreatePatientInput;
+  setForm: (next: CreatePatientInput) => void;
+}) {
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-clinical-muted">Preencha nome completo, nascimento e CPF.</p>
+      <Field label="Nome completo">
+        <Input
+          value={form.fullName}
+          required
+          minLength={2}
+          maxLength={200}
+          onChange={(event) => setForm({ ...form, fullName: event.target.value })}
+        />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <CalculatorDateInput
+          label="Nascimento"
+          value={form.dateOfBirth}
+          required
+          error={
+            form.dateOfBirth && !validPatientBirthDate(form.dateOfBirth)
+              ? "Informe uma data de nascimento válida até hoje."
+              : undefined
+          }
+          onChange={(dateOfBirth) => setForm({ ...form, dateOfBirth })}
+        />
+        <Field label="Sexo/gênero">
+          <Select
+            value={form.sexGender}
+            onChange={(event) =>
+              setForm({
+                ...form,
+                sexGender: Schema.decodeUnknownSync(PatientSexSchema)(event.target.value),
+              })
+            }
+          >
+            <option value="not_disclosed">Não informado</option>
+            <option value="female">Feminino</option>
+            <option value="male">Masculino</option>
+            <option value="intersex">Intersexo</option>
+            <option value="other">Outro</option>
+            <option value="unknown">Desconhecido</option>
+          </Select>
+        </Field>
+      </div>
+      <Field label="CPF">
+        <Input
+          value={form.documentId}
+          placeholder="000.000.000-00"
+          required
+          aria-invalid={Boolean(form.documentId) && !isValidCpf(form.documentId)}
+          onChange={(event) => setForm({ ...form, documentId: formatCpf(event.target.value) })}
+        />
+        {form.documentId && !isValidCpf(form.documentId) ? (
+          <span className="text-xs font-normal text-clinical-danger-ink">
+            Informe um CPF válido.
+          </span>
+        ) : null}
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Telefone">
+          <Input
+            value={form.phone}
+            onChange={(event) => setForm({ ...form, phone: event.target.value })}
+          />
+        </Field>
+        <Field label="E-mail">
+          <Input
+            value={form.email}
+            type="email"
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+          />
+        </Field>
+      </div>
+      <Field label="Endereço">
+        <Textarea
+          value={form.address}
+          onChange={(event) => setForm({ ...form, address: event.target.value })}
+        />
+      </Field>
+      <Field label="Notas/alertas">
+        <Textarea
+          value={form.notes}
+          onChange={(event) => setForm({ ...form, notes: event.target.value })}
+        />
+      </Field>
+    </div>
+  );
+}
+
+export function formatCpf(value: string): string {
+  const digits = normalizeCpf(value).slice(0, 11);
+  return digits
+    .replace(/^(\d{3})(\d)/u, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/u, "$1.$2.$3")
+    .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/u, "$1.$2.$3-$4");
+}

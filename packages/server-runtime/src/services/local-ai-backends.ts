@@ -1,0 +1,451 @@
+import {
+  AiPipelineError,
+  createLlamaSystemOneDecisionModel,
+  withModelLease,
+  type DecisionModel,
+  type DeidentifierDetector,
+  type DetectedPiiEntity,
+  type InjectedModel,
+} from "@medsuite/ai-pipeline";
+import { PiiCategory } from "@medsuite/contracts/ai/deidentification";
+import type { LocalProvider } from "@medsuite/contracts/ai/provider-config";
+import { Context, Effect, Schema } from "effect";
+import { existsSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import type { GpuScheduler } from "./gpu-scheduler";
+import { unloadStrata } from "./strata-gpu-handoff";
+import type { OcrInstallation } from "./ocr-backend";
+import type { ManagedResources } from "./local-resources";
+
+type SchedulerShape = Context.Service.Shape<typeof GpuScheduler>;
+
+const OpenMedReady = Schema.Struct({
+  type: Schema.Literal("openmed_pii.ready"),
+  port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 })),
+});
+const OpenMedResponse = Schema.Struct({
+  entities: Schema.Array(
+    Schema.Struct({
+      text: Schema.String.check(Schema.isMinLength(1)),
+      category: PiiCategory,
+    }),
+  ),
+});
+const decodeReady = Schema.decodeUnknownResult(Schema.fromJsonString(OpenMedReady));
+const decodeResponse = Schema.decodeUnknownSync(OpenMedResponse, { onExcessProperty: "error" });
+
+export interface LocalAiRuntimeOptions {
+  readonly localAiDirectory?: string;
+  readonly nemotronDirectory?: string;
+  readonly llamaServerBinary?: string;
+  readonly idleUnloadMs?: number;
+  readonly ocrPython?: string;
+  readonly resolveOcr?: () => OcrInstallation | undefined;
+  readonly managedResources?: ManagedResources;
+}
+
+export function defaultLocalAiDirectory(): string {
+  const fromEnv = process.env.PEP_LOCAL_LOCAL_AI_DIR?.trim();
+  if (fromEnv) return fromEnv;
+  const root =
+    process.platform === "win32"
+      ? (process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"))
+      : process.platform === "darwin"
+        ? join(homedir(), "Library", "Application Support")
+        : (process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"));
+  return join(root, "pep-local", "local-ai");
+}
+
+export function findPythonBinary(localAiDir: string): string | undefined {
+  const rel = process.platform === "win32" ? join("Scripts", "python.exe") : join("bin", "python");
+  const candidate = join(localAiDir, "venv", rel);
+  return existsSync(candidate) ? candidate : undefined;
+}
+
+export function findLlamaServerBinary(localAiDir: string, explicit?: string): string | undefined {
+  const envPath = explicit ?? process.env.PEP_LOCAL_LLAMA_SERVER_BIN?.trim();
+  if (envPath && existsSync(envPath)) return envPath;
+  const installed = join(localAiDir, "llama.cpp", "llama-server.exe");
+  if (process.platform === "win32" && existsSync(installed)) return installed;
+  const fromPath = Bun.which("llama-server");
+  if (fromPath) return fromPath;
+  const optDir = join(homedir(), ".local", "opt");
+  if (!existsSync(optDir)) return undefined;
+  try {
+    const entries = readdirSync(optDir)
+      .filter((name) => name.startsWith("llama.cpp"))
+      .toSorted()
+      .toReversed();
+    for (const entry of entries) {
+      const candidate = join(optDir, entry, "llama-server");
+      if (existsSync(candidate)) return candidate;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+async function reserveEphemeralPort(): Promise<number> {
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: () => new Response("ok"),
+  });
+  const port = server.port ?? 0;
+  await server.stop(true);
+  if (!port) throw new Error("Porta local indisponível.");
+  return port;
+}
+
+export function stopChild(
+  child: Bun.Subprocess<"pipe", "pipe" | "ignore", "pipe" | "ignore"> | undefined,
+  graceful = false,
+) {
+  return Effect.gen(function* () {
+    if (!child || child.exitCode !== null) return;
+    yield* Effect.tryPromise(async () => child.stdin.end()).pipe(
+      Effect.timeoutOption("1 second"),
+      Effect.ignore,
+    );
+    if (graceful) {
+      const closed = yield* Effect.promise(() => child.exited).pipe(
+        Effect.timeoutOption("2 seconds"),
+      );
+      if (closed._tag === "Some") return;
+    }
+    if (process.platform === "win32" && child.exitCode === null) {
+      const taskkill = join(process.env.SYSTEMROOT ?? "C:\\Windows", "System32", "taskkill.exe");
+      yield* Effect.tryPromise(async () => {
+        await Bun.spawn([taskkill, "/PID", String(child.pid), "/T", "/F"], {
+          windowsHide: true,
+          stdout: "ignore",
+          stderr: "ignore",
+        }).exited;
+      }).pipe(Effect.ignore);
+    }
+    if (child.exitCode !== null) return;
+    yield* Effect.try(() => child.kill("SIGTERM")).pipe(Effect.ignore);
+    const ended = yield* Effect.promise(() => child.exited).pipe(Effect.timeoutOption("5 seconds"));
+    if (ended._tag === "None") {
+      yield* Effect.try(() => child.kill("SIGKILL")).pipe(Effect.ignore);
+      yield* Effect.promise(() => child.exited).pipe(Effect.timeoutOption("2 seconds"));
+    }
+  }).pipe(Effect.catch(() => Effect.void));
+}
+
+export function makeOpenMedPiiBackend(
+  options: LocalAiRuntimeOptions,
+  scheduler: SchedulerShape,
+): Effect.Effect<DeidentifierDetector | undefined> {
+  return Effect.gen(function* () {
+    const localAiDir = options.localAiDirectory ?? defaultLocalAiDirectory();
+    const modelDir = join(localAiDir, "models", "openmed-pii-pt");
+    const sidecarPath = join(localAiDir, "pii_sidecar.py");
+    const python = findPythonBinary(localAiDir);
+    if (!python || !existsSync(sidecarPath) || !existsSync(join(modelDir, "model.safetensors"))) {
+      return undefined;
+    }
+
+    let active:
+      | {
+          readonly child: Bun.Subprocess<"pipe", "pipe", "ignore">;
+          readonly port: number;
+          readonly token: string;
+        }
+      | undefined;
+
+    const unload = () =>
+      Effect.gen(function* () {
+        const current = active;
+        active = undefined;
+        yield* stopChild(current?.child);
+      });
+
+    const load = () =>
+      Effect.gen(function* () {
+        if (active && active.child.exitCode === null) return;
+        const token = crypto.randomUUID();
+        const child = Bun.spawn([python, "-I", "-u", sidecarPath, "--model", modelDir], {
+          cwd: localAiDir,
+          stdin: "pipe",
+          stdout: "pipe",
+          stderr: "ignore",
+          env: {
+            PATH: process.env.PATH,
+            HOME: process.env.HOME,
+            SYSTEMROOT: process.env.SYSTEMROOT,
+            USERPROFILE: process.env.USERPROFILE,
+            CUDA_VISIBLE_DEVICES: process.env.CUDA_VISIBLE_DEVICES,
+            HF_HUB_OFFLINE: "1",
+            TRANSFORMERS_OFFLINE: "1",
+            MEDSUITE_LOCAL_AI_TOKEN: token,
+          },
+        });
+
+        const ready = Promise.withResolvers<typeof OpenMedReady.Type>();
+        void (async () => {
+          let pending = "";
+          for await (const chunk of child.stdout.pipeThrough(new TextDecoderStream())) {
+            pending += chunk;
+            const lines = pending.split("\n");
+            pending = lines.pop()?.slice(-4096) ?? "";
+            for (const line of lines) {
+              const event = decodeReady(line);
+              if (event._tag === "Success") ready.resolve(event.success);
+            }
+          }
+          ready.reject(new Error("O sidecar OpenMed PII encerrou antes de iniciar."));
+        })().catch(() => ready.reject(new Error("O sidecar OpenMed PII falhou ao iniciar.")));
+
+        const info = yield* Effect.tryPromise({
+          try: () => ready.promise,
+          catch: () => new Error("O modelo OpenMed PII não iniciou."),
+        }).pipe(
+          Effect.timeout("60 seconds"),
+          Effect.onError(() => stopChild(child)),
+        );
+        active = { child, port: info.port, token };
+      });
+
+    yield* scheduler.register({
+      id: "openmed_pii",
+      vramMib: 1350,
+      exclusive: false,
+      idleUnloadMs: options.idleUnloadMs ?? 60_000,
+      load,
+      unload,
+    });
+
+    const detector: DeidentifierDetector = (texts, contextPii, signal) =>
+      Effect.runPromise(
+        scheduler.withLease(
+          "openmed_pii",
+          Effect.tryPromise({
+            try: async (abortSignal): Promise<readonly DetectedPiiEntity[]> => {
+              const current = active;
+              if (!current) throw new Error("OpenMed PII indisponível.");
+              const response = await fetch(`http://127.0.0.1:${current.port}/v1/deidentify`, {
+                method: "POST",
+                proxy: false,
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${current.token}`,
+                },
+                body: JSON.stringify({ texts, contextPii }),
+                redirect: "error",
+                signal: AbortSignal.any([abortSignal, AbortSignal.timeout(25_000)]),
+              });
+              if (!response.ok) {
+                await response.body?.cancel();
+                throw new Error(`HTTP ${response.status}`);
+              }
+              return decodeResponse(await response.json()).entities;
+            },
+            catch: () => new Error("Falha ao executar OpenMed PII local."),
+          }),
+        ),
+        { signal },
+      );
+
+    return detector;
+  });
+}
+
+export function makeD1DecisionBackend(
+  options: LocalAiRuntimeOptions,
+  scheduler: SchedulerShape,
+): Effect.Effect<DecisionModel | undefined> {
+  return Effect.gen(function* () {
+    const localAiDir = options.localAiDirectory ?? defaultLocalAiDirectory();
+    const modelPath = join(localAiDir, "models", "d1-2b", "d1-2B-Q8_0.gguf");
+    const binary = findLlamaServerBinary(localAiDir, options.llamaServerBinary);
+    if (!binary || !existsSync(modelPath)) return undefined;
+
+    let active:
+      | {
+          readonly child: Bun.Subprocess<"pipe", "ignore", "ignore">;
+          readonly port: number;
+          readonly client: DecisionModel;
+        }
+      | undefined;
+
+    const unload = () =>
+      Effect.gen(function* () {
+        const current = active;
+        active = undefined;
+        yield* stopChild(current?.child);
+      });
+
+    const load = () =>
+      Effect.gen(function* () {
+        if (active && active.child.exitCode === null) return;
+        const port = yield* Effect.promise(() => reserveEphemeralPort());
+        const binDir = dirname(binary);
+        const ldPath = process.env.LD_LIBRARY_PATH
+          ? `${binDir}:${process.env.LD_LIBRARY_PATH}`
+          : binDir;
+        const child = Bun.spawn(
+          [
+            binary,
+            "-m",
+            modelPath,
+            "--device",
+            "none",
+            "-ngl",
+            "0",
+            "-c",
+            "4096",
+            "-b",
+            "4096",
+            "-ub",
+            "4096",
+            "--parallel",
+            "1",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            String(port),
+          ],
+          {
+            cwd: localAiDir,
+            stdin: "pipe",
+            stdout: "ignore",
+            stderr: "ignore",
+            env: {
+              PATH: process.env.PATH,
+              HOME: process.env.HOME,
+              CUDA_VISIBLE_DEVICES: process.env.CUDA_VISIBLE_DEVICES,
+              LD_LIBRARY_PATH: ldPath,
+            },
+          },
+        );
+
+        const waitReady = Effect.tryPromise({
+          try: async (signal) => {
+            const deadline = Date.now() + 45_000;
+            while (Date.now() < deadline) {
+              if (signal.aborted) throw new Error("Cancelado.");
+              if (child.exitCode !== null) {
+                throw new Error(`llama-server encerrou com código ${child.exitCode}.`);
+              }
+              try {
+                // eslint-disable-next-line no-await-in-loop -- Readiness polling checks the previous result before retrying the child process.
+                const res = await fetch(`http://127.0.0.1:${port}/health`, {
+                  proxy: false,
+                  redirect: "error",
+                  signal: AbortSignal.any([signal, AbortSignal.timeout(1000)]),
+                });
+                if (res.ok) return;
+              } catch {
+                if (signal.aborted) throw new Error("Cancelado.", { cause: signal.reason });
+              }
+              // eslint-disable-next-line no-await-in-loop -- Bound readiness retries with a delay after each failed health check.
+              await Bun.sleep(100);
+            }
+            throw new Error("Tempo esgotado ao iniciar d1-2B.");
+          },
+          catch: (error) =>
+            new AiPipelineError({
+              message:
+                error instanceof Error ? error.message : "Falha ao iniciar o modelo local d1-2B.",
+            }),
+        });
+
+        yield* waitReady.pipe(Effect.onError(() => stopChild(child)));
+        const client = createLlamaSystemOneDecisionModel(`http://127.0.0.1:${port}`, {
+          batchSize: 16,
+          timeoutMs: 30_000,
+        });
+        active = { child, port, client };
+      });
+
+    yield* scheduler.register({
+      id: "d1_2b",
+      vramMib: 0,
+      exclusive: false,
+      idleUnloadMs: options.idleUnloadMs ?? 60_000,
+      load,
+      unload,
+    });
+
+    const decisionModel: DecisionModel = {
+      decide: (state, questions) =>
+        scheduler
+          .withLease(
+            "d1_2b",
+            Effect.gen(function* () {
+              if (!active) {
+                return yield* new AiPipelineError({
+                  message: "Modelo local de decisão d1-2B indisponível.",
+                });
+              }
+              return yield* active.client.decide(state, questions);
+            }),
+          )
+          .pipe(
+            Effect.mapError((error) =>
+              error instanceof AiPipelineError
+                ? error
+                : new AiPipelineError({
+                    message: "Falha ao consultar o modelo local de decisão d1-2B.",
+                  }),
+            ),
+          ),
+    };
+
+    return decisionModel;
+  });
+}
+
+export function makeHeavyLlmWrapper(
+  scheduler: SchedulerShape,
+  options: { readonly idleUnloadMs?: number } = {},
+) {
+  const activeOrigins = new Map<string, string | undefined>();
+  const idleUnloadMs = options.idleUnloadMs ?? 90_000;
+
+  const ensureRegistered = () =>
+    Effect.gen(function* () {
+      yield* scheduler.register({
+        id: "heavy_llm",
+        vramMib: 9600,
+        exclusive: true,
+        idleUnloadMs,
+        load: () => Effect.void,
+        unload: () =>
+          Effect.promise(async () => {
+            await Promise.all(
+              [...activeOrigins].map(([origin, key]) => unloadStrata(origin, key, 35_000)),
+            );
+            activeOrigins.clear();
+          }),
+      });
+    });
+
+  return (config: LocalProvider, model: InjectedModel): InjectedModel => {
+    const parsed = URL.parse(config.baseUrl);
+    if (!parsed) return model;
+    const origin = parsed.origin;
+    return withModelLease(model, (signal, work) =>
+      Effect.runPromise(
+        ensureRegistered().pipe(
+          Effect.andThen(
+            scheduler.withLease(
+              "heavy_llm",
+              Effect.tryPromise({
+                try: () => {
+                  activeOrigins.set(origin, config.apiKey);
+                  return Promise.resolve(work());
+                },
+                catch: (error) => error,
+              }),
+            ),
+          ),
+        ),
+        { signal },
+      ),
+    );
+  };
+}

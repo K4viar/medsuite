@@ -1,0 +1,35 @@
+{
+  "name": "@medsuite/medcalc-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*.tsx": "./src/*.tsx",
+    "./*": "./src/*.ts",
+    "./apps/*/App": "./src/apps/*/App.tsx",
+    "./components/calculator": "./src/shared/components/calculator/index.ts"
+  },
+  "dependencies": {
+    "@medsuite/contracts": "workspace:*",
+    "@medsuite/medcalc-core": "workspace:*",
+    "@medsuite/medcalc-presentation": "workspace:*",
+    "@tanstack/history": "1.162.5",
+    "@tanstack/react-router": "catalog:",
+    "fuse.js": "7.5.0",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "recharts": "3.11.1",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "vite": "catalog:"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  }
+}

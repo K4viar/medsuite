@@ -1,0 +1,71 @@
+{
+  "draft": {
+    "originalRevision": 1,
+    "replacementRevision": 1,
+    "staleSaveStatus": 200,
+    "storedRevision": 2,
+    "storedTitle": "stale edit"
+  },
+  "form-drafts/vitals": {
+    "originalRevision": 1,
+    "replacementRevision": 1,
+    "staleSaveStatus": 200,
+    "storedRevision": 2,
+    "storedTitle": "stale edit"
+  },
+  "vitalsOrder": {
+    "returnedUtc": ["2024-04-20T10:00:00.000Z", "2024-04-20T11:00:00.000Z"],
+    "desiredNewestFirst": ["2024-04-20T11:00:00.000Z", "2024-04-20T10:00:00.000Z"]
+  },
+  "createRetry": {
+    "first": "one",
+    "replay": "two",
+    "sameId": true
+  },
+  "invalidAppointmentDate": {
+    "requested": "2024-99-99",
+    "status": 200,
+    "returned": ["2024-04-20T11:00:00Z"]
+  },
+  "dashboard": {
+    "returnedCreationRanks": [6, 5, 4, 3, 1],
+    "fiveLatestRegistrations": [6, 5, 4, 3, 2],
+    "fiveLatestUpdates": [1, 6, 5, 4, 3]
+  },
+  "calendarLanes": {
+    "nonoverlappingUtcMinutes": [
+      [600, 630],
+      [660, 690]
+    ],
+    "actualColumns": [2, 2]
+  },
+  "labZone": {
+    "sameLabRows": [
+      {
+        "analyte": "creatinine",
+        "unit": "mg/dL",
+        "value": 1,
+        "measuredAt": "2024-04-20"
+      },
+      {
+        "analyte": "creatinine",
+        "unit": "mg/dL",
+        "value": 2,
+        "measuredAt": "2024-04-21T01:00:00Z"
+      }
+    ],
+    "utcLatest": 2,
+    "saoPauloLatest": null
+  },
+  "lateInterim": {
+    "finals": 1,
+    "interims": 1,
+    "sameStreamAndSequence": true
+  },
+  "merkleBound": {
+    "initialSize": 9007199254740991,
+    "afterOne": 9007199254740992,
+    "afterTwo": 9007199254740992,
+    "exportReimports": false
+  }
+}

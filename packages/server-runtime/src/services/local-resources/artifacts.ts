@@ -1,0 +1,180 @@
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join, relative } from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { Schema } from "effect";
+import type { Artifact, ResourcePackage } from "./catalog";
+
+const receiptName = ".medsuite-sha256.json";
+const receiptSchema = Schema.decodeUnknownSync(
+  Schema.Struct({
+    archiveSha256: Schema.String,
+    files: Schema.Record(Schema.String, Schema.String),
+  }),
+);
+
+export async function readReceipt(directory: string, item: Artifact) {
+  const receipt = receiptSchema(JSON.parse(await readFile(join(directory, receiptName), "utf8")));
+  if (receipt.archiveSha256 !== item.sha256)
+    throw new Error("O pacote existente diverge da versão do catálogo. Reinstale o recurso.");
+  return receipt.files;
+}
+
+export function inOrder<A>(list: readonly A[], step: (item: A) => Promise<void>) {
+  return list.reduce((prior, item) => prior.then(() => step(item)), Promise.resolve());
+}
+
+export async function sha256(file: string) {
+  const hash = createHash("sha256");
+  for await (const bytes of createReadStream(file)) hash.update(bytes);
+  return hash.digest("hex");
+}
+
+async function receive(
+  root: string,
+  item: Artifact,
+  signal: AbortSignal,
+  progress: (bytes: number) => void,
+) {
+  const part = join(root, ".downloads", item.sha256 + ".part");
+  await mkdir(join(root, ".downloads"), { recursive: true });
+  const existing = existsSync(part) ? (await stat(part)).size : 0;
+  const offset = existing <= item.bytes ? existing : 0;
+  if (offset < item.bytes) {
+    const response = await fetch(item.url, {
+      signal,
+      headers: offset ? { Range: "bytes=" + String(offset) + "-" } : {},
+    });
+    if ((response.status !== 200 && response.status !== 206) || !response.body)
+      throw new Error("O download foi interrompido. Tente novamente para retomá-lo.");
+    const start = response.status === 206 ? offset : 0;
+    if (
+      response.status === 206 &&
+      !response.headers.get("content-range")?.startsWith("bytes " + String(start) + "-")
+    ) {
+      await response.body.cancel();
+      throw new Error("O servidor devolveu um trecho inválido do download.");
+    }
+    let received = start;
+    const meter = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        received += chunk.byteLength;
+        progress(received);
+        callback(
+          received <= item.bytes ? null : new Error("O arquivo excedeu o tamanho esperado."),
+          chunk,
+        );
+      },
+    });
+    await pipeline(response.body, meter, createWriteStream(part, { flags: start ? "a" : "w" }), {
+      signal,
+    });
+  }
+  if ((await stat(part)).size !== item.bytes || (await sha256(part)) !== item.sha256) {
+    await rm(part, { force: true });
+    throw new Error("Falha na verificação SHA-256 de " + item.name + ".");
+  }
+  progress(item.bytes);
+  return part;
+}
+
+export async function runProgram(
+  command: string[],
+  options: { cwd: string; signal: AbortSignal; env?: Record<string, string | undefined> },
+) {
+  const child = Bun.spawn(command, {
+    ...options,
+    stdout: "pipe",
+    stderr: "pipe",
+    windowsHide: true,
+  });
+  const [code, out, diagnostic] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  if (code !== 0)
+    throw new Error(
+      diagnostic.trim().split("\n").slice(-4).join("\n").slice(-620) ||
+        basename(command[0] ?? "") + " encerrou com erro.",
+    );
+  return out;
+}
+
+async function expandedFiles(directory: string, signal: AbortSignal) {
+  const files: Record<string, string> = {};
+  await inOrder(
+    await readdir(directory, { recursive: true, withFileTypes: true }),
+    async (entry) => {
+      signal.throwIfAborted();
+      if (entry.isDirectory()) return;
+      if (!entry.isFile()) throw new Error("O pacote contém um tipo de arquivo inesperado.");
+      if (entry.name.endsWith(".pyc") && basename(entry.parentPath) === "__pycache__") return;
+      const path = join(entry.parentPath, entry.name);
+      files[relative(directory, path)] = await sha256(path);
+    },
+  );
+  return files;
+}
+
+async function extractPackage(
+  tar: string,
+  root: string,
+  part: string,
+  expanded: string,
+  item: Artifact,
+  signal: AbortSignal,
+) {
+  const staging = part + ".unpack";
+  await rm(staging, { recursive: true, force: true });
+  await mkdir(staging, { recursive: true });
+  try {
+    await runProgram([tar, "-xf", part, "-C", staging], { cwd: root, signal });
+    const inventory = await expandedFiles(staging, signal);
+    if (Object.keys(inventory).length === 0) throw new Error("O pacote está vazio.");
+    await writeFile(
+      join(staging, receiptName),
+      JSON.stringify({ archiveSha256: item.sha256, files: inventory }),
+    );
+    await mkdir(dirname(expanded), { recursive: true });
+    await rename(staging, expanded);
+    await rm(part, { force: true });
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
+
+export async function installPackage(
+  tar: string,
+  root: string,
+  resource: ResourcePackage,
+  signal: AbortSignal,
+  progress: (base: number) => void,
+) {
+  const directory = join(root, resource.path);
+  let downloaded = 0;
+  await inOrder(resource.files, async (item) => {
+    signal.throwIfAborted();
+    const destination = join(directory, item.name);
+    const expanded = item.unpack === "." ? directory : join(directory, item.unpack ?? "");
+    const receipt = join(expanded, receiptName);
+    const cached = item.unpack
+      ? existsSync(receipt)
+      : existsSync(destination) && (await sha256(destination)) === item.sha256;
+    if (cached && item.unpack) await readReceipt(expanded, item);
+    if (!cached) {
+      const part = await receive(root, item, signal, (bytes) => progress(downloaded + bytes));
+      if (item.unpack) {
+        await extractPackage(tar, root, part, expanded, item, signal);
+      } else {
+        await mkdir(directory, { recursive: true });
+        await rename(part, destination);
+      }
+    }
+    downloaded += item.bytes;
+    progress(downloaded);
+  });
+  return directory;
+}

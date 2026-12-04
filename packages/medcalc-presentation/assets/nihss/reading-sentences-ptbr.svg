@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200" role="img" aria-labelledby="title desc">
+  <title id="title">Sentenças para leitura em português brasileiro</title>
+  <desc id="desc">Cartão com cinco sentenças em português para avaliação de linguagem no NIHSS.</desc>
+  <rect width="1600" height="1200" fill="#ffffff" rx="48" />
+  <g fill="#0f172a" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle">
+    <text x="800" y="210" font-size="54" font-weight="700">Você sabe como fazer.</text>
+    <text x="800" y="390" font-size="54" font-weight="700">De volta pra casa.</text>
+    <text x="800" y="570" font-size="54" font-weight="700">Eu cheguei em casa do trabalho.</text>
+    <text x="800" y="750" font-size="54" font-weight="700">Próximo da mesa, na sala de jantar.</text>
+    <text x="800" y="930" font-size="54" font-weight="700">Eles ouviram o Pelé falar no rádio.</text>
+  </g>
+</svg>

@@ -1,0 +1,165 @@
+import { Schema } from "effect";
+import { UuidString, DateTimeString, ActorIdString } from "./schema";
+import { NativeActorSchema, NativeRevisionSchema } from "./native-patient";
+import { DeltaApplyResultSchema, DeltaPreflightResultSchema } from "./vault-delta";
+const Hash = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u));
+const Sha256 = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u));
+const Count = Schema.Number.check(
+  Schema.isInt(),
+  Schema.isBetween({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
+);
+export const NativeCheckpointSchema = Schema.Struct({
+  version: Schema.Literal(2),
+  vaultId: UuidString,
+  checkpointId: UuidString,
+  throughGlobalSeq: Count,
+  merkleRoot: Hash,
+  signerDeviceId: UuidString,
+  signature: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{4412}$/u)),
+});
+const SnapshotResult = Schema.Struct({
+  type: Schema.Literal("snapshot"),
+  artifactId: UuidString,
+  fileName: Schema.String.check(Schema.isPattern(/^[a-f0-9-]+-g[0-9]+-[a-f0-9]{64}\.pepvault$/u)),
+  sha256: Sha256,
+  checkpoint: NativeCheckpointSchema,
+});
+const PreflightResult = Schema.Struct({
+  type: Schema.Literal("preflight"),
+  preflightId: UuidString,
+  sourceSha256: Sha256,
+  vaultId: UuidString,
+  targetVaultId: UuidString,
+  sameVault: Schema.Boolean,
+  olderSnapshot: Schema.Boolean,
+  facts: Count,
+  projections: Count,
+  checkpoint: NativeCheckpointSchema,
+  expiresAt: DateTimeString,
+});
+const RestoreResult = Schema.Struct({
+  type: Schema.Literal("restore"),
+  vaultId: UuidString,
+  previousVaultId: UuidString,
+  safetyArtifactId: UuidString,
+  safetyFileName: Schema.String.check(
+    Schema.isPattern(/^[a-f0-9-]+-g[0-9]+-[a-f0-9]{64}\.pepvault$/u),
+  ),
+  safetySha256: Sha256,
+  sourceSha256: Sha256,
+});
+export const NativeJobResultSchema = Schema.Union([SnapshotResult, PreflightResult, RestoreResult]);
+export type NativeJobResult = Schema.Schema.Type<typeof NativeJobResultSchema>;
+export const NativeJobTypeSchema = Schema.Literals([
+  "vault.snapshot.create",
+  "vault.restore.preflight",
+  "vault.restore.apply",
+]);
+export type NativeJobType = Schema.Schema.Type<typeof NativeJobTypeSchema>;
+export const NativeJobSummarySchema = Schema.Struct({
+  id: UuidString,
+  type: NativeJobTypeSchema,
+  status: Schema.Literals(["queued", "running", "succeeded", "failed", "cancelled"]),
+  createdAt: DateTimeString,
+  startedAt: Schema.NullOr(DateTimeString),
+  completedAt: Schema.NullOr(DateTimeString),
+  progress: Schema.NullOr(
+    Schema.Struct({
+      current: Schema.optional(Count),
+      total: Schema.optional(
+        Schema.Number.check(
+          Schema.isInt(),
+          Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+        ),
+      ),
+      message: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(300))),
+    }),
+  ),
+  error: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(300))),
+  result: Schema.NullOr(NativeJobResultSchema),
+});
+export type NativeJobSummary = Schema.Schema.Type<typeof NativeJobSummarySchema>;
+export const QueuedJobResultSchema = Schema.Union([
+  NativeJobResultSchema,
+  DeltaPreflightResultSchema,
+  DeltaApplyResultSchema,
+  Schema.Struct({ type: Schema.Literals(["diarization", "proposals", "google_calendar"]) }),
+]);
+const QueuedJobTypeSchema = Schema.Union([
+  NativeJobTypeSchema,
+  Schema.Literals([
+    "encounter.diarization",
+    "encounter.proposals",
+    "calendar.google.sync",
+    "vault.delta.preflight",
+    "vault.delta.apply",
+  ]),
+]);
+const QueuedJobSummarySchema = Schema.Struct({
+  ...NativeJobSummarySchema.fields,
+  type: QueuedJobTypeSchema,
+  result: Schema.NullOr(QueuedJobResultSchema),
+});
+export type QueuedJobResult = Schema.Schema.Type<typeof QueuedJobResultSchema>;
+export type QueuedJobType = Schema.Schema.Type<typeof QueuedJobTypeSchema>;
+export type QueuedJobSummary = Schema.Schema.Type<typeof QueuedJobSummarySchema>;
+
+export const NativeJobEventTypeSchema = Schema.Literals([
+  "JobQueued.v1",
+  "JobStarted.v1",
+  "JobProgressed.v1",
+  "JobSucceeded.v1",
+  "JobFailed.v1",
+  "JobCancelled.v1",
+  "JobRecoveredAfterRestore.v1",
+  "JobContinuedAfterRestore.v1",
+]);
+export type NativeJobEventType = Schema.Schema.Type<typeof NativeJobEventTypeSchema>;
+export const NativeJobEventSchema = Schema.Struct({
+  type: NativeJobEventTypeSchema,
+  actor: Schema.NullOr(NativeActorSchema),
+  data: Schema.Struct({ job: QueuedJobSummarySchema, intentHash: Hash }),
+});
+export const NativeJobStateSchema = Schema.Struct({
+  job: QueuedJobSummarySchema,
+  intentHash: Hash,
+  streamId: UuidString,
+  scopeId: UuidString,
+  revision: NativeRevisionSchema,
+});
+export type NativeJobState = Schema.Schema.Type<typeof NativeJobStateSchema>;
+export const NativeSnapshotCreateInputSchema = Schema.Struct({ requestId: UuidString });
+export const nativeRestoreUploadMaxBytes = 64 * 1024 * 1024;
+export const NativeRestorePreflightInputSchema = Schema.Struct({
+  requestId: UuidString,
+  uploadId: Schema.optional(UuidString),
+  artifactId: Schema.optional(UuidString),
+  sourcePath: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096))),
+  passphrase: Schema.String.check(Schema.isMinLength(12), Schema.isMaxLength(1024)),
+});
+export const NativeRestoreApplyInputSchema = Schema.Struct({
+  requestId: UuidString,
+  preflightId: UuidString,
+  passphrase: Schema.String.check(Schema.isMinLength(12), Schema.isMaxLength(1024)),
+  confirmation: Schema.Literal("RESTAURAR"),
+});
+export const NativeBackupPolicySchema = Schema.Struct({
+  enabled: Schema.Boolean,
+  intervalMinutes: Schema.Number.check(
+    Schema.isInt(),
+    Schema.isBetween({ minimum: 5, maximum: 10080 }),
+  ),
+  directory: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096)),
+  ownerUserId: ActorIdString,
+  ownerName: Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(200)),
+  updatedAt: DateTimeString,
+});
+export type NativeBackupPolicy = Schema.Schema.Type<typeof NativeBackupPolicySchema>;
+export const NativeBackupPolicyInputSchema = Schema.Struct({
+  enabled: Schema.Boolean,
+  intervalMinutes: Schema.Number.check(
+    Schema.isInt(),
+    Schema.isBetween({ minimum: 5, maximum: 10080 }),
+  ),
+  directory: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096))),
+});

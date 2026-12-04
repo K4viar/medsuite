@@ -1,0 +1,27 @@
+import type { ConnectionStatus } from "@medsuite/client-runtime/connection";
+import type { Hub } from "./hub";
+
+export function watchWorkspaceAccess(
+  hub: Hub,
+  onLoss: (reason: "denied" | "disconnected") => void,
+) {
+  let active = true;
+  const loseAccess = (reason: "denied" | "disconnected") => {
+    if (!active) return;
+    active = false;
+    hub.invalidate();
+    onLoss(reason);
+  };
+  const unsubscribe = hub.observeDenied(() => loseAccess("denied"));
+  return {
+    sessionChanged: () => loseAccess("denied"),
+    connectionChanged(this: void, status: ConnectionStatus) {
+      if (status === "reconnecting" || status === "offline" || status === "server-error")
+        loseAccess("disconnected");
+    },
+    dispose(this: void) {
+      active = false;
+      unsubscribe();
+    },
+  };
+}

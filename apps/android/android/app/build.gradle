@@ -1,0 +1,59 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+react {
+    root = file("../..")
+    reactNativeDir = file("../../node_modules/react-native")
+    codegenDir = file("../../node_modules/@react-native/codegen")
+    cliFile = file("../../node_modules/react-native/cli.js")
+    autolinkLibrariesWithApp()
+}
+
+tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
+    inputs.files(fileTree("../../../../packages") {
+        exclude "**/node_modules/**", "**/dist/**", "**/build/**"
+    }).withPropertyName("workspacePackages").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(file("../../../../bun.lock"), file("../../../../package.json"))
+        .withPropertyName("workspaceDependencies").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+android {
+    namespace "br.com.medsuite.peplocal"
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+
+    defaultConfig {
+        applicationId "br.com.medsuite.peplocal.alpha"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "0.1.0-alpha.1"
+    }
+    if (System.getenv("PEP_ANDROID_KEYSTORE")) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv("PEP_ANDROID_KEYSTORE"))
+                storePassword System.getenv("PEP_ANDROID_STORE_PASSWORD")
+                keyAlias "pep-local-alpha"
+                keyPassword System.getenv("PEP_ANDROID_STORE_PASSWORD")
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.release
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        if (!System.getenv("PEP_ANDROID_KEYSTORE") || !System.getenv("PEP_ANDROID_STORE_PASSWORD")) {
+            throw new GradleException("A versão de distribuição exige PEP_ANDROID_KEYSTORE e PEP_ANDROID_STORE_PASSWORD.")
+        }
+    }
+}
+
+dependencies {
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+}

@@ -1,0 +1,1498 @@
+[
+  {
+    "protocolId": "ref-celulite-e-erisipela",
+    "name": "Celulite e erisipela",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "pediatrics",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "celulite",
+      "erisipela",
+      "infecção de pele e partes moles",
+      "celulite infecciosa",
+      "placa eritematosa quente"
+    ],
+    "indications": "Opções antimicrobianas orais, parenterais e pediátricas para celulite e erisipela.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 156,
+        "label": "Fonte p156",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 157,
+        "label": "Fonte p157",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0079"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0008",
+        "dcb": "Amoxicilina"
+      },
+      {
+        "sourceId": "FRM-0009",
+        "dcb": "Amoxicilina e clavulanato"
+      },
+      {
+        "sourceId": "FRM-0022",
+        "dcb": "Cefazolina"
+      },
+      {
+        "sourceId": "FRM-0021",
+        "dcb": "Cefalexina"
+      },
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      },
+      {
+        "sourceId": "FRM-0102",
+        "dcb": "Oxacilina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0079:1",
+        "title": "Manejo ambulatorial: alternativas orais",
+        "text": "Cefalexina 500 mg\n\n- Um comprimido a cada 6 horas, por 5 a 7 dias.\n- Pediatria: 50 mg/kg/dia, com máximo citado de 500 mg por dose.\n\nOU: cefadroxila 500 mg\n\n- Um comprimido VO a cada 12 horas, por 5 a 7 dias.\n\nOU: amoxicilina + clavulanato 875/125 mg\n\n- Um comprimido VO a cada 12 horas, por 5 a 7 dias.\n- Pediatria: 50 mg/kg/dia, conforme a fonte, sem explicitar o componente da associação.",
+        "sourcePages": [
+          {
+            "page": 156,
+            "label": "Fonte p156",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 157,
+            "label": "Fonte p157",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0079:2",
+        "title": "Internação hospitalar: alternativas IV",
+        "text": "Cefazolina 1 g\n\n- EV a cada 8 horas, por 7 dias.\n\nOU: oxacilina 2 g\n\n- EV a cada 4 horas, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 156,
+            "label": "Fonte p156",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 157,
+            "label": "Fonte p157",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0079:3",
+        "title": "Pediatria com celulite grave: doses citadas",
+        "text": "- Oxacilina: 150 a 200 mg/kg/dia, divididos a cada 6 horas.\n- Ceftriaxona: a fonte registra “50 a 100 mg a cada 12 horas”, sem relacionar a dose ao peso. Conferir.\n- Clindamicina: 40 mg/kg/dia, divididos a cada 8 horas.",
+        "sourcePages": [
+          {
+            "page": 156,
+            "label": "Fonte p156",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 157,
+            "label": "Fonte p157",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-dermatite-atopica",
+    "name": "Dermatite atópica",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "dermatite atópica",
+      "eczema atópico",
+      "eczema",
+      "prurido cutâneo crônico",
+      "corticoide tópico"
+    ],
+    "indications": "Terapia tópica inicial para controle de crises de dermatite atópica.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 163,
+        "label": "Fonte p163",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0088"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0070",
+        "dcb": "Hidrocortisona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0088:1",
+        "title": "Tratamento tópico mencionado",
+        "text": "Hidrocortisona creme 2,5%\n\n- Aplicar sobre a lesão duas vezes ao dia por duas semanas, conforme o PDF.",
+        "sourcePages": [
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0088:2",
+        "title": "Informações que a seção não detalha",
+        "text": "- Hidratação da pele com emolientes.\n- Regiões de maior risco de efeitos adversos.\n- Controle de desencadeantes e sinais de infecção secundária.\n\nEsses pontos exigem uma fonte dermatológica mais completa.",
+        "sourcePages": [
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-escabiose",
+    "name": "Escabiose",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "escabiose",
+      "sarna",
+      "prurido noturno",
+      "sarcoptes scabiei",
+      "ivermectina",
+      "permetrina"
+    ],
+    "indications": "Tratamento oral e tópico de escabiose e orientação para contactantes.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 163,
+        "label": "Fonte p163",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0086"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0078",
+        "dcb": "Ivermectina"
+      },
+      {
+        "sourceId": "FRM-0106",
+        "dcb": "Permetrina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0086:1",
+        "title": "Ivermectina oral citada",
+        "text": "Ivermectina, comprimidos de 6 mg\n\nO guia usa aproximadamente um comprimido para cada 30 kg:\n\n| Peso | Dose descrita |\n| --- | --- |\n| 15 a 24 kg | Meio comprimido |\n| 25 a 35 kg | Um comprimido |\n| 36 a 50 kg | Um e meio comprimido |\n| 51 a 65 kg | Dois comprimidos |\n| 60 kg (exemplo) | Dois comprimidos |\n| 90 kg (exemplo) | Três comprimidos |\n\nO texto apresenta administração em dose única, mas não esclarece a necessidade de repetição conforme o tratamento completo.",
+        "sourcePages": [
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0086:2",
+        "title": "Permetrina tópica",
+        "text": "O material menciona permetrina tópica como opção para gestantes e pacientes abaixo de 15 kg, sem especificar concentração e tempo de aplicação nesta seção.\n\nAusência de esquema completo\n\nConferir concentração do produto, modo de aplicação, tempo de contato, idade e tratamento de contatos.",
+        "sourcePages": [
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-furunculose-e-abscessos",
+    "name": "Furunculose e abscessos",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "furunculose",
+      "furúnculo",
+      "abscesso cutâneo",
+      "carbúnculo",
+      "drenagem de abscesso"
+    ],
+    "indications": "Drenagem cirúrgica e critérios de antibioticoterapia oral em furunculose e abscessos cutâneos.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 157,
+        "label": "Fonte p157",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 158,
+        "label": "Fonte p158",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0080"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      },
+      {
+        "sourceId": "FRM-0052",
+        "dcb": "Doxiciclina"
+      },
+      {
+        "sourceId": "FRM-0118",
+        "dcb": "Sulfametoxazol e trimetoprima"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0080:1",
+        "title": "Conduta central",
+        "text": "- Avaliar necessidade de incisão e drenagem.\n- O guia sugere considerar antibiótico se lesão superior a 5 cm, refratária ou com sinais sistêmicos, sobretudo por risco de MRSA comunitário.",
+        "sourcePages": [
+          {
+            "page": 157,
+            "label": "Fonte p157",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 158,
+            "label": "Fonte p158",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0080:2",
+        "title": "Antimicrobianos orais citados como alternativas",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 157,
+            "label": "Fonte p157",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 158,
+            "label": "Fonte p158",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "historical_or_conflicting_instruction",
+          "reason": "Trecho histórico, divergente ou com informações essenciais incompletas. Consulte o registro de auditoria."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-herpes-simples-cutaneo",
+    "name": "Herpes simples cutâneo",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "herpes simples",
+      "herpes labial",
+      "herpes cutâneo",
+      "vesículas agrupadas",
+      "aciclovir"
+    ],
+    "indications": "Tratamento antiviral tópico e oral de lesões cutâneas por herpes simples.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 163,
+        "label": "Fonte p163",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0087"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0001",
+        "dcb": "Aciclovir"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0087:1",
+        "title": "Antiviral tópico descrito",
+        "text": "Aciclovir tópico\n\n- Aplicar cinco vezes ao dia, por 5 dias.",
+        "sourcePages": [
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0087:2",
+        "title": "Antiviral oral descrito",
+        "text": "Aciclovir 200 mg\n\n- Um comprimido VO cinco vezes ao dia, por 5 a 7 dias.\n\nPara apresentações extensas, imunossupressão ou recorrência frequente, consultar Herpes simples - tratamento sistêmico.",
+        "sourcePages": [
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-herpes-zoster",
+    "name": "Herpes zóster",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "herpes zóster",
+      "herpes zoster",
+      "cobreiro",
+      "lesões vesiculares em dermátomo",
+      "neuralgia pós-herpética"
+    ],
+    "indications": "Antiviral sistêmico, analgesia e prevenção/manejo de dor neuropática no herpes zóster.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 159,
+        "label": "Fonte p159",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 160,
+        "label": "Fonte p160",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0082"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0001",
+        "dcb": "Aciclovir"
+      },
+      {
+        "sourceId": "FRM-0109",
+        "dcb": "Prednisona"
+      },
+      {
+        "sourceId": "FRM-0127",
+        "dcb": "Tramadol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0082:1",
+        "title": "Antiviral oral citado",
+        "text": "Aciclovir 200 mg\n\n- O guia descreve quatro comprimidos por dose (800 mg), cinco vezes ao dia, por 7 dias.",
+        "sourcePages": [
+          {
+            "page": 159,
+            "label": "Fonte p159",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0082:2",
+        "title": "Analgesia descrita",
+        "text": "Tramadol 50 mg\n\n- Um comprimido VO a cada 8 horas, por 5 dias.\n\nPrednisona 20 mg\n\n- Dois comprimidos pela manhã, por 5 dias, conforme o PDF.",
+        "sourcePages": [
+          {
+            "page": 159,
+            "label": "Fonte p159",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0082:3",
+        "title": "Dor neuropática",
+        "text": "O texto também menciona, conforme necessidade clínica, adjuvantes como gabapentina, pregabalina ou amitriptilina, sem fornecer doses completas nesta passagem.\n\nCorticosteroide sistêmico\n\nO uso de prednisona não deve ser automático no herpes zóster. Confirmar indicação e contraindicações.",
+        "sourcePages": [
+          {
+            "page": 159,
+            "label": "Fonte p159",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-impetigo",
+    "name": "Impetigo",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": ["impetigo", "crostas melicéricas", "piodermite superficial", "mupirocina"],
+    "indications": "Tratamento tópico e avaliação de extensão clínica no impetigo.",
+    "auditStatus": "partial",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [
+      "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+      "https://www.idsociety.org/practice-guideline/skin-and-soft-tissue-infections/",
+      "https://www.nice.org.uk/guidance/ng153/chapter/Recommendations"
+    ],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 160,
+        "label": "Fonte p160",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0083"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0138",
+        "dcb": "Mupirocina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0083:1",
+        "title": "Esquema selecionado — proposta v0.1",
+        "text": "Em revisão. Não usar como prescrição.",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0083:2",
+        "title": "Indicação e população",
+        "text": "Adultos selecionados para terapia tópica. Lesões numerosas, surtos e ectima exigem avaliação de tratamento sistêmico. Não abrange gestação, lactação ou pediatria. F-09, seção I, recomendação 2.",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0083:3",
+        "title": "Parâmetros da proposta",
+        "text": "| Campo | Redação proposta | Fonte específica |\n| --- | --- | --- |\n| Medicamento e formulação | Mupirocina, pomada dermatológica 2% (20 mg/g) | F-08, Identificação/Composição, p. 1 |\n| Via e aplicação | Uso cutâneo na região afetada | F-08, §8, p. 3 |\n| Frequência | Duas aplicações ao dia | F-09, seção I, recomendação 2a |\n| Duração | Cinco dias | F-09, seção I, recomendação 2a |\n| Quantidade por aplicação | Não fixada em gramas nas fontes utilizadas; não inventar dose em gramas ou quantidade de bisnagas | Limite da conferência |",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0083:4",
+        "title": "Decisão de regime",
+        "text": "A proposta adota a IDSA. A frequência diferente do guia não foi classificada automaticamente como erro. Vigência da bula, segurança integral e aprovação humana permanecem pendentes.\n\nFontes consultadas em 12 de novembro de 2026: Bactroban pomada — Bula profissional GSK, código L2207_bactroban_pom_derm_GDS17_IPI07, aprovação declarada de 26/08/2025; IDSA — Skin and Soft Tissue Infections 2014, seção I, recomendações 2 e 2a. A página oficial da IDSA estava identificada como Current na consulta, sem alterar o ano do documento.\n\n---",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0083:5",
+        "title": "Tratamento tópico citado",
+        "text": "Mupirocina 2%\n\n- Aplicar sobre as lesões três vezes ao dia, por 5 a 7 dias, conforme o guia.",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": [
+      {
+        "id": "IMP-06",
+        "name": "IMP-06 · Limites da formulação dermatológica",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: apenas uso tópico, sem restrições da apresentação.",
+        "evidenceLocation": "F-08, seção 5, p. 2; imagem conferida.",
+        "scope": "Não extrapolar esta restrição a outra formulação sem consultar sua bula.",
+        "sourceIds": ["4169cf091fae8192bbced1204dd85cdf"],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          }
+        ],
+        "decision": "A pomada não é indicada para uso oftálmico ou intranasal; explicitar esses limites."
+      },
+      {
+        "id": "IMP-04",
+        "name": "IMP-04 · Duração do regime",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: cinco a sete dias.",
+        "evidenceLocation": "F-08 — Bactroban §8 p. 3; F-09 — IDSA 2014 I.2a; F-10 — NICE NG153 tabelas 1–2 e nota de duração.",
+        "scope": "Proposta: definir duração escolhida e motivo, com reavaliação. A faixa do guia não é prescrição universal; confirmação regulatória direta permanece pendente. A NICE foi recuperada parcialmente e sua escolha de mupirocina tem contexto específico.",
+        "sourceIds": [
+          "4169cf091fae8192bbced1204dd85cdf",
+          "4169cf091fae8137a1f9e65b733ba79a",
+          "4169cf091fae8108a30ffb11c77a6121"
+        ],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          },
+          {
+            "code": "F-09",
+            "title": "IDSA — Skin and Soft Tissue Infections 2014",
+            "url": "https://www.idsociety.org/practice-guideline/skin-and-soft-tissue-infections/",
+            "version": "2014",
+            "limitations": "Fonte mais antiga mantida para comparação explícita. Não considerar diferença de frequência, isoladamente, erro do guia. Escolhas antimicrobianas dependem do contexto local."
+          },
+          {
+            "code": "F-10",
+            "title": "NICE NG153 — Impetigo",
+            "url": "https://www.nice.org.uk/guidance/ng153/chapter/Recommendations",
+            "version": "NG153, publicada em 26/02/2020",
+            "limitations": "A abertura direta retornou HTTP 403; as tabelas 1 e 2 e notas foram recuperadas pela indexação da própria página oficial. Usada apenas como comparação parcial, não como única validação."
+          }
+        ],
+        "decision": "Cinco dias têm respaldo em diretrizes; a NICE admite sete conforme avaliação. O teto de dez dias da bula não é duração obrigatória nem autorização para prolongar falha terapêutica."
+      },
+      {
+        "id": "IMP-01",
+        "name": "IMP-01 · Indicação de mupirocina",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: mupirocina tópica para impetigo.",
+        "evidenceLocation": "F-08, seção 1 — Indicações, p. 1.",
+        "scope": "Não comprova adequação de tratamento tópico em todo impetigo.",
+        "sourceIds": ["4169cf091fae8192bbced1204dd85cdf"],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          }
+        ],
+        "decision": "Impetigo consta entre as indicações da bula profissional consultada."
+      },
+      {
+        "id": "IMP-08",
+        "name": "IMP-08 · Vigência regulatória ainda não reconferida",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: não identifica marca, registro ou versão da bula.",
+        "evidenceLocation": "F-08, p. 4, dizeres legais; L2207_bactroban_pom_derm_GDS17_IPI07.",
+        "scope": "Compatível com bula consultada não significa verificação regulatória integral nem aprovação clínica humana.",
+        "sourceIds": ["4169cf091fae8192bbced1204dd85cdf"],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          }
+        ],
+        "decision": "Bula do fabricante declara aprovação em 26/08/2025. Vigência e correspondência no Bulário Anvisa não foram confirmadas diretamente."
+      },
+      {
+        "id": "IMP-02",
+        "name": "IMP-02 · Concentração e forma farmacêutica",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: mupirocina 2%, sem detalhamento da formulação.",
+        "evidenceLocation": "F-08, Identificação, Apresentação e Composição, p. 1.",
+        "scope": "Não estabelece equivalência com apresentação intranasal ou com qualquer excipiente.",
+        "sourceIds": ["4169cf091fae8192bbced1204dd85cdf"],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          }
+        ],
+        "decision": "A bula confirma pomada dermatológica 2% (20 mg/g); explicitar formulação."
+      },
+      {
+        "id": "IMP-03",
+        "name": "IMP-03 · Frequência: diferença não implica erro",
+        "result": "Conflito entre fontes",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: três aplicações ao dia.",
+        "evidenceLocation": "F-08 — Bactroban §8 p. 3; F-09 — IDSA 2014 I.2a; F-10 — NICE NG153 tabelas 1–2.",
+        "scope": "A escolha do regime é decisão clínica. NICE coloca mupirocina em situação específica de resistência ao ácido fusídico; não transportar essa hierarquia automaticamente ao Brasil. Não combinar frequências e durações de documentos diferentes sem justificativa.",
+        "sourceIds": [
+          "4169cf091fae8192bbced1204dd85cdf",
+          "4169cf091fae8137a1f9e65b733ba79a",
+          "4169cf091fae8108a30ffb11c77a6121"
+        ],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          },
+          {
+            "code": "F-09",
+            "title": "IDSA — Skin and Soft Tissue Infections 2014",
+            "url": "https://www.idsociety.org/practice-guideline/skin-and-soft-tissue-infections/",
+            "version": "2014",
+            "limitations": "Fonte mais antiga mantida para comparação explícita. Não considerar diferença de frequência, isoladamente, erro do guia. Escolhas antimicrobianas dependem do contexto local."
+          },
+          {
+            "code": "F-10",
+            "title": "NICE NG153 — Impetigo",
+            "url": "https://www.nice.org.uk/guidance/ng153/chapter/Recommendations",
+            "version": "NG153, publicada em 26/02/2020",
+            "limitations": "A abertura direta retornou HTTP 403; as tabelas 1 e 2 e notas foram recuperadas pela indexação da própria página oficial. Usada apenas como comparação parcial, não como única validação."
+          }
+        ],
+        "decision": "Três aplicações diárias cabem na bula e na opção NICE; a IDSA usa duas. Preservar as alternativas com suas fontes e contexto, sem chamar a diferença isolada de erro."
+      },
+      {
+        "id": "IMP-05",
+        "name": "IMP-05 · Quando a opção tópica não basta",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: único esquema tópico, sem critérios de extensão ou ectima.",
+        "evidenceLocation": "F-09, seção I, recomendação 2.",
+        "scope": "Antibiótico sistêmico, dose e duração não foram acrescentados; exigem auditoria própria.",
+        "sourceIds": ["4169cf091fae8137a1f9e65b733ba79a"],
+        "sourceReferences": [
+          {
+            "code": "F-09",
+            "title": "IDSA — Skin and Soft Tissue Infections 2014",
+            "url": "https://www.idsociety.org/practice-guideline/skin-and-soft-tissue-infections/",
+            "version": "2014",
+            "limitations": "Fonte mais antiga mantida para comparação explícita. Não considerar diferença de frequência, isoladamente, erro do guia. Escolhas antimicrobianas dependem do contexto local."
+          }
+        ],
+        "decision": "Explicitar situações nas quais a IDSA recomenda tratamento sistêmico, em vez de aplicar a opção tópica universalmente."
+      },
+      {
+        "id": "IMP-07",
+        "name": "IMP-07 · Excipiente e insuficiência renal",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 160: não aborda o excipiente da pomada.",
+        "evidenceLocation": "F-08, seção 5 — Insuficiência renal, p. 2.",
+        "scope": "Não é contraindicação universal em qualquer insuficiência renal nem valida outro excipiente.",
+        "sourceIds": ["4169cf091fae8192bbced1204dd85cdf"],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          }
+        ],
+        "decision": "Incluir a advertência ligada ao macrogol e à possibilidade de absorção pela pele lesionada."
+      },
+      {
+        "id": "IMP-11",
+        "name": "IMP-11 · Via cutânea e aplicação na região afetada",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "Sem achado",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Guia p. 160: uso tópico.",
+        "evidenceLocation": "Bactroban, Identificação p. 1 e §8 p. 3",
+        "scope": "Não converter esta validação da via em validação integral de indicação, frequência, duração ou segurança.",
+        "sourceIds": ["4169cf091fae8192bbced1204dd85cdf"],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          }
+        ],
+        "decision": "A via tópica cutânea e aplicação na região afetada são compatíveis com a apresentação consultada."
+      },
+      {
+        "id": "IMP-10",
+        "name": "IMP-10 · Retorno por piora ou ausência de melhora",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Guia p. 160 não informa quando reavaliar.",
+        "evidenceLocation": "NICE NG153, recomendações 1.1.7–1.1.9; texto indexado da página oficial",
+        "scope": "Acesso direto à página retornou 403 na pesquisa do ciclo 03; conteúdo recuperado da indexação oficial. Não inventar intervalo fixo de retorno nem duração nova.",
+        "sourceIds": ["4169cf091fae8108a30ffb11c77a6121"],
+        "sourceReferences": [
+          {
+            "code": "F-10",
+            "title": "NICE NG153 — Impetigo",
+            "url": "https://www.nice.org.uk/guidance/ng153/chapter/Recommendations",
+            "version": "NG153, publicada em 26/02/2020",
+            "limitations": "A abertura direta retornou HTTP 403; as tabelas 1 e 2 e notas foram recuperadas pela indexação da própria página oficial. Usada apenas como comparação parcial, não como única validação."
+          }
+        ],
+        "decision": "Orientar reavaliação se houver piora rápida/importante ou ausência de melhora após o curso; rever diagnóstico, gravidade e exposição prévia a antibióticos."
+      },
+      {
+        "id": "IMP-09",
+        "name": "IMP-09 · Hipersensibilidade e reação local importante",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "Guia p. 160 não contém contraindicações ou ação diante de reação.",
+        "evidenceLocation": "Bactroban, versão L2207/GDS17/IPI07, §§4–5 p. 2",
+        "scope": "A advertência não supre o restante da avaliação clínica nem valida outras formulações.",
+        "sourceIds": ["4169cf091fae8192bbced1204dd85cdf"],
+        "sourceReferences": [
+          {
+            "code": "F-08",
+            "title": "Bactroban pomada — Bula profissional GSK",
+            "url": "https://br.gsk.com/media/uu5fxs5d/bactroban.pdf",
+            "version": "L2207_bactroban_pom_derm_GDS17_IPI07; aprovação Anvisa declarada: 26/08/2025",
+            "limitations": "Documento hospedado no fabricante; não equivale a confirmação independente de bula vigente na Anvisa. Parte profissional p. 1–4; parte paciente inicia depois. Não extrapolar para produto intranasal."
+          }
+        ],
+        "decision": "Incluir hipersensibilidade à formulação como contraindicação e suspensão/remoção diante de sensibilização ou irritação local grave."
+      }
+    ]
+  },
+  {
+    "protocolId": "ref-infeccoes-cutaneas-graves-e-fasceite",
+    "name": "Infecções cutâneas graves e fasceíte",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "fasceíte necrosante",
+      "fasciíte necrosante",
+      "infecção cutânea grave",
+      "celulite necrosante",
+      "gangrena de Fournier"
+    ],
+    "indications": "Cobertura antimicrobiana hospitalar de amplo espectro e abordagem de emergência em fasceíte e infecções graves de partes moles.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 158,
+        "label": "Fonte p158",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 159,
+        "label": "Fonte p159",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0081"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0082",
+        "dcb": "Linezolida"
+      },
+      {
+        "sourceId": "FRM-0085",
+        "dcb": "Meropenem"
+      },
+      {
+        "sourceId": "FRM-0102",
+        "dcb": "Oxacilina"
+      },
+      {
+        "sourceId": "FRM-0128",
+        "dcb": "Vancomicina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0081:1",
+        "title": "Condutas iniciais descritas",
+        "text": "- Internação e avaliação cirúrgica.\n- Desbridamento conforme necessidade.\n- Antibioticoterapia para patógenos prováveis, incluindo possibilidade de MRSA e flora polimicrobiana.",
+        "sourcePages": [
+          {
+            "page": 158,
+            "label": "Fonte p158",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 159,
+            "label": "Fonte p159",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0081:2",
+        "title": "Cobertura para cocos Gram-positivos resistentes: alternativas",
+        "text": "Vancomicina 500 mg/frasco\n\n- O guia cita 15 a 20 mg/kg EV a cada 12 horas por 10 a 14 dias, com diluição em SF 0,9%.\n- Dose de ataque citada: 25 a 30 mg/kg nas primeiras 24 horas.\n- Pediatria: 40 a 60 mg/kg/dia, divididos a cada 6 ou 8 horas.\n- Requer ajuste renal e monitorização apropriada.\n\nOU: linezolida 600 mg EV\n\n- Um frasco a cada 12 horas, por 10 a 14 dias.\n- Fonte menciona opção em alergia à vancomicina ou disfunção renal.\n\nEm caso de cultura com MSSA, o guia menciona possibilidade de direcionamento para oxacilina.",
+        "sourcePages": [
+          {
+            "page": 158,
+            "label": "Fonte p158",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 159,
+            "label": "Fonte p159",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0081:3",
+        "title": "Cobertura adicional para Gram-negativos e anaeróbios",
+        "text": "O PDF sugere associação com uma das alternativas:\n\nPiperacilina + tazobactam 4,5 g EV\n\n- A cada 6 horas por 10 a 14 dias.\n\nOU: meropenem 1 g EV\n\n- A cada 8 horas por 10 a 14 dias.\n\nAjustar após cultura e intervenção\n\nA cobertura, necessidade de terapia antitoxina, duração e descalonamento dependem do diagnóstico etiológico e do resultado da cirurgia.",
+        "sourcePages": [
+          {
+            "page": 158,
+            "label": "Fonte p158",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 159,
+            "label": "Fonte p159",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-pe-diabetico",
+    "name": "Pé diabético",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "pé diabético",
+      "úlcera em pé diabético",
+      "infecção em pé diabético",
+      "úlcera neuropática infectada"
+    ],
+    "indications": "Estratificação de gravidade e esquemas antimicrobianos ambulatoriais ou hospitalares no pé diabético infectado.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 164,
+        "label": "Fonte p164",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 165,
+        "label": "Fonte p165",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0090"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0026",
+        "dcb": "Ceftriaxona"
+      },
+      {
+        "sourceId": "FRM-0033",
+        "dcb": "Ciprofloxacino"
+      },
+      {
+        "sourceId": "FRM-0035",
+        "dcb": "Clindamicina"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0090:1",
+        "title": "Infecção extensa ou grave: internação",
+        "text": "O guia menciona internação em casos com necrose, risco de amputação, toxicidade sistêmica ou progressão das lesões.\n\nCeftriaxona 1 a 2 g EV\n\n- Uma dose a cada 24 horas.\n\nAssociada a clindamicina 600 mg EV\n\n- A cada 6 horas.",
+        "sourcePages": [
+          {
+            "page": 164,
+            "label": "Fonte p164",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0090:2",
+        "title": "Lesões leves, celulite inferior a 2 cm: tratamento ambulatorial descrito",
+        "text": "Clindamicina 300 a 450 mg VO\n\n- Uma dose a cada 8 horas, por 10 a 14 dias.\n\nCiprofloxacino 750 mg VO\n\n- Um comprimido a cada 12 horas, por 10 a 14 dias.\n\nEspectro de cobertura\n\nO material não especifica se essas opções são associadas ou alternativas, nem distingue adequadamente risco de MRSA, anaeróbios e bacilos resistentes. Confirmar esquema conforme a classificação atual.",
+        "sourcePages": [
+          {
+            "page": 164,
+            "label": "Fonte p164",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0090:3",
+        "title": "Cuidado local e investigação",
+        "text": "- Orientar alívio de pressão sobre áreas ulceradas, utilizando dispositivos adequados.\n- Se não houver melhora, avaliar microrganismos resistentes, osteomielite, necessidade de exames de imagem e avaliação cirúrgica para desbridamento.",
+        "sourcePages": [
+          {
+            "page": 164,
+            "label": "Fonte p164",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 165,
+            "label": "Fonte p165",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-pitiriase-versicolor",
+    "name": "Pitiríase versicolor",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": ["pitiríase versicolor", "pano branco", "micose superficial", "malassezia"],
+    "indications": "Tratamento antifúngico tópico da pitiríase versicolor.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 163,
+        "label": "Fonte p163",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 164,
+        "label": "Fonte p164",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0089"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0029",
+        "dcb": "Cetoconazol"
+      },
+      {
+        "sourceId": "FRM-0090",
+        "dcb": "Miconazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0089:1",
+        "title": "Tratamento tópico citado",
+        "text": "Cetoconazol creme\n\n- O guia descreve aplicação três vezes ao dia, por 7 a 17 dias.\n\nOutros antifúngicos tópicos listados sem posologia completa\n\n- Miconazol creme.\n- Clotrimazol creme.\n- Terbinafina creme.\n\nPosologia ausente\n\nNão inferir a dose ou duração dos agentes alternativos apenas por constarem no índice. Conferir protocolo dermatológico atualizado.",
+        "sourcePages": [
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 164,
+            "label": "Fonte p164",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-tinea-corporis",
+    "name": "Tinea corporis",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": ["tinea corporis", "tinha do corpo", "dermatofitose", "micose de pele", "impingem"],
+    "indications": "Antifúngicos tópicos e opções sistêmicas para casos extensos de tinea corporis.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 162,
+        "label": "Fonte p162",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 163,
+        "label": "Fonte p163",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0085"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0077",
+        "dcb": "Itraconazol"
+      },
+      {
+        "sourceId": "FRM-0090",
+        "dcb": "Miconazol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0085:1",
+        "title": "Tratamento tópico: alternativas",
+        "text": "Miconazol creme 2%\n\n- Aplicar duas vezes ao dia por duas semanas ou por pelo menos sete dias após desaparecimento das lesões, segundo o guia.\n\nOU: terbinafina creme 1%\n\n- Mesmo esquema citado de aplicação duas vezes ao dia.",
+        "sourcePages": [
+          {
+            "page": 162,
+            "label": "Fonte p162",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0085:2",
+        "title": "Tratamento oral em casos extensos",
+        "text": "Terbinafina 250 mg VO\n\n- Um comprimido ao dia por 2 a 6 semanas, segundo a fonte.\n- A mesma fonte menciona prolongar por pelo menos sete dias após desaparecimento das lesões.\n\nPediatria, a partir de 4 anos, conforme o guia\n\n| Peso | Dose diária citada |\n| --- | --- |\n| Menos de 20 kg | 62,5 mg |\n| 20 a 40 kg | 125 mg |\n| Acima de 40 kg | 250 mg |\n\nOU: itraconazol 200 mg VO\n\n- Um comprimido ao dia por 7 dias.\n\nAntifúngicos sistêmicos\n\nConferir interações, hepatopatia, duração adequada e diagnóstico antes de prescrever.",
+        "sourcePages": [
+          {
+            "page": 162,
+            "label": "Fonte p162",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 163,
+            "label": "Fonte p163",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  },
+  {
+    "protocolId": "ref-urticaria",
+    "name": "Urticária",
+    "version": "reference-v1",
+    "protocolKind": "outpatient_prescription",
+    "careSetting": "both",
+    "specialties": ["Dermatologia"],
+    "keywords": [
+      "urticária",
+      "urticária aguda",
+      "placas urticariformes",
+      "vergões pruriginosos",
+      "angioedema leve"
+    ],
+    "indications": "Controle da urticária aguda em adultos e crianças com anti-histamínicos e corticoide quando indicado.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 160,
+        "label": "Fonte p160",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 161,
+        "label": "Fonte p161",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 162,
+        "label": "Fonte p162",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0084"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0028",
+        "dcb": "Cetirizina"
+      },
+      {
+        "sourceId": "FRM-0071",
+        "dcb": "Hidroxizina"
+      },
+      {
+        "sourceId": "FRM-0083",
+        "dcb": "Loratadina"
+      },
+      {
+        "sourceId": "FRM-0109",
+        "dcb": "Prednisona"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0084:1",
+        "title": "Anti-histamínicos em adultos: alternativas citadas",
+        "text": "Loratadina 10 mg VO\n\n- Um comprimido à noite, por 5 a 7 dias.\n- Pediatria acima de 2 anos: 5 mg/dia abaixo de 30 kg; 10 mg/dia acima de 30 kg.\n\nOU: hidroxizina 25 mg VO\n\n- Um comprimido à noite, por 5 a 7 dias.\n- A fonte recomenda evitar em crianças, preferindo anti-histamínicos de segunda geração.",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 161,
+            "label": "Fonte p161",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 162,
+            "label": "Fonte p162",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0084:2",
+        "title": "Corticosteroide citado",
+        "text": "Prednisona 20 mg VO\n\n- Um comprimido à noite, por 5 dias.\n- Dose pediátrica citada: 1 mg/kg/dia.\n\nCorticosteroide não é rotina universal\n\nA indicação deve ser avaliada caso a caso.",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 161,
+            "label": "Fonte p161",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 162,
+            "label": "Fonte p162",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0084:3",
+        "title": "Anti-histamínicos pediátricos listados",
+        "text": "| Fármaco | Doses informadas no guia |\n| --- | --- |\n| Bilastina | 6 a 12 anos: 10 mg/dia; acima de 12 anos: 20 mg/dia |\n| Cetirizina | 2 a 6 anos: 2,5 mg a cada 12 horas; acima de 6 anos: 5 mg a cada 12 horas |\n| Desloratadina | 6 meses a 2 anos: 2 mL/dia; 2 a 6 anos: 2,5 mL/dia; acima de 6 anos: 5 mL/dia |\n| Ebastina | 2 a 6 anos: 2,5 mL/dia; 6 a 11 anos: 5 mL/dia; acima de 12 anos: 10 mL/dia |\n| Levocetirizina | Acima de 6 anos: 5 mg/dia |\n| Loratadina | Acima de 2 anos: 5 mg/dia abaixo de 30 kg, 10 mg/dia acima de 30 kg |\n\nO guia repete levocetirizina duas vezes; ela aparece uma vez nesta nota.\n\nVolumes em mL\n\nAs doses informadas apenas por volume dependem da concentração do xarope e não podem ser copiadas diretamente.",
+        "sourcePages": [
+          {
+            "page": 160,
+            "label": "Fonte p160",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 161,
+            "label": "Fonte p161",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 162,
+            "label": "Fonte p162",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]

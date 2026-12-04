@@ -1,0 +1,385 @@
+import type { VaultInactivityTimeout } from "@medsuite/contracts/vault";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Copy, KeyRound, LockKeyhole, Printer, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { Button, Field, Input, Panel } from "../../components/ui/primitives";
+import {
+  clearPrivateClientState,
+  useAccessScope,
+  pausePrivateAccess,
+  resumePrivateAccess,
+} from "../../lib/access-scope";
+import { queryKeys } from "../../lib/api";
+import { nativeVault } from "../../lib/api/native-vault";
+import { nativeKeys, vaultStatusKey } from "../../lib/native-private-state";
+import { copyText } from "./copy-text";
+
+const timeoutOptions: ReadonlyArray<{ label: string; value: string }> = [
+  { label: "Desativado", value: "" },
+  { label: "5 minutos", value: "5" },
+  { label: "15 minutos", value: "15" },
+  { label: "30 minutos", value: "30" },
+];
+
+function parseTimeout(value: string): VaultInactivityTimeout {
+  if (value === "5") return 5;
+  if (value === "15") return 15;
+  if (value === "30") return 30;
+  return null;
+}
+
+export function VaultSecurityPanel() {
+  const client = useQueryClient();
+  const access = useAccessScope();
+  const statusQuery = useQuery({
+    queryKey: vaultStatusKey(access),
+    queryFn: ({ signal }) => nativeVault.status(signal),
+    retry: false,
+  });
+
+  const unlockedStatus =
+    statusQuery.data && statusQuery.data.state === "unlocked" ? statusQuery.data : null;
+
+  const [osPassword, setOsPassword] = useState("");
+  const [masterCurrent, setMasterCurrent] = useState("");
+  const [masterNext, setMasterNext] = useState("");
+  const [masterConfirm, setMasterConfirm] = useState("");
+  const [regenPassword, setRegenPassword] = useState("");
+  const [freshRecoveryKey, setFreshRecoveryKey] = useState<string | null>(null);
+  const [copiedRecovery, setCopiedRecovery] = useState(false);
+
+  const refreshStatus = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: nativeKeys.status }),
+      client.invalidateQueries({ queryKey: queryKeys.authProfiles }),
+    ]);
+
+  const osUnlockMutation = useMutation({
+    gcTime: 0,
+    mutationFn: (enabled: boolean) =>
+      nativeVault.setOsUnlock({ currentPassword: osPassword, enabled }),
+    onSuccess: refreshStatus,
+    onSettled: () => setOsPassword(""),
+  });
+
+  const inactivityMutation = useMutation({
+    mutationFn: (minutes: VaultInactivityTimeout) =>
+      nativeVault.setSecuritySettings({ inactivityTimeoutMinutes: minutes }),
+    onSuccess: refreshStatus,
+  });
+
+  const lanSelectorMutation = useMutation({
+    mutationFn: (exposeProfilesOnLan: boolean) =>
+      nativeVault.setSecuritySettings({ exposeProfilesOnLan }),
+    onSuccess: refreshStatus,
+  });
+
+  const rotateMasterMutation = useMutation({
+    gcTime: 0,
+    mutationFn: () =>
+      nativeVault.recovery({ currentPassword: masterCurrent, newPassword: masterNext }),
+    onSuccess: refreshStatus,
+    onSettled: () => {
+      setMasterCurrent("");
+      setMasterNext("");
+      setMasterConfirm("");
+    },
+  });
+
+  const regenRecoveryMutation = useMutation({
+    gcTime: 0,
+    mutationFn: () => nativeVault.regenerateRecoveryKey(regenPassword),
+    onSuccess: (result) => {
+      setFreshRecoveryKey(result.recoveryKey);
+      setCopiedRecovery(false);
+      void refreshStatus();
+    },
+    onSettled: () => setRegenPassword(""),
+  });
+
+  const lockVaultMutation = useMutation({
+    gcTime: 0,
+    mutationFn: () => nativeVault.lock(),
+    onMutate: () => {
+      pausePrivateAccess();
+      client.setQueryData(queryKeys.session, { authenticated: false, user: null });
+      void clearPrivateClientState(client);
+    },
+    onSettled: () => {
+      resumePrivateAccess();
+      void refreshStatus();
+    },
+  });
+
+  const currentTimeout = unlockedStatus?.inactivityTimeoutMinutes ?? null;
+  const exposeProfilesOnLan = unlockedStatus?.exposeProfilesOnLan ?? false;
+
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Segurança do cofre local</h2>
+          <p className="mt-1 text-sm text-clinical-muted">
+            Controle os envelopes da chave mestra (VMK) em vault.meta.json, o auto-desbloqueio do
+            SO, o tempo de inatividade e o bloqueio completo do banco criptografado.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          disabled={lockVaultMutation.isPending}
+          onClick={() => lockVaultMutation.mutate()}
+        >
+          <LockKeyhole size={16} />
+          Trancar cofre
+        </Button>
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+        <div className="grid gap-3 rounded-lg border border-clinical-border p-4">
+          <div className="flex items-center gap-2 font-medium text-clinical-text">
+            <ShieldCheck size={18} />
+            <span>Auto-desbloqueio neste computador (Cofre do SO)</span>
+          </div>
+          <p className="text-sm text-clinical-muted">
+            {unlockedStatus?.methods.osKeyringAvailable
+              ? unlockedStatus.methods.osKeyring
+                ? "Ativo: a VMK pode ser destravada automaticamente usando o chaveiro do sistema."
+                : "Disponível, mas desativado neste computador."
+              : (unlockedStatus?.methods.osKeyringUnavailableReason ??
+                "Indisponível neste sistema operacional.")}
+          </p>
+          <Field label="Senha mestra atual do cofre">
+            <Input
+              type="password"
+              autoComplete="off"
+              minLength={12}
+              value={osPassword}
+              onChange={(event) => setOsPassword(event.target.value)}
+            />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            {unlockedStatus?.methods.osKeyring ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={osUnlockMutation.isPending || osPassword.length < 12}
+                onClick={() => osUnlockMutation.mutate(false)}
+              >
+                Desativar auto-desbloqueio
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled={
+                  osUnlockMutation.isPending ||
+                  !unlockedStatus?.methods.osKeyringAvailable ||
+                  osPassword.length < 12
+                }
+                onClick={() => osUnlockMutation.mutate(true)}
+              >
+                Ativar auto-desbloqueio
+              </Button>
+            )}
+          </div>
+          {osUnlockMutation.error ? (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {osUnlockMutation.error.message}
+            </p>
+          ) : null}
+          {osUnlockMutation.isSuccess ? (
+            <output className="block text-sm text-teal-800 dark:text-sage-300">
+              Configuração de auto-desbloqueio atualizada.
+            </output>
+          ) : null}
+        </div>
+
+        <div className="grid gap-3 rounded-lg border border-clinical-border p-4">
+          <h3 className="font-medium text-clinical-text">Bloqueio automático por inatividade</h3>
+          <p className="text-sm text-clinical-muted">
+            Encerra automaticamente a sessão ativa após o período sem interação, voltando ao seletor
+            de perfil.
+          </p>
+          <Field label="Tempo de inatividade">
+            <select
+              className="min-h-11 rounded-md border border-clinical-border bg-clinical-surface px-3 py-2 text-sm text-clinical-text"
+              value={currentTimeout === null ? "" : String(currentTimeout)}
+              disabled={inactivityMutation.isPending}
+              onChange={(event) => inactivityMutation.mutate(parseTimeout(event.target.value))}
+            >
+              {timeoutOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {inactivityMutation.isSuccess ? (
+            <output className="block text-sm text-teal-800 dark:text-sage-300">
+              Tempo de inatividade atualizado.
+            </output>
+          ) : null}
+        </div>
+
+        <div className="grid gap-3 rounded-lg border border-clinical-border p-4">
+          <h3 className="font-medium text-clinical-text">Seletor de perfis na rede local (LAN)</h3>
+          <p className="text-sm text-clinical-muted">
+            Por padrão, a lista clicável de perfis fica visível apenas neste computador (127.0.0.1 /
+            ::1). Em outros equipamentos da rede local, os profissionais entram com e-mail ou nome
+            cadastrado e senha sem enumerar perfis.
+          </p>
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={exposeProfilesOnLan}
+              disabled={lanSelectorMutation.isPending}
+              onChange={(event) => lanSelectorMutation.mutate(event.target.checked)}
+            />
+            <span className="font-medium text-clinical-text">
+              Exibir lista de perfis clicáveis em acessos pela rede local (LAN)
+            </span>
+          </label>
+          {lanSelectorMutation.error ? (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {lanSelectorMutation.error.message}
+            </p>
+          ) : null}
+          {lanSelectorMutation.isSuccess ? (
+            <output className="block text-sm text-teal-800 dark:text-sage-300">
+              Política de seletor de perfis na LAN atualizada.
+            </output>
+          ) : null}
+        </div>
+
+        <div className="grid gap-3 rounded-lg border border-clinical-border p-4">
+          <div className="flex items-center gap-2 font-medium text-clinical-text">
+            <KeyRound size={18} />
+            <span>Gerar nova Chave de Recuperação</span>
+          </div>
+          <p className="text-sm text-clinical-muted">
+            Invalida a chave de recuperação anterior e gera uma nova chave de 256 bits para a mesma
+            VMK.
+          </p>
+          <Field label="Senha mestra atual do cofre">
+            <Input
+              type="password"
+              autoComplete="off"
+              minLength={12}
+              value={regenPassword}
+              onChange={(event) => setRegenPassword(event.target.value)}
+            />
+          </Field>
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={regenRecoveryMutation.isPending || regenPassword.length < 12}
+              onClick={() => regenRecoveryMutation.mutate()}
+            >
+              Gerar nova chave de recuperação
+            </Button>
+          </div>
+          {regenRecoveryMutation.error ? (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {regenRecoveryMutation.error.message}
+            </p>
+          ) : null}
+          {freshRecoveryKey ? (
+            <div className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+              <p className="text-xs font-semibold uppercase text-amber-900 dark:text-amber-200">
+                Nova Chave de Recuperação (exibida uma única vez)
+              </p>
+              <code className="break-all rounded bg-white p-2 font-mono text-xs text-slate-950 dark:bg-slate-950 dark:text-slate-100">
+                {freshRecoveryKey}
+              </code>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    void copyText(freshRecoveryKey).then(() => setCopiedRecovery(true));
+                  }}
+                >
+                  {copiedRecovery ? <Check size={14} /> : <Copy size={14} />}
+                  {copiedRecovery ? "Copiada" : "Copiar"}
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => window.print()}>
+                  <Printer size={14} />
+                  Imprimir
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <form
+        autoComplete="off"
+        className="mt-5 grid gap-4 rounded-lg border border-clinical-border p-4 md:grid-cols-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (masterNext === masterConfirm) rotateMasterMutation.mutate();
+        }}
+      >
+        <div className="md:col-span-3">
+          <h3 className="font-medium text-clinical-text">Trocar senha mestra do cofre</h3>
+          <p className="mt-1 text-sm text-clinical-muted">
+            Re-encapsula a mesma VMK com a nova senha mestra sem reescrever os prontuários.
+          </p>
+        </div>
+        <Field label="Senha mestra atual">
+          <Input
+            type="password"
+            autoComplete="off"
+            minLength={12}
+            required
+            value={masterCurrent}
+            onChange={(event) => setMasterCurrent(event.target.value)}
+          />
+        </Field>
+        <Field label="Nova senha mestra">
+          <Input
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            required
+            value={masterNext}
+            onChange={(event) => setMasterNext(event.target.value)}
+          />
+        </Field>
+        <Field label="Confirmar nova senha mestra">
+          <Input
+            type="password"
+            autoComplete="new-password"
+            required
+            value={masterConfirm}
+            onChange={(event) => setMasterConfirm(event.target.value)}
+          />
+        </Field>
+        <div className="md:col-span-3 flex flex-wrap items-center gap-3">
+          <Button
+            type="submit"
+            disabled={
+              rotateMasterMutation.isPending ||
+              masterCurrent.length < 12 ||
+              masterNext.length < 12 ||
+              masterNext !== masterConfirm
+            }
+          >
+            Trocar senha mestra
+          </Button>
+          {rotateMasterMutation.error ? (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {rotateMasterMutation.error.message}
+            </p>
+          ) : null}
+          {rotateMasterMutation.isSuccess ? (
+            <output className="block text-sm text-teal-800 dark:text-sage-300">
+              Senha mestra atualizada com a mesma VMK.
+            </output>
+          ) : null}
+        </div>
+      </form>
+    </Panel>
+  );
+}

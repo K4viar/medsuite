@@ -1,0 +1,116 @@
+import {
+  consultationOutputSchema,
+  type Consultation,
+  type EncounterDraft,
+} from "@medsuite/contracts/consultation";
+import { readYjsNote, type EncounterRealtimeClient } from "@medsuite/client-runtime/realtime";
+import { clinicalReviewFields } from "@medsuite/client-runtime/rx-library";
+import { stableJsonStringify } from "@medsuite/shared/json";
+import type { Hub } from "../../hub";
+
+export const encounterFields = [
+  ["title", "Título"],
+  ["consultationDate", "Data (AAAA-MM-DD)"],
+  ["reasonForEncounter", "Motivo"],
+  ["assessment", "Avaliação"],
+  ["plan", "Conduta"],
+] as const;
+
+export function encounterForm(encounter: Consultation | EncounterDraft) {
+  const { title, consultationDate, reasonForEncounter, assessment, plan, clinicalReview } =
+    encounter;
+  return {
+    title,
+    consultationDate,
+    reasonForEncounter,
+    assessment,
+    plan,
+    clinicalReview: { ...clinicalReview },
+  };
+}
+
+type Form = ReturnType<typeof encounterForm>;
+
+export function reconcileEncounter(
+  form: Form,
+  baseline: Consultation | null,
+  current: Consultation,
+): Form {
+  if (!baseline) return form;
+  const merged = { ...form, clinicalReview: { ...form.clinicalReview } };
+  for (const [key] of encounterFields) {
+    if (form[key] === baseline[key]) merged[key] = current[key];
+  }
+  if (merged.consultationDate !== current.consultationDate) return merged;
+  if (form.consultationDate !== merged.consultationDate)
+    return { ...merged, clinicalReview: { ...current.clinicalReview } };
+  const originalReview =
+    baseline.consultationDate === form.consultationDate ? baseline.clinicalReview : undefined;
+  for (const [key] of clinicalReviewFields) {
+    if (form.clinicalReview[key] === originalReview?.[key]) {
+      const value = current.clinicalReview?.[key];
+      if (value === undefined) delete merged.clinicalReview[key];
+      else merged.clinicalReview[key] = value;
+    }
+  }
+  return merged;
+}
+
+export async function saveReviewedEncounter(
+  hub: Hub,
+  client: EncounterRealtimeClient,
+  baseline: Consultation,
+  form: Form,
+  complete: boolean,
+  onSaved: (saved: Consultation) => void,
+  expectedDraftRevision: string | null,
+) {
+  const epoch = hub.http.accessEpoch();
+  const connected = () =>
+    epoch === hub.http.accessEpoch() && client.getConnectionState() === "connected";
+  if (!connected()) throw new Error("Aguarde a sincronização da evolução.");
+  if (
+    complete &&
+    ![form.reasonForEncounter, form.assessment, form.plan].every((value) => value.trim())
+  )
+    throw new Error("Preencha motivo, avaliação e conduta antes de concluir.");
+  const readLocalNote = () => stableJsonStringify(readYjsNote(client.doc));
+  const reviewed = readLocalNote();
+  const snapshot = await hub.clinical.commitYjsSnapshot(baseline.id, {
+    expectedUpdatedAt: baseline.updatedAt,
+  });
+  if (!connected()) throw new Error("O acesso ao atendimento mudou.");
+  const { consultation: current } = await hub.request(
+    `/api/consultations/${encodeURIComponent(baseline.id)}`,
+    consultationOutputSchema,
+  );
+  if (
+    current.id !== baseline.id ||
+    current.patientId !== baseline.patientId ||
+    current.status !== "in_progress" ||
+    current.yjsSnapshotBlobId !== snapshot.snapshotBlobId ||
+    stableJsonStringify(encounterForm(current)) !== stableJsonStringify(encounterForm(baseline))
+  )
+    throw new Error("O atendimento mudou. Recarregue e revise a versão atual.");
+  if (
+    reviewed !== stableJsonStringify(current.richTextContentJson) ||
+    reviewed !== readLocalNote() ||
+    !connected()
+  )
+    throw new Error("A evolução mudou. Aguarde a sincronização e revise novamente.");
+  const { consultation } = await hub.consultations.updateConsultation(baseline.id, {
+    ...form,
+    clinicalReviewDate: form.consultationDate,
+    expectedUpdatedAt: current.updatedAt,
+    expectedDraftRevision,
+  });
+  if (!connected()) throw new Error("O acesso ao atendimento mudou.");
+  onSaved(consultation);
+  if (complete) {
+    if (reviewed !== readLocalNote())
+      throw new Error("A evolução mudou durante a revisão. Confira antes de concluir.");
+    await hub.consultations.completeConsultation(baseline.id, {
+      expectedUpdatedAt: consultation.updatedAt,
+    });
+  }
+}

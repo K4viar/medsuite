@@ -1,0 +1,512 @@
+import { MedCalcCalculator } from "@medsuite/contracts/medcalc/http";
+import { jsonValueSchema } from "@medsuite/contracts/shared";
+import { reviewScoreInputs } from "@medsuite/medcalc-core/calculator-fields";
+import { buildInput, compileScoreForm } from "../src/screens/medcalc/form";
+import { calculatorEngine } from "../src/screens/medcalc/engine";
+import { createOcrSidecarFixture, ocrTestUpload } from "../../server/bun-test/fixtures/ocr";
+import { labApproval, reviewRows } from "@medsuite/client-runtime/lab-review";
+import { expect, test } from "bun:test";
+import { MockLanguageModelV4 } from "ai/test";
+import { Effect, Schema } from "effect";
+import { XmlElement, XmlText } from "yjs";
+import {
+  encounterForm,
+  reconcileEncounter,
+  saveReviewedEncounter,
+} from "../src/screens/patients/encounter-note";
+import { QueryClient } from "@tanstack/react-query";
+import { createConnectionSupervisor } from "@medsuite/client-runtime/connection";
+import { createEncounterRealtimeClient } from "@medsuite/client-runtime/realtime";
+import { PrescriptionSafetyBlockedError } from "@medsuite/client-runtime/rpc";
+import { assistantThreadSchema } from "@medsuite/contracts/ai/assistant";
+import { WebSocketConnectionsService } from "../../../packages/server-runtime/src/services/websocket-connections";
+import { watchWorkspaceAccess } from "../src/workspace-access";
+import { appendNoteBlock, noteText } from "../src/screens/patients/note-edit";
+import { rxReviewAvailability } from "../src/screens/patients/rx-review";
+import { createAndroidFixture, eventually } from "./hub-fixture";
+import { patientFilePicker, snapshotSelectors } from "./native-modules";
+
+const { chooseKnowledgeFile, chooseLabReport } = await import("../src/patient-files");
+
+test.each([1001, 401, 423])(
+  "Android revokes private state immediately on %i",
+  async (status) => {
+    const fixture = await createAndroidFixture();
+    const { api, hub } = fixture;
+    const queries = new QueryClient();
+    const unregister = hub.registerPrivateState(() => queries.clear());
+    const cleared = Promise.withResolvers<"denied" | "disconnected">();
+    const access = watchWorkspaceAccess(hub, (reason) => cleared.resolve(reason));
+    const supervisor = createConnectionSupervisor({
+      profile: {
+        id: "android",
+        environmentId: "android-fixture",
+        endpointId: "remote",
+        label: "Synthetic Android hub",
+        httpBaseUrl: hub.origin,
+        wsBaseUrl: hub.origin.replace(/^https/u, "wss"),
+      },
+      http: hub.http,
+      webSocketCtor: new Proxy(WebSocket, {
+        construct(_target, [address, protocols]: [URL, string[]]) {
+          return fixture.openSocket(address, protocols);
+        },
+      }),
+      onStatus: access.connectionChanged,
+    });
+    try {
+      await fixture.login();
+      const patient = await api.patient();
+      queries.setQueryData(["chart", patient.id], await hub.patients.getPatient(patient.id));
+      const epoch = hub.http.accessEpoch();
+      const pendingTransfer = Promise.withResolvers<string | null>();
+      snapshotSelectors.set(hub.origin, () => pendingTransfer.promise);
+      const transfer = hub.snapshotFiles.save(crypto.randomUUID()).then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+      if (status === 1001) {
+        supervisor.start();
+        await eventually(() => expect(supervisor.getStatus()).toBe("connected"));
+        await api.runtime.runPromise(
+          Effect.flatMap(WebSocketConnectionsService, (ws) =>
+            ws.closeAll(1001, "Servidor encerrando"),
+          ),
+        );
+        expect(await cleared.promise).toBe("disconnected");
+      } else {
+        const revoked =
+          status === 401
+            ? await api.send("/api/auth/lock-session", "POST", undefined, fixture.cookie())
+            : await api.send("/api/vault/lock", "POST", {});
+        expect(revoked.ok).toBe(true);
+        const read = hub.patients.getPatient(patient.id);
+        await expect(read).rejects.toThrow();
+        expect(await cleared.promise).toBe("denied");
+      }
+      expect(hub.http.accessEpoch()).toBe(Number(epoch) + 1);
+      expect(queries.getQueryData(["chart", patient.id])).toBeUndefined();
+      pendingTransfer.resolve(null);
+      expect(await transfer).toMatchObject({ message: "O contexto de acesso mudou." });
+    } finally {
+      access.dispose();
+      supervisor.stop();
+      unregister();
+      await fixture.close();
+    }
+  },
+  20_000,
+);
+
+test("Android encounter notes synchronize across peers and the private draft survives reconnect", async () => {
+  const fixture = await createAndroidFixture();
+  const { api, hub } = fixture;
+  const cleanup = new Set<() => void>();
+  try {
+    await fixture.login();
+    const patient = await api.patient();
+    const { consultation } = await hub.consultations.startConsultation({
+      patientId: patient.id,
+      appointmentId: null,
+    });
+    const { draft } = await hub.consultations.saveEncounterDraft(consultation.id, {
+      expectedRevision: null,
+      title: consultation.title,
+      consultationDate: consultation.consultationDate,
+      reasonForEncounter: "Motivo pessoal sintético",
+      assessment: "",
+      plan: "",
+      richTextContentJson: consultation.richTextContentJson,
+    });
+    expect(draft?.reasonForEncounter).toBe("Motivo pessoal sintético");
+
+    function connect(onSocket?: (socket: WebSocket) => void) {
+      const client = createEncounterRealtimeClient({
+        baseUrl: hub.origin,
+        encounterId: consultation.id,
+        deviceKind: "mobile",
+        http: hub.http,
+        reconnectBaseMs: 50,
+        createWebSocket(url, protocols) {
+          const socket = fixture.openSocket(url, protocols);
+          onSocket?.(socket);
+          return socket;
+        },
+      });
+      cleanup.add(client.dispose);
+      client.connect();
+      return client;
+    }
+
+    let mobileSocket: WebSocket | undefined;
+    const mobile = connect((socket) => {
+      mobileSocket = socket;
+    });
+    const peer = connect();
+    await eventually(() => {
+      expect(mobile.getConnectionState()).toBe("connected");
+      expect(peer.getConnectionState()).toBe("connected");
+    });
+    const localNote = mobile.doc.getXmlFragment("default");
+    const peerNote = peer.doc.getXmlFragment("default");
+    appendNoteBlock(localNote, "Evolução inicial", "paragraph");
+    await eventually(() => expect(noteText(peerNote).trim()).toBe("Evolução inicial"));
+
+    const original = mobileSocket;
+    if (!original) throw new Error("Android socket was not started");
+    const dropped = Promise.withResolvers<void>();
+    cleanup.add(
+      mobile.onConnectionStateChange((state) => {
+        if (state !== "reconnecting") return;
+        appendNoteBlock(localNote, "Edição durante desconexão", "paragraph");
+        dropped.resolve();
+      }),
+    );
+    original.close(4001, "Synthetic network interruption");
+    await dropped.promise;
+    await eventually(() => {
+      expect(mobile.getConnectionState()).toBe("connected");
+      expect(mobileSocket).not.toBe(original);
+      expect(noteText(peerNote)).toContain("Edição durante desconexão");
+    });
+    appendNoteBlock(peerNote, "Resposta do segundo cliente", "paragraph");
+    await eventually(() => expect(noteText(localNote)).toContain("Resposta do segundo cliente"));
+    expect((await hub.consultations.getEncounterDraft(consultation.id)).draft).toEqual(draft);
+    const block = new XmlElement("paragraph");
+    const before = new XmlText();
+    before.insert(0, "Primeira linha");
+    const after = new XmlText();
+    after.insert(0, "Segunda linha");
+    block.insert(0, [before, new XmlElement("hardBreak"), after]);
+    peerNote.push([block]);
+    await eventually(() => expect(noteText(localNote)).toContain("Primeira linha\nSegunda linha"));
+    const form = {
+      ...encounterForm(consultation),
+      clinicalReview: { pregnancy: "absent" as const },
+      plan: "Plano local",
+      reasonForEncounter: "Consulta sintética",
+    };
+    const { consultation: remote } = await hub.consultations.updateConsultation(consultation.id, {
+      expectedUpdatedAt: consultation.updatedAt,
+      assessment: "Avaliação de outro profissional",
+      clinicalReview: { lactation: "present" },
+    });
+    const saves: string[] = [];
+    const recordSave = (item: typeof consultation) => saves.push(item.id);
+    await expect(
+      saveReviewedEncounter(
+        hub,
+        mobile,
+        consultation,
+        form,
+        false,
+        recordSave,
+        draft?.revision ?? null,
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(saves).toEqual([]);
+    const merged = reconcileEncounter(form, consultation, remote);
+    await saveReviewedEncounter(
+      hub,
+      mobile,
+      remote,
+      merged,
+      true,
+      recordSave,
+      draft?.revision ?? null,
+    );
+    expect(saves).toEqual([consultation.id]);
+    const { consultations } = await hub.consultations.listConsultations(patient.id);
+    expect(consultations).toMatchObject([
+      { status: "completed", assessment: "Avaliação de outro profissional", plan: "Plano local" },
+    ]);
+    expect(consultations[0]?.clinicalReview).toEqual({ pregnancy: "absent", lactation: "present" });
+    expect(consultations[0]?.renderedHtml).toContain("Primeira linha<br>Segunda linha");
+  } finally {
+    for (const dispose of cleanup) dispose();
+    await fixture.close();
+  }
+}, 20_000);
+
+test("Android cannot issue a prescription that the real hub blocks for an allergy", async () => {
+  const fixture = await createAndroidFixture({
+    models: {
+      models: {
+        rx_selector: new MockLanguageModelV4({
+          doGenerate: ["outpatient:pneumologia", "pneumonia-comunitaria"].map((id) => ({
+            content: [{ type: "text", text: JSON.stringify({ ids: [id] }) }],
+            finishReason: { unified: "stop", raw: "stop" },
+            usage: {
+              inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+              outputTokens: { total: 10, text: 10, reasoning: undefined },
+            },
+            warnings: [],
+          })),
+        }),
+      },
+    },
+  });
+  const { api, hub } = fixture;
+  try {
+    await fixture.login();
+    const patient = await api.patient();
+    const { consultation } = await hub.consultations.startConsultation({
+      patientId: patient.id,
+      appointmentId: null,
+    });
+    await hub.consultations.updateConsultation(consultation.id, {
+      expectedUpdatedAt: consultation.updatedAt,
+      reasonForEncounter: "Pneumonia adquirida na comunidade.",
+    });
+    const allergy = await api.send("/api/patient-safety", "POST", {
+      category: "allergy",
+      label: "amoxicilina",
+      patientId: patient.id,
+    });
+    expect(allergy.status).toBe(201);
+
+    const [proposal] = await hub.clinical.proposeRx(consultation.id);
+    if (!proposal) throw new Error("Expected a deterministic prescription proposal");
+    expect(proposal.blocked).toBe(true);
+    expect(proposal.alerts.map(({ severity }) => severity)).toContain("blocking");
+    expect(rxReviewAvailability(proposal, true)).toEqual({ blocked: true, canReview: false });
+    await expect(
+      hub.clinical.approveRx(consultation.id, { proposalId: proposal.proposalId }),
+    ).rejects.toBeInstanceOf(PrescriptionSafetyBlockedError);
+    expect((await hub.prescriptions.listPrescriptions(patient.id)).prescriptions).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+}, 20_000);
+
+test("Android reviews and approves only the applicable CAM-ICU inputs against the native hub", async () => {
+  const score = new MockLanguageModelV4({
+    doGenerate: [{ ids: ["cam-icu-delirium"] }, { fields: [] }].map((output) => ({
+      content: [{ type: "text" as const, text: JSON.stringify(output) }],
+      finishReason: { unified: "stop" as const, raw: "stop" },
+      usage: {
+        inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+        outputTokens: { total: 10, text: 10, reasoning: undefined },
+      },
+      warnings: [],
+    })),
+  });
+  const fixture = await createAndroidFixture({ models: { models: { score_router: score } } });
+  const { api, hub } = fixture;
+  try {
+    await fixture.login();
+    const patient = await api.patient();
+    const { consultation } = await hub.consultations.startConsultation({
+      patientId: patient.id,
+      appointmentId: null,
+    });
+    await hub.consultations.updateConsultation(consultation.id, {
+      expectedUpdatedAt: consultation.updatedAt,
+      reasonForEncounter: "Revisar CAM-ICU.",
+    });
+    const [card] = await hub.clinical.proposeScores(consultation.id);
+    if (card?.kind !== "partial") throw new Error("Expected an unanswered CAM-ICU proposal");
+    const { calculator } = await hub.request(
+      "/api/medcalc/calculators/cam-icu-delirium",
+      MedCalcCalculator,
+    );
+    const form = compileScoreForm(calculator.inputSchema, calculator.id);
+    const rass =
+      form.kind === "object" && form.fields.find(({ name }) => name === "rassScore")?.node;
+    if (!rass || rass.kind !== "choice") throw new Error("Missing RASS selector");
+    const select = (value: number) => {
+      const index = rass.options.findIndex((option) => option.value === value);
+      expect(index).toBeGreaterThanOrEqual(0);
+      const answers = Schema.decodeUnknownSync(Schema.Record(Schema.String, jsonValueSchema))(
+        buildInput(form, { "/rassScore": String(index) }).candidate,
+      );
+      return reviewScoreInputs(card, calculator.inputSchema, answers);
+    };
+    expect(select(-3).missing).toContain("hasAcuteChangeOrFluctuation");
+    const review = select(-5);
+    expect(review.missing).toEqual([]);
+    expect(review.editable).toEqual(["rassScore"]);
+    expect(
+      await calculatorEngine(hub).evaluate(
+        calculator.id,
+        review.values,
+        new AbortController().signal,
+      ),
+    ).toMatchObject({
+      ok: true,
+      engineRuntime: "lean-native",
+      value: { assessmentStatus: "unable-to-assess" },
+    });
+    expect(
+      await hub.clinical.approveScore(consultation.id, {
+        proposalId: card.proposalId,
+        fields: review.fields,
+      }),
+    ).toMatchObject({
+      scoreDisplay: "não avaliável",
+      inputs: { rassScore: { value: -5 }, hasAcuteChangeOrFluctuation: { state: "Missing" } },
+    });
+  } finally {
+    await fixture.close();
+  }
+}, 15_000);
+
+class NativeXhr extends EventTarget {
+  status = 200;
+  readyState = 0;
+  responseText = "";
+  responseType = "";
+  withCredentials = false;
+  readonly started = Promise.withResolvers<void>();
+  readonly headers = new Headers();
+  aborted = false;
+
+  open(method: string, url: string, asynchronous: boolean) {
+    expect(method).toBe("POST");
+    expect(new URL(url).pathname).toMatch(/^\/api\/assistant\/threads\/.+\/messages$/u);
+    expect(asynchronous).toBe(true);
+  }
+
+  setRequestHeader(name: string, value: string) {
+    this.headers.set(name, value);
+  }
+
+  getResponseHeader(name: string) {
+    return name.toLowerCase() === "content-type" ? "text/event-stream; charset=utf-8" : null;
+  }
+
+  send(body: string) {
+    expect(JSON.parse(body)).toMatchObject({ content: "Pergunta sintética" });
+    expect(this.withCredentials).toBe(true);
+    expect(this.headers.get("Accept")).toBe("text/event-stream");
+    this.started.resolve();
+  }
+
+  progress(text: string) {
+    this.readyState = 3;
+    this.responseText += text;
+    this.dispatchEvent(new Event("progress"));
+  }
+
+  abort() {
+    this.aborted = true;
+    this.dispatchEvent(new Event("abort"));
+  }
+}
+
+test.each(["cancel", "session loss"] as const)(
+  "Android Assistant ignores late SSE chunks after %s",
+  async (interruption) => {
+    const xhr = new NativeXhr();
+    const fixture = await createAndroidFixture(undefined, () => xhr);
+    const { api, hub } = fixture;
+    const access = watchWorkspaceAccess(hub, () => {});
+    const controller = new AbortController();
+    try {
+      await fixture.login();
+      const thread = await hub.request("/api/assistant/threads", assistantThreadSchema, {
+        method: "POST",
+        body: { title: "Conversa sintética" },
+      });
+      const deltas: string[] = [];
+      const stream = hub.streamAssistantMessage(
+        thread.id,
+        { content: "Pergunta sintética" },
+        {
+          signal: controller.signal,
+          onDelta: (delta) => deltas.push(delta),
+        },
+      );
+      const result = stream.then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+      await Promise.race([
+        xhr.started.promise,
+        result.then((error) => {
+          throw error ?? new Error("SSE completed before receiving any chunks");
+        }),
+      ]);
+      xhr.progress('event: delta\r\ndata: {"delta":"Revi');
+      xhr.progress('são"}\r\n\r\n');
+      expect(deltas).toEqual(["Revisão"]);
+      if (interruption === "cancel") {
+        controller.abort();
+      } else {
+        expect(
+          (await api.send("/api/auth/lock-session", "POST", undefined, fixture.cookie())).ok,
+        ).toBe(true);
+        await expect(hub.request("/api/patients", Schema.Unknown)).rejects.toThrow();
+      }
+      expect(await result).toBeInstanceOf(Error);
+      expect(xhr.aborted).toBe(true);
+      xhr.progress('event: delta\ndata: {"delta":"stale"}\n\n');
+      expect(deltas).toEqual(["Revisão"]);
+    } finally {
+      controller.abort();
+      access.dispose();
+      await fixture.close();
+    }
+  },
+  20_000,
+);
+
+test("Android selected reports stay in review until approval and scanned library PDFs use local OCR", async () => {
+  const ocr = createOcrSidecarFixture();
+  const fixture = await createAndroidFixture({ localAi: ocr.localAi });
+  const { api, hub } = fixture;
+  const oldPicker = patientFilePicker.choose;
+  try {
+    await fixture.login();
+    const patient = await api.patient();
+    const signal = new AbortController().signal;
+    const upload = ocrTestUpload("Coleta: 15/02/2024\nCreatinina: 3,20");
+    const content = {
+      sizeBytes: Buffer.from(upload.contentBase64, "base64").length,
+      contentBase64: upload.contentBase64,
+    };
+    patientFilePicker.choose = async () => ({
+      ...content,
+      fileName: "resultado.png",
+      mimeType: upload.mediaType,
+    });
+    const file = await chooseLabReport(hub);
+    if (!file) throw new Error("Expected the synthetic SAF selection");
+    const proposal = await hub.clinical.extractLabs(patient.id, file, signal);
+    const rows = reviewRows(proposal);
+    expect(labApproval(rows, proposal.revision)).toBeNull();
+    expect(await hub.clinical.listPatientLabs(patient.id)).toEqual([]);
+    const reviewed = labApproval(
+      rows.map((row) => Object.assign(row, { unit: "mg/dL" })),
+      proposal.revision,
+    );
+    if (!reviewed) throw new Error("Expected a complete review after supplying the missing unit");
+    await hub.clinical.approveExtractedLabs(patient.id, proposal.proposalId, reviewed);
+    expect(await hub.clinical.listPatientLabs(patient.id)).toMatchObject([
+      { value: 3.2, unit: "mg/dL", measuredAt: "2024-02-15", revision: 1 },
+    ]);
+
+    patientFilePicker.choose = async () => ({
+      ...content,
+      fileName: "fonte.pdf",
+      mimeType: "application/pdf",
+    });
+    const scan = await chooseKnowledgeFile(hub);
+    if (!scan || !("contentBase64" in scan)) throw new Error("Expected a scanned PDF");
+    const recognized = await hub.clinical.extractOcr(
+      {
+        mediaType: scan.mimeType,
+        contentBase64: scan.contentBase64,
+      },
+      signal,
+    );
+    expect(recognized.pages[0].blocks).toContain("Creatinina: 3,20");
+  } finally {
+    patientFilePicker.choose = oldPicker;
+    try {
+      await fixture.close();
+    } finally {
+      ocr.close();
+    }
+  }
+});

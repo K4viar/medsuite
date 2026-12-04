@@ -1,0 +1,122 @@
+import { isOcrExtractionPath } from "./native-ocr-routes";
+import type { Context, Hono } from "hono";
+import { ocrMaxBytes } from "@medsuite/contracts/ai/ocr";
+import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
+import { nativeRestoreUploadMaxBytes } from "@medsuite/contracts/vault-jobs";
+import { MedCalcService } from "@medsuite/server-runtime/medcalc";
+import { createMedCalcRoutes } from "./medcalc/app";
+import type { CreateNativeAppInput } from "./native-app";
+import { discoverServerEndpoints } from "./network-endpoints";
+
+function defaultResolveClientIp(c: Context): string | null {
+  const env: unknown = c.env;
+  if (env && typeof env === "object" && "requestIP" in env && typeof env.requestIP === "function") {
+    const info: unknown = env.requestIP(c.req.raw);
+    if (info && typeof info === "object" && "address" in info && typeof info.address === "string") {
+      return info.address;
+    }
+  }
+  return null;
+}
+
+function isLoopbackAddress(address: string | null): boolean {
+  if (!address) return false;
+  const normalized = address.trim().toLowerCase();
+  return (
+    normalized === "::1" ||
+    normalized === "127.0.0.1" ||
+    normalized.startsWith("127.") ||
+    normalized === "::ffff:127.0.0.1" ||
+    normalized.startsWith("::ffff:127.")
+  );
+}
+
+export function registerNativeRequestSecurity(app: Hono, input: CreateNativeAppInput) {
+  const resolveClientIp = input.resolveClientIp ?? defaultResolveClientIp;
+  const publicUrl = new URL(input.baseUrl);
+  const webUrl = new URL(input.webOrigin);
+  const secureCookie = publicUrl.protocol === "https:";
+  const origins = new Set([publicUrl.origin, webUrl.origin]);
+  const hosts = new Set([publicUrl.host]);
+  const loopback = ["127.0.0.1", "localhost", "[::1]"];
+  const isLoopbackClient = (c: Context) =>
+    loopback.includes(publicUrl.hostname) && isLoopbackAddress(resolveClientIp(c));
+  for (const url of [publicUrl, webUrl]) {
+    if (!loopback.includes(url.hostname)) continue;
+    for (const name of loopback) {
+      const value = name + (url.port ? ":" + url.port : "");
+      if (url === publicUrl) hosts.add(value);
+      origins.add(url.protocol + "//" + value);
+    }
+  }
+  if (input.extraOrigins?.length) {
+    const discovered = discoverServerEndpoints({
+      baseUrl: input.baseUrl,
+      extraOrigins: input.extraOrigins,
+    });
+    for (const host of discovered.authorizedHosts) hosts.add(host);
+    for (const discoveredOrigin of discovered.authorizedOrigins) origins.add(discoveredOrigin);
+  }
+
+  app.use("*", async (c, next) => {
+    c.header("Cache-Control", "no-store");
+    c.header("Pragma", "no-cache");
+    await next();
+    c.header("Cache-Control", "no-store");
+  });
+  app.use("*", async (c, next) => {
+    if (!hosts.has(c.req.header("host") ?? "")) {
+      return c.json({ ok: false, error: "Endereço de acesso não autorizado." }, 403);
+    }
+    return next();
+  });
+  app.route(
+    "/",
+    createMedCalcRoutes(() => input.runtime.runPromise(MedCalcService)),
+  );
+  app.use("*", async (c, next) => {
+    if (
+      ["POST", "PATCH", "DELETE", "PUT"].includes(c.req.method) &&
+      !origins.has(c.req.header("origin") ?? "")
+    ) {
+      return c.json({ ok: false, error: "Origem não autorizada." }, 403);
+    }
+    return next();
+  });
+  app.use(
+    "*",
+    cors({
+      origin: (origin) => (origins.has(origin) ? origin : null),
+      credentials: true,
+      allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowHeaders: ["Content-Type"],
+      exposeHeaders: ["Content-Disposition", "X-Content-SHA256"],
+    }),
+  );
+  app.use("*", (c, next) =>
+    bodyLimit({
+      maxSize:
+        c.req.method === "POST" &&
+        (c.req.path === "/api/vault/restore/uploads" || c.req.path === "/api/vault/deltas/uploads")
+          ? nativeRestoreUploadMaxBytes
+          : c.req.method === "POST" && isOcrExtractionPath(c.req.path)
+            ? Math.ceil(ocrMaxBytes / 3) * 4 + 1024
+            : c.req.method === "POST" && c.req.path === "/api/patient-documents"
+              ? 16 * 1024 * 1024
+              : (c.req.method === "POST" || c.req.method === "PATCH") &&
+                  c.req.path.startsWith("/api/letterheads")
+                ? 4 * 1024 * 1024
+                : c.req.method === "POST" && c.req.path === "/api/library/knowledge"
+                  ? 2 * 1024 * 1024
+                  : c.req.method === "POST" &&
+                      (c.req.path === "/api/assistant/improve-document" ||
+                        /^\/api\/assistant\/threads\/[^/]+\/messages$/u.test(c.req.path))
+                    ? 1_572_864
+                    : 65536,
+      onError: (context) => context.json({ ok: false, error: "Solicitação muito grande." }, 413),
+    })(c, next),
+  );
+
+  return { secureCookie, origins, isLoopbackClient, resolveClientIp };
+}

@@ -1,0 +1,1042 @@
+[
+  {
+    "protocolId": "ref-intubacao",
+    "name": "Intubação",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Via aérea e procedimentos"],
+    "keywords": [
+      "intubação",
+      "IOT",
+      "intubação orotraqueal",
+      "sequência rápida de intubação",
+      "SRI",
+      "via aérea definitiva"
+    ],
+    "indications": "Indutores, bloqueadores neuromusculares e cuidados pós-procedimento na sequência rápida de intubação.",
+    "auditStatus": "partial",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [
+      "https://www.sccm.org/clinical-resources/guidelines/guidelines/guidelines-rapid-sequence-intubation",
+      "https://www.cristalia.com.br/produto/98/bula-profissional",
+      "https://www.cristalia.com.br/produto/112/bula-profissional",
+      "https://www.cristalia.com.br/produto/179/bula-profissional",
+      "https://www.blau.com.br/storage/app/media/Bulas%20Novas%202019/Succitrat_Bula_Profissional.pdf",
+      "https://www.blau.com/media/leaflet/53781999-1597-4219-9900-33b7624c86a5-a512246d-7d8b-44be-a186-3b7feebad45b/Bula_d_shE45OH.pdf",
+      "https://www.cristalia.com.br/produto/294/bula-profissional",
+      "https://www.cristalia.com.br/produto/152/bula-profissional"
+    ],
+    "pediatricContent": true,
+    "sourcePages": [
+      {
+        "page": 196,
+        "label": "Fonte p196",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 197,
+        "label": "Fonte p197",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 198,
+        "label": "Fonte p198",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 199,
+        "label": "Fonte p199",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0123"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0027",
+        "dcb": "Cetamina"
+      },
+      {
+        "sourceId": "FRM-0061",
+        "dcb": "Fentanil"
+      },
+      {
+        "sourceId": "FRM-0057",
+        "dcb": "Etomidato"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0136",
+        "dcb": "Rocurônio"
+      },
+      {
+        "sourceId": "FRM-0110",
+        "dcb": "Propofol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0123:1",
+        "title": "Pendência clínica prioritária",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0123:2",
+        "title": "Técnicas citadas no guia",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0123:3",
+        "title": "Escetamina/cetamina",
+        "text": "Apresentação: 50 mg/mL, ampola de 2 mL.\n\n- Exemplo para adulto de 70 kg: 2 mL EV em bolus.\n- Dose indicada: 1,5 mg/kg.\n- Início de ação citado: 45 a 60 segundos.\n- Pediatria: 1 a 2 mg/kg EV.\n- Duração citada: 10 a 20 minutos.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0123:4",
+        "title": "Etomidato",
+        "text": "Apresentação: 2 mg/mL, ampola de 10 mL.\n\n- Exemplo: 10 mL EV em bolus.\n- Dose indicada: 0,3 mg/kg.\n- Início de ação citado: 45 a 60 segundos.\n- Pediatria: 0,3 mg/kg EV.\n- Duração citada: 10 a 12 minutos.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0123:5",
+        "title": "Propofol",
+        "text": "Apresentação: 10 mg/mL.\n\n- Exemplo: 10 mL EV em bolus.\n- Dose indicada: 1,5 mg/kg.\n- Pediatria: 1 a 1,5 mg/kg EV.\n- Duração citada: 5 a 10 minutos.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0123:6",
+        "title": "Midazolam",
+        "text": "Apresentação: 5 mg/mL.\n\n- Exemplo: 4 mL EV em bolus.\n- Dose indicada: 0,3 mg/kg.\n- O guia sugere dose de 0,1 mg/kg para paciente instável, alertando para hipotensão e início de ação mais lento.\n- Pediatria: 0,2 a 0,3 mg/kg EV.\n- Duração citada: 30 a 45 minutos.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0123:7",
+        "title": "Rocurônio",
+        "text": "Apresentação: 10 mg/mL.\n\n- Exemplo: 10 mL EV em bolus.\n- Dose indicada: 1,5 mg/kg.\n- Tempo até bloqueio citado: 60 segundos.\n- Pediatria: 1 mg/kg EV.\n- Duração citada: 30 a 40 minutos.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0123:8",
+        "title": "Vecurônio",
+        "text": "Apresentação: frasco de 10 mg.\n\n- Exemplo: 2 frascos EV em bolus.\n- Faixa citada: 0,1 a 0,3 mg/kg.\n- Tempo até bloqueio citado: 90 a 120 segundos.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0123:9",
+        "title": "Succinilcolina (suxametônio)",
+        "text": "",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "auditIds": [],
+        "quarantine": {
+          "code": "open_p0_review",
+          "reason": "Instrução retida por achado clínico P0 em aberto."
+        }
+      },
+      {
+        "id": "PRT-0123:10",
+        "title": "Fentanil em intubações fora da emergência",
+        "text": "O PDF menciona fentanil 50 mcg/mL, em ampolas de 2,5 mL e 10 mL:\n\n- Dose citada: 1,5 mcg/kg.\n- Exemplo para 70 kg: 2 mL EV lentamente em 30 a 60 segundos.\n\nAfirmações do guia exigem contestação\n\nO texto afirma que não há evidência de que a intubação seja dolorosa e desaconselha analgésicos na SRI. Essa generalização não deve ser tomada como regra clínica. A avaliação de sedação e analgesia deve seguir protocolos contemporâneos e o contexto do paciente. A auditoria também separou rigidez torácica de depressão respiratória e contestou a justificativa de meia-vida usada pelo guia. As conclusões e seus limites estão em IOT-12 · Meia-vida do fentanil e IOT-21 · Rigidez torácica não é sinônimo de depressão respiratória, com F-17, primeira bula do arquivo, §§3, 5 e 10.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0123:11",
+        "title": "Após a intubação",
+        "text": "Ver sedoanalgesia pós-IOT, que permanece como conteúdo de fonte ainda não validada.",
+        "sourcePages": [
+          {
+            "page": 196,
+            "label": "Fonte p196",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 197,
+            "label": "Fonte p197",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 198,
+            "label": "Fonte p198",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": [
+      {
+        "id": "IOT-10",
+        "name": "IOT-10 · Hipnose ao usar bloqueador neuromuscular",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 196–199: listas de indutores, bloqueadores e analgésico; relação obrigatória precisa ficar explícita.",
+        "evidenceLocation": "F-06, Induction Agent Use; NMBA Use.",
+        "scope": "Não valida doses da lista, nem substitui planejamento de sedoanalgesia após intubação.",
+        "sourceIds": ["4169cf091fae81b59e2ecd287c05ced8"],
+        "sourceReferences": [
+          {
+            "code": "F-06",
+            "title": "SCCM — Rapid Sequence Intubation",
+            "url": "https://www.sccm.org/clinical-resources/guidelines/guidelines/guidelines-rapid-sequence-intubation",
+            "version": "Diretriz de 2023",
+            "limitations": "Consultadas recomendações oficiais resumidas. Não sustenta todas as doses do guia nem população pediátrica. Declaração RCoA/DAS de 29/07/2026 localizada, mas não usada para preencher doses; não se alegou que a SCCM 2023 é a única orientação atual."
+          }
+        ],
+        "decision": "Explicitar agente sedativo-hipnótico quando houver bloqueio neuromuscular; não deixar listas parecerem alternativas entre si."
+      },
+      {
+        "id": "IOT-12",
+        "name": "IOT-12 · Meia-vida do fentanil",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 199: meia-vida de 2–4 minutos; a nota migrada não preserva esta afirmação como parâmetro validado.",
+        "evidenceLocation": "F-17 — Fentanest, primeira parte sem conservante, R_0081_07, §3 p. 3; histórico p. 14; guia p. 199. Integração do ciclo 03.",
+        "scope": "Proposta: excluir a justificativa farmacocinética equivocada, sem converter meia-vida terminal em intervalo de administração ou decidir automaticamente sobre analgesia na sequência rápida. Não valida a escolha ou dose do fentanil em cada cenário. Aprovação clínica pendente.",
+        "sourceIds": ["4169cf091fae816dbadce8dfe50ccff3"],
+        "sourceReferences": [
+          {
+            "code": "F-17",
+            "title": "Fentanest — bula profissional, apresentação sem conservante",
+            "url": "https://www.cristalia.com.br/produto/98/bula-profissional",
+            "version": "R_0081_07; registro MS 1.0298.0081; histórico da apresentação sem conservante registra 11/09/2024; PDF combinado de 35 páginas",
+            "limitations": "Leitura dirigida das seções 3, 5, 8 e 10. Após falhas iniciais de imagem, a página física 3 foi renderizada e conferida visualmente; não alegar conferência visual de todo o PDF. Arquivo combinado com apresentações distintas; comparação principal usa a primeira bula, sem conservante. Vigência direta no Bulário não confirmada."
+          }
+        ],
+        "decision": "A conclusão anterior de divergência foi preservada. O número de 2–4 minutos não é sustentado como meia-vida terminal: esta bula distingue distribuição (cerca de 1 e 18 minutos) de eliminação terminal (475 minutos). Corrigir a explicação farmacocinética, sem usar meia-vida como tempo de espera para intubação."
+      },
+      {
+        "id": "IOT-11",
+        "name": "IOT-11 · Doses pediátricas de rocurônio",
+        "result": "Não verificado",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 198: dose pediátrica de rocurônio 1 mg/kg.",
+        "evidenceLocation": "Guia p. 198. F-06 é diretriz de adultos e não foi aceita como comprovação pediátrica.",
+        "scope": "Ausência de verificação não prova que o número esteja errado.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "Exigir fonte pediátrica e bula aplicável antes de habilitar este campo."
+      },
+      {
+        "id": "IOT-01",
+        "name": "IOT-01 · Identidade: escetamina não é rótulo de racemato",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 196: cetamina/escetamina 50 mg/mL tratadas em conjunto.",
+        "evidenceLocation": "F-07, identificação/composição, p. 2; seção 8, p. 7; versão, p. 9.",
+        "scope": "Não estabelece fator universal de conversão entre isômeros nem valida todos os usos de sequência rápida.",
+        "sourceIds": ["4169cf091fae816189dbdc7501d7fbd5"],
+        "sourceReferences": [
+          {
+            "code": "F-07",
+            "title": "Ketamin — Bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/112/bula-profissional",
+            "version": "R_0213_07; aprovação Anvisa declarada no PDF: 14/08/2026",
+            "limitations": "Arquivo consultado no fabricante; vigência não reconferida diretamente no Bulário Anvisa. O PDF também contém Ketamin NP, que tem apresentação diferente. Imagem da p. 7 verificada."
+          }
+        ],
+        "decision": "Ketamin consultado contém escetamina. Identificar explicitamente princípio ativo e apresentação; não transferir doses de cetamina racêmica por igualdade nominal."
+      },
+      {
+        "id": "IOT-04",
+        "name": "IOT-04 · Exemplo de etomidato para 70 kg",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 196: 0,3 mg/kg; exemplo 10 mL de 2 mg/mL para 70 kg.",
+        "evidenceLocation": "Guia p. 196; testes_http://calculos.py, C13.",
+        "scope": "Não foi conferida a bula de etomidato; dose, contraindicações e duração permanecem não verificados.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "O cálculo por peso fornece 21 mg; o volume ilustrado contém 20 mg. Explicitar aproximação."
+      },
+      {
+        "id": "IOT-05",
+        "name": "IOT-05 · Exemplo de propofol para 70 kg",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 197: 1,5 mg/kg; exemplo 10 mL de 10 mg/mL.",
+        "evidenceLocation": "Guia p. 197; C12, massa total de 105 mg; 105/10=10,5 mL.",
+        "scope": "Não recomenda completar 0,5 mL; escolha e titulação exigem avaliação clínica e bula própria.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "O exemplo contém 100 mg; o cálculo exato é 105 mg. Registrar arredondamento e concentração."
+      },
+      {
+        "id": "IOT-03",
+        "name": "IOT-03 · Tempo de administração da escetamina",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 196: início e duração de efeito, sem explicitar separadamente tempo da injeção.",
+        "evidenceLocation": "F-07, seção 8 — Indução, Via Intravenosa, p. 7.",
+        "scope": "Não transforma dose fixa em regime universal para choque; vigência regulatória ainda não reconferida diretamente.",
+        "sourceIds": ["4169cf091fae816189dbdc7501d7fbd5"],
+        "sourceReferences": [
+          {
+            "code": "F-07",
+            "title": "Ketamin — Bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/112/bula-profissional",
+            "version": "R_0213_07; aprovação Anvisa declarada no PDF: 14/08/2026",
+            "limitations": "Arquivo consultado no fabricante; vigência não reconferida diretamente no Bulário Anvisa. O PDF também contém Ketamin NP, que tem apresentação diferente. Imagem da p. 7 verificada."
+          }
+        ],
+        "decision": "Bula descreve administração lenta em 60 segundos. Diferenciar tempo de injeção de início de efeito."
+      },
+      {
+        "id": "IOT-02",
+        "name": "IOT-02 · Exemplo de cetamina/escetamina para 70 kg",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 196: 1,5 mg/kg e exemplo 2 mL de 50 mg/mL para 70 kg.",
+        "evidenceLocation": "Guia p. 196; testes_http://calculos.py, C12.",
+        "scope": "Diferença de cerca de 4,8%, não erro de dez vezes. Não aprova a dose clínica nem a troca de princípio ativo.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "1,5×70=105 mg=2,1 mL a 50 mg/mL; 2 mL são 100 mg. Apresentar o arredondamento, não chamá-lo equivalência exata."
+      },
+      {
+        "id": "IOT-07",
+        "name": "IOT-07 · Exemplo de rocurônio para 70 kg",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 198: 1,5 mg/kg; exemplo 10 mL de 10 mg/mL.",
+        "evidenceLocation": "Guia p. 198; C12, massa total de 105 mg; 105/10=10,5 mL.",
+        "scope": "Dose de 1,5 mg/kg e duração do bloqueio não foram validadas por bula; não rotular off-label sem comparação específica.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "O volume ilustrado representa 100 mg, não 105 mg. Arredondamento não é prova de dose adequada."
+      },
+      {
+        "id": "IOT-06",
+        "name": "IOT-06 · Exemplo de midazolam para 70 kg",
+        "result": "Cálculo conferido",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 197: 0,3 mg/kg; exemplo 4 mL de 5 mg/mL.",
+        "evidenceLocation": "Guia p. 197; testes_http://calculos.py, C13.",
+        "scope": "Não valida 0,3 mg/kg, uso no choque ou as doses pediátricas citadas.",
+        "sourceIds": [],
+        "sourceReferences": [],
+        "decision": "0,3×70=21 mg; 4 mL contêm 20 mg. A diferença deve ser indicada como aproximação."
+      },
+      {
+        "id": "IOT-08",
+        "name": "IOT-08 · Dose de vecurônio como opção de sequência rápida",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 198: vecurônio 0,1–0,3 mg/kg e exemplo 20 mg.",
+        "evidenceLocation": "F-20, seção 8 — Dosagem, página física 7; Guia p. 198.",
+        "scope": "Permanece sem validação o uso como opção equivalente de sequência rápida em emergência. A comparação não escolhe dose individual, não valida a latência para toda a faixa e não resolve populações especiais.",
+        "sourceIds": ["4169cf091fae818d804adb583e7ba879"],
+        "sourceReferences": [
+          {
+            "code": "F-20",
+            "title": "Vecuron — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/179/bula-profissional",
+            "version": "R_0305_02-1; registro 1.0298.0305; aprovação Anvisa declarada em 28/05/2026",
+            "limitations": "Seção 8, páginas físicas 7–9, consultada; imagens das páginas 7 e 9 conferidas. Dose habitual e doses elevadas são descritas em cenários diferentes. Não foi resolvida a aplicabilidade pediátrica nem confirmada a vigência diretamente no Bulário."
+          }
+        ],
+        "decision": "A bula distingue a faixa usual de intubação de doses mais elevadas em situações anestésicas específicas. O intervalo amplo do guia necessita de contexto; não é correto classificar sua extremidade superior como proibida apenas por exceder a dose usual."
+      },
+      {
+        "id": "IOT-09",
+        "name": "IOT-09 · Preparo de succinilcolina",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P0",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "PDF p. 198: 10 mg/mL associado a ampolas/frascos de 100 mg OU 500 mg; orienta 10 mL e diluição em 10 mL de água, sem identificar a apresentação de origem.",
+        "evidenceLocation": "F-15 — Blau Succitrat, bula profissional vinculada em 2026, §8, tabela de reconstituição p. física 5; F-13 versão histórica 2019 §8 p.5; guia p.198. Os dois documentos distinguem as massas por frasco. Conferência independente de vigência no Bulário Anvisa pendente.",
+        "scope": "A bula de paciente da Blau também diferencia 100 mg e 500 mg, mas não substitui bula profissional específica. Não prescrever por volume sem apresentação, diluente, volume final e concentração verificados. P0 aberto até revisão humana e validação farmacêutica.",
+        "sourceIds": ["4169cf091fae81f8b33fd56339ac1819", "4169cf091fae81fb8e5ce7ee839fda65"],
+        "sourceReferences": [
+          {
+            "code": "F-13",
+            "title": "Succitrat® (suxametônio), bula profissional Blau — edição histórica",
+            "url": "https://www.blau.com.br/storage/app/media/Bulas%20Novas%202019/Succitrat_Bula_Profissional.pdf",
+            "version": "Modelo de bula profissional RDC 47/09; código 7004623-00; histórico VPS alteração 16/12/2019; registro MS 1.1637.0078",
+            "limitations": "Documento antigo hospedado no fabricante, histórico identifica 2019. NÃO confirmar como bula vigente em 2026; apresenta concentrações dependentes de massa e volume. Seção 8 da imagem p. 5, seção 5 da p. 4."
+          },
+          {
+            "code": "F-15",
+            "title": "Succitrat — bula profissional vinculada no site Blau em 2026",
+            "url": "https://www.blau.com/media/leaflet/53781999-1597-4219-9900-33b7624c86a5-a512246d-7d8b-44be-a186-3b7feebad45b/Bula_d_shE45OH.pdf",
+            "version": "Documento declara atualização conforme bula-padrão aprovada pela Anvisa em 25/06/2026; 7 páginas",
+            "limitations": "Bula profissional Blau Succitrat®, documento vinculado no fabricante, declara adequação à bula-padrão Anvisa de 25/06/2026. Conferidos §4 Contraindicações p. física 3 e §8 Modo de preparo p.5; imagem da tabela da p.5 confirmada. §5 Advertências/ventilação p.3–5. A conferência de versão vigente diretamente no Bulário Anvisa permanece pendente (acesso HTTP 403); identidade real do produto no serviço e aprovação farmacêutica também pendentes."
+          }
+        ],
+        "decision": "Decisão EDITORIAL 13/11/2026 (NÃO APROVAÇÃO): bloquear instrução de suxametônio 'uma ampola', exigir frasco 100/500 mg, volume final e bula vigente, e revisar contraindicações IOT-22. Fundamentação F-15 Blau Succitrat 2026 §§4/8 pp.3,5. Requer reconciliação com farmácia do serviço."
+      },
+      {
+        "id": "IOT-16",
+        "name": "IOT-16 · Etomidato: preparo pronto e injeção lenta",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 197: uso de bolus EV em volume fixo, sem distinguir preparo e velocidade de injeção",
+        "evidenceLocation": "F-11, seção 8, p. 6; seção 5, p. 4",
+        "scope": "Não extrapolar tempo ou dose de outra apresentação; nenhuma prescrição foi liberada.",
+        "sourceIds": ["4169cf091fae81e6b808d7fe66d8c3f5"],
+        "sourceReferences": [
+          {
+            "code": "F-11",
+            "title": "Etomidato 2 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/294/bula-profissional",
+            "version": "R_0262_05-2; bula conforme padrão aprovada pela Anvisa em 03/07/2026; registro 1.0298.0262",
+            "limitations": "Texto e páginas 5–6 e 9 conferidos, outras seções pertinentes; hospedada no fabricante, não verificada diretamente a vigência no Bulário Anvisa."
+          }
+        ],
+        "decision": "Bula descreve solução pronta para uso e injeção IV lenta; texto do guia deve explicitar forma e não tratar volume de bolus como velocidade."
+      },
+      {
+        "id": "IOT-14",
+        "name": "IOT-14 · Etomidato: individualização em idosos",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 197: exemplo geral de 0,3 mg/kg sem dose individualizada para idosos",
+        "evidenceLocation": "F-11, seção 8, População especial — Idosos, p. 6",
+        "scope": "Não converter automaticamente em dose para choque; idade e condição clínica exigem revisão individual, sem extrapolar a adultos jovens.",
+        "sourceIds": ["4169cf091fae81e6b808d7fe66d8c3f5"],
+        "sourceReferences": [
+          {
+            "code": "F-11",
+            "title": "Etomidato 2 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/294/bula-profissional",
+            "version": "R_0262_05-2; bula conforme padrão aprovada pela Anvisa em 03/07/2026; registro 1.0298.0262",
+            "limitations": "Texto e páginas 5–6 e 9 conferidos, outras seções pertinentes; hospedada no fabricante, não verificada diretamente a vigência no Bulário Anvisa."
+          }
+        ],
+        "decision": "A bula apresenta faixa distinta (0,15–0,20 mg/kg) e ajuste por resposta em idosos. Incluir ressalva de população antes de qualquer modelo clínico."
+      },
+      {
+        "id": "IOT-15",
+        "name": "IOT-15 · Etomidato: risco de supressão adrenal",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 197: descrito como cardioestável, sem destaque equivalente para supressão de cortisol",
+        "evidenceLocation": "F-11, seções 3 e 5, pp. 2 e 4–5",
+        "scope": "Isso não prova aumento universal de mortalidade, nem é contraindicação absoluta à dose única; comparar risco e benefício no contexto.",
+        "sourceIds": ["4169cf091fae81e6b808d7fe66d8c3f5"],
+        "sourceReferences": [
+          {
+            "code": "F-11",
+            "title": "Etomidato 2 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/294/bula-profissional",
+            "version": "R_0262_05-2; bula conforme padrão aprovada pela Anvisa em 03/07/2026; registro 1.0298.0262",
+            "limitations": "Texto e páginas 5–6 e 9 conferidos, outras seções pertinentes; hospedada no fabricante, não verificada diretamente a vigência no Bulário Anvisa."
+          }
+        ],
+        "decision": "A bula descreve redução de cortisol/aldosterona por 6–8 horas após indução e recomenda evitar uso contínuo ou repetido. O resumo 'cardioestável' não cobre esse risco."
+      },
+      {
+        "id": "IOT-20",
+        "name": "IOT-20 · Rocurônio: ajuste por peso e disfunção orgânica",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 198: exemplo geral para adulto de 70 kg sem restrições por obesidade ou função renal/hepática",
+        "evidenceLocation": "F-12, seção 8, Pacientes geriátricos/com doença renal/hepática e Pacientes obesos, p. 11",
+        "scope": "Regras de dose em populações especiais exigem interpretação específica; não aplicar fator automático não documentado.",
+        "sourceIds": ["4169cf091fae819a8383e6960edbc118"],
+        "sourceReferences": [
+          {
+            "code": "F-12",
+            "title": "Rocuron® — brometo de rocurônio 10 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/152/bula-profissional",
+            "version": "R_0304_05-2; bula conforme padrão aprovada pela Anvisa em 08/01/2025; registro 1.0298.0304",
+            "limitations": "Páginas 9–10 e 12 conferidas visualmente, demais seções pertinentes; bula de fabricante, sem verificação independente da versão vigente no Bulário Anvisa."
+          }
+        ],
+        "decision": "Bula alerta para prolongamento da ação e recomenda adequação por peso corporal ideal em excesso de peso; modelo único do guia é insuficiente."
+      },
+      {
+        "id": "IOT-19",
+        "name": "IOT-19 · Rocurônio: tempo de bloqueio depende da dose",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 198: paralisia em 60 s e duração pediátrica 30–40 min, sem relacionar claramente a dose",
+        "evidenceLocation": "F-12, seção 3, Indução de sequência rápida, p. 3; seção 8, p. 10",
+        "scope": "Ainda não houve verificação específica de tempo de bloqueio da apresentação para todas as idades e interações anestésicas.",
+        "sourceIds": ["4169cf091fae819a8383e6960edbc118"],
+        "sourceReferences": [
+          {
+            "code": "F-12",
+            "title": "Rocuron® — brometo de rocurônio 10 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/152/bula-profissional",
+            "version": "R_0304_05-2; bula conforme padrão aprovada pela Anvisa em 08/01/2025; registro 1.0298.0304",
+            "limitations": "Páginas 9–10 e 12 conferidas visualmente, demais seções pertinentes; bula de fabricante, sem verificação independente da versão vigente no Bulário Anvisa."
+          }
+        ],
+        "decision": "A bula apresenta tempos e durações distintos para doses diferentes, incluindo maior duração com 1,0 mg/kg; não usar duração de 0,6 mg/kg como previsão universal para doses elevadas."
+      },
+      {
+        "id": "IOT-18",
+        "name": "IOT-18 · Rocurônio: restrição na sequência rápida pediátrica",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 198: 1 mg/kg EV em pediatria, sem ressalva sobre evidência de RSI",
+        "evidenceLocation": "F-12, seção 8 — Pacientes pediátricos, p. 10",
+        "scope": "Não significa que qualquer administração pediátrica seja proibida. Diferenciar anestesia rotineira e RSI pediátrica; classificação off-label exige análise regulatória específica.",
+        "sourceIds": ["4169cf091fae819a8383e6960edbc118"],
+        "sourceReferences": [
+          {
+            "code": "F-12",
+            "title": "Rocuron® — brometo de rocurônio 10 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/152/bula-profissional",
+            "version": "R_0304_05-2; bula conforme padrão aprovada pela Anvisa em 08/01/2025; registro 1.0298.0304",
+            "limitations": "Páginas 9–10 e 12 conferidas visualmente, demais seções pertinentes; bula de fabricante, sem verificação independente da versão vigente no Bulário Anvisa."
+          }
+        ],
+        "decision": "A bula declara experiência limitada e não recomenda rocurônio para facilitar RSI pediátrica. Esse achado exige contexto explícito e confronto com diretriz pediátrica brasileira."
+      },
+      {
+        "id": "IOT-13",
+        "name": "IOT-13 · Etomidato: faixa de indução em adultos",
+        "result": "Sustentado no contexto",
+        "humanApproved": false,
+        "priority": "P2",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 197: etomidato 2 mg/mL, 0,3 mg/kg EV, 10 mL em adulto de 70 kg",
+        "evidenceLocation": "F-11, seção 8, p. 6; Identificação, p. 1",
+        "scope": "A indicação de indução anestésica na bula não comprova automaticamente o contexto de choque ou todos os regimes de emergência. A bula vigente na Anvisa ainda não foi reconferida.",
+        "sourceIds": ["4169cf091fae81e6b808d7fe66d8c3f5"],
+        "sourceReferences": [
+          {
+            "code": "F-11",
+            "title": "Etomidato 2 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/294/bula-profissional",
+            "version": "R_0262_05-2; bula conforme padrão aprovada pela Anvisa em 03/07/2026; registro 1.0298.0262",
+            "limitations": "Texto e páginas 5–6 e 9 conferidos, outras seções pertinentes; hospedada no fabricante, não verificada diretamente a vigência no Bulário Anvisa."
+          }
+        ],
+        "decision": "A bula do produto confirma 2 mg/mL, ampola 10 mL, e faixa de indução adulta 0,2–0,3 mg/kg. O cálculo ilustrado permanece aproximado (20 mg vs 21 mg)."
+      },
+      {
+        "id": "IOT-17",
+        "name": "IOT-17 · Rocurônio: 1,5 mg/kg como padrão de sequência rápida",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 198: exemplo 1,5 mg/kg EV, 10 mg/mL e 10 mL para adulto 70 kg",
+        "evidenceLocation": "F-12, seção 8, Procedimentos cirúrgicos — Intubação traqueal, p. 10; seção 3, Indução de sequência rápida, p. 3",
+        "scope": "A bula cita doses maiores em circunstâncias especiais, portanto não equiparar diferença a proibição de qualquer dose maior; precisar cenário.",
+        "sourceIds": ["4169cf091fae819a8383e6960edbc118"],
+        "sourceReferences": [
+          {
+            "code": "F-12",
+            "title": "Rocuron® — brometo de rocurônio 10 mg/mL — bula profissional Cristália",
+            "url": "https://www.cristalia.com.br/produto/152/bula-profissional",
+            "version": "R_0304_05-2; bula conforme padrão aprovada pela Anvisa em 08/01/2025; registro 1.0298.0304",
+            "limitations": "Páginas 9–10 e 12 conferidas visualmente, demais seções pertinentes; bula de fabricante, sem verificação independente da versão vigente no Bulário Anvisa."
+          }
+        ],
+        "decision": "A bula recomenda 1,0 mg/kg em sequência rápida e 0,6 mg/kg em cenário alternativo com tempo diferente. Não apresentar 1,5 mg/kg como dose padrão universal."
+      },
+      {
+        "id": "IOT-21",
+        "name": "IOT-21 · Rigidez torácica não é sinônimo de depressão respiratória",
+        "result": "Divergente",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "p. 199: associa tórax rígido à perda do drive respiratório e descreve reversão somente com bloqueador neuromuscular.",
+        "evidenceLocation": "F-17, primeira bula, seção 5 — Depressão respiratória e Rigidez muscular, pp. 4–5; seção 10, p. 13.",
+        "scope": "Não foi elaborado esquema de resgate nem definida dose. A escolha depende do evento e do contexto; a correção conceitual não autoriza uso clínico autônomo.",
+        "sourceIds": ["4169cf091fae816dbadce8dfe50ccff3"],
+        "sourceReferences": [
+          {
+            "code": "F-17",
+            "title": "Fentanest — bula profissional, apresentação sem conservante",
+            "url": "https://www.cristalia.com.br/produto/98/bula-profissional",
+            "version": "R_0081_07; registro MS 1.0298.0081; histórico da apresentação sem conservante registra 11/09/2024; PDF combinado de 35 páginas",
+            "limitations": "Leitura dirigida das seções 3, 5, 8 e 10. Após falhas iniciais de imagem, a página física 3 foi renderizada e conferida visualmente; não alegar conferência visual de todo o PDF. Arquivo combinado com apresentações distintas; comparação principal usa a primeira bula, sem conservante. Vigência direta no Bulário não confirmada."
+          }
+        ],
+        "decision": "Separar os dois mecanismos. A bula descreve suporte ventilatório, antagonista opioide para depressão respiratória e possível bloqueador quando há rigidez associada. A formulação exclusiva do guia não representa esse manejo."
+      },
+      {
+        "id": "IOT-22",
+        "name": "IOT-22 · Contraindicações do suxametônio por apresentação",
+        "result": "Omissão relevante",
+        "humanApproved": false,
+        "priority": "P1",
+        "open": false,
+        "p0Open": false,
+        "guideLocation": "IOT, guia p. 198: apenas eventos adversos hipertermia maligna, hipercalemia, bradicardia e hipotensão; não enumera as contraindicações da apresentação.",
+        "evidenceLocation": "F-15, Blau Succitrat® bula profissional 2026, seção 4 'Contraindicações', página física 3 (0-index 2) e §5 'Advertências e precauções', pp. 3–5; bula original: https://www.blau.com/media/leaflet/53781999-1597-4219-9900-33b7624c86a5-a512246d-7d8b-44be-a186-3b7feebad45b/Bula_d_shE45OH.pdf.",
+        "scope": "A bula descreve risco variável temporalmente e afirma que duração exata é desconhecida; não inferir um intervalo universal pós-queimadura. Não generalizar automaticamente a outros bloqueadores. Vigência independente no Bulário Anvisa não verificada. Monitorização ventilatória e disponibilidade de equipe são exigências adicionais. Não libera nenhuma dose.",
+        "sourceIds": ["4169cf091fae81fb8e5ce7ee839fda65"],
+        "sourceReferences": [
+          {
+            "code": "F-15",
+            "title": "Succitrat — bula profissional vinculada no site Blau em 2026",
+            "url": "https://www.blau.com/media/leaflet/53781999-1597-4219-9900-33b7624c86a5-a512246d-7d8b-44be-a186-3b7feebad45b/Bula_d_shE45OH.pdf",
+            "version": "Documento declara atualização conforme bula-padrão aprovada pela Anvisa em 25/06/2026; 7 páginas",
+            "limitations": "Bula profissional Blau Succitrat®, documento vinculado no fabricante, declara adequação à bula-padrão Anvisa de 25/06/2026. Conferidos §4 Contraindicações p. física 3 e §8 Modo de preparo p.5; imagem da tabela da p.5 confirmada. §5 Advertências/ventilação p.3–5. A conferência de versão vigente diretamente no Bulário Anvisa permanece pendente (acesso HTTP 403); identidade real do produto no serviço e aprovação farmacêutica também pendentes."
+          }
+        ],
+        "decision": "Adicionar ao perfil do produto: contraindicações declaradas na bula para hipersensibilidade aos componentes, história pessoal/familiar de hipertermia maligna, miopatias musculares esqueléticas e situações graves com risco de hipercalemia (queimaduras graves, doença neuromuscular degenerativa/distrófica, paraplegia, doença medular, trauma múltiplo). Exigir classificação por produto, avaliação do momento do evento e revisão clínica."
+      }
+    ]
+  },
+  {
+    "protocolId": "ref-sedoanalgesia-pos-intubacao",
+    "name": "Sedoanalgesia pós-intubação",
+    "version": "reference-v1",
+    "protocolKind": "emergency_order",
+    "careSetting": "emergency",
+    "specialties": ["Via aérea e procedimentos"],
+    "keywords": [
+      "sedoanalgesia pós-intubação",
+      "sedação pós-IOT",
+      "sedoanalgesia na ventilação mecânica",
+      "propofol BIC",
+      "fentanil BIC"
+    ],
+    "indications": "Infusões contínuas de sedativos e analgésicos para manutenção após intubação orotraqueal.",
+    "auditStatus": "draft",
+    "issuanceEligible": false,
+    "drugs": [],
+    "references": [],
+    "pediatricContent": false,
+    "sourcePages": [
+      {
+        "page": 199,
+        "label": "Fonte p199",
+        "origin": "Acervo clínico de referência"
+      },
+      {
+        "page": 200,
+        "label": "Fonte p200",
+        "origin": "Acervo clínico de referência"
+      }
+    ],
+    "nonPharmacologicGuidance": [],
+    "redFlags": [],
+    "sourceIds": ["PRT-0124"],
+    "medicationMentions": [
+      {
+        "sourceId": "FRM-0039",
+        "dcb": "Cloreto de sódio"
+      },
+      {
+        "sourceId": "FRM-0027",
+        "dcb": "Cetamina"
+      },
+      {
+        "sourceId": "FRM-0061",
+        "dcb": "Fentanil"
+      },
+      {
+        "sourceId": "FRM-0091",
+        "dcb": "Midazolam"
+      },
+      {
+        "sourceId": "FRM-0110",
+        "dcb": "Propofol"
+      }
+    ],
+    "consultationEntries": [
+      {
+        "id": "PRT-0124:1",
+        "title": "Propofol",
+        "text": "Propofol — 10 mg/mL, frasco de 20 mL\n\n- O guia descreve 5 frascos (1.000 mg), sem diluição.\n- Velocidade inicial indicada: 20 mL/h.\n- Faixa de dose anotada: 0,3 a 3 mg/kg/h.",
+        "sourcePages": [
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 200,
+            "label": "Fonte p200",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0124:2",
+        "title": "Midazolam",
+        "text": "Midazolam — 50 mg/10 mL\n\n- Preparo descrito: 40 mL (4 ampolas) + 60 mL de SF 0,9%.\n- Velocidade inicial indicada: 5 a 8 mL/h.\n- Faixa descrita: 0,02 a 0,2 mg/kg/h.\n- Em estado de mal epiléptico, a fonte menciona até 1 mg/kg/h.",
+        "sourcePages": [
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 200,
+            "label": "Fonte p200",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0124:3",
+        "title": "Fentanil",
+        "text": "Fentanil — 50 mcg/mL, ampola de 10 mL\n\nPreparação 1:\n\n- Quatro frascos (2.000 mcg) sem diluição, em bomba de infusão.\n- O guia indica início a 2 mL/h.\n\nOU, preparação 2:\n\n- Diluir 40 mL (4 ampolas) em 160 mL de NaCl 0,9%.\n- Velocidade inicial descrita: 5 a 8 mL/h.\n- Faixa de dose citada: 0,7 a 2 mcg/kg/h.",
+        "sourcePages": [
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 200,
+            "label": "Fonte p200",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      },
+      {
+        "id": "PRT-0124:4",
+        "title": "Cetamina",
+        "text": "Cetamina — 50 mg/mL, ampola de 10 mL\n\n- O guia descreve uma ampola em 90 mL de SG 5%.\n- Velocidade indicada: 3 a 6 mL/h, por bomba de infusão.\n- Faixa descrita: 0,3 a 1 mg/kg/h.",
+        "sourcePages": [
+          {
+            "page": 199,
+            "label": "Fonte p199",
+            "origin": "Acervo clínico de referência"
+          },
+          {
+            "page": 200,
+            "label": "Fonte p200",
+            "origin": "Acervo clínico de referência"
+          }
+        ],
+        "quarantine": {
+          "code": "human_approval_missing",
+          "reason": "Conteúdo do guia sem aprovação clínica humana."
+        }
+      }
+    ],
+    "auditItems": []
+  }
+]
