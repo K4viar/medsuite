@@ -345,6 +345,9 @@ export const makeNemotronBackend = (
   resolveInstallation: () => NemotronInstallation | undefined,
   sidecarPath: string,
   scheduler?: Context.Service.Shape<typeof GpuScheduler>,
+  resolveVramMib: (installation: NemotronInstallation) => Effect.Effect<number, unknown> = (
+    installation,
+  ) => probeTorchVram(installation.python, nemotronVramMib, true),
 ) =>
   Effect.gen(function* () {
     const gate = yield* Semaphore.make(1);
@@ -400,7 +403,7 @@ export const makeNemotronBackend = (
         resolveVramMib: () => {
           const installation = resolveInstallation();
           return hasNemotronInstallation(installation)
-            ? probeTorchVram(installation.python, nemotronVramMib, true)
+            ? resolveVramMib(installation)
             : Effect.succeed(0);
         },
         exclusive: false,
