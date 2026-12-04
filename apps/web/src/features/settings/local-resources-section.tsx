@@ -40,7 +40,7 @@ const relative = new Intl.RelativeTimeFormat("pt-BR", { numeric: "always" });
 const phases = {
   preparing: "Preparando",
   downloading: "Baixando",
-  installing: "Instalando",
+  installing: "Instalando dependências",
   testing: "Testando",
   removing: "Removendo",
   failed: "Operação interrompida",
@@ -60,8 +60,8 @@ function lastCheck(at: string) {
   return "Verificado " + relative.format(-Math.floor(minutes / 1440), "day");
 }
 
-function busy(status: LocalResourcesStatus | undefined) {
-  return status?.resources.some((item) => item.job && item.job.phase !== "failed") ?? false;
+function workingResource(status: LocalResourcesStatus | undefined) {
+  return status?.resources.find((item) => item.job && item.job.phase !== "failed");
 }
 
 function label(item: LocalResourceStatus) {
@@ -80,7 +80,7 @@ export function LocalResourcesSection() {
   const status = useQuery({
     queryKey,
     queryFn: clinicalApi.localResources,
-    refetchInterval: (query) => (busy(query.state.data) ? 1000 : false),
+    refetchInterval: (query) => (workingResource(query.state.data) ? 1000 : false),
   });
   const command = useMutation({
     mutationFn: clinicalApi.controlLocalResource,
@@ -90,7 +90,8 @@ export function LocalResourcesSection() {
       void cache.invalidateQueries({ queryKey: queryKeys.aiServicesStatus });
     },
   });
-  const wait = busy(status.data) || command.isPending;
+  const working = workingResource(status.data);
+  const wait = Boolean(working) || command.isPending;
   const active =
     status.data?.resources.find((item) => item.id === selected) ?? status.data?.resources[0];
   const run = (action: LocalResourceAction) => {
@@ -207,6 +208,10 @@ export function LocalResourcesSection() {
                 item={active}
                 run={run}
                 wait={wait}
+                availableDiskBytes={status.data.availableDiskBytes}
+                waitingFor={
+                  working && working.id !== active.id ? functions[working.id].label : undefined
+                }
                 cancelDownload={() => command.mutate({ kind: "cancel", id: active.id })}
                 cancelling={command.isPending}
                 confirmRemove={confirmRemove}
@@ -224,6 +229,8 @@ function ResourceDetail({
   item,
   run,
   wait,
+  availableDiskBytes,
+  waitingFor,
   cancelDownload,
   cancelling,
   confirmRemove,
@@ -232,6 +239,8 @@ function ResourceDetail({
   item: LocalResourceStatus;
   run: (action: LocalResourceAction) => void;
   wait: boolean;
+  availableDiskBytes: number | null;
+  waitingFor: string | undefined;
   cancelDownload: () => void;
   cancelling: boolean;
   confirmRemove: boolean;
@@ -253,7 +262,7 @@ function ResourceDetail({
         {item.installed && <Badge>{label(item)}</Badge>}
         {item.update && <Badge>Atualização disponível</Badge>}
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dl className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-4 gap-y-1 text-sm">
         <dt className="text-clinical-muted">Versão ativa</dt>
         <dd>{item.version ?? "Nenhuma"}</dd>
         <dt className="text-clinical-muted">Espaço instalado (sem cache compartilhado)</dt>
@@ -261,9 +270,13 @@ function ResourceDetail({
         <dt className="text-clinical-muted">Download dos arquivos do catálogo</dt>
         <dd>{dataSize(item.downloadBytes)} + dependências, quando aplicável</dd>
         <dt className="text-clinical-muted">
-          Espaço livre estimado (inclui dependências e temporários)
+          Espaço livre necessário (estimativa com dependências e temporários)
         </dt>
         <dd>{dataSize(item.requiredFreeBytes)}</dd>
+        <dt className="text-clinical-muted">Espaço livre nesta unidade</dt>
+        <dd>
+          {availableDiskBytes === null ? "Não foi possível medir" : dataSize(availableDiskBytes)}
+        </dd>
         <dt className="text-clinical-muted">Última checagem</dt>
         <dd>
           {item.verification ? (
@@ -278,6 +291,14 @@ function ResourceDetail({
           )}
         </dd>
       </dl>
+      {!wait &&
+        !item.installed &&
+        availableDiskBytes !== null &&
+        availableDiskBytes < item.requiredFreeBytes && (
+          <p className="rounded-md bg-clinical-surface-subtle p-2 text-sm">
+            Libere espaço nesta unidade ou escolha outra pasta antes de instalar.
+          </p>
+        )}
       {item.hardwareWarning && (
         <p className="rounded-md bg-clinical-surface-subtle p-2 text-sm">{item.hardwareWarning}</p>
       )}
@@ -303,10 +324,16 @@ function ResourceDetail({
             </>
           )}
           {item.job.phase === "installing" && (
-            <p>
-              Preparando dependências; o volume e o tempo variam. Esta etapa não pode ser cancelada
-              pelo botão de download. Aguarde a conclusão.
-            </p>
+            <>
+              <progress
+                aria-label="Instalando dependências"
+                className="w-full accent-clinical-primary"
+              />
+              <p>
+                O download de dependências pode variar em tamanho e duração. O cancelamento está
+                disponível durante o download inicial.
+              </p>
+            </>
           )}
           {item.job.message && (
             <p role="alert" className="whitespace-pre-wrap break-words">
@@ -324,6 +351,11 @@ function ResourceDetail({
         <p className="text-xs text-clinical-muted">
           A instalação baixa PyTorch e outras dependências. Sem GPU compatível, o modelo usa CPU e
           pode ficar mais lento.
+        </p>
+      )}
+      {waitingFor && (
+        <p className="text-sm text-clinical-muted">
+          Aguarde a operação em {waitingFor} para usar os controles deste recurso.
         </p>
       )}
       <div className="flex flex-wrap gap-2">

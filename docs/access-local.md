@@ -101,7 +101,8 @@ o PyTorch fixado não publica wheel oficial para essa arquitetura. O Inkling ger
 Windows x64 com GPU NVIDIA compatível. Em máquinas sem CUDA, os recursos compatíveis usam
 PyTorch CPU, sem baixar o pacote CUDA. A disponibilidade de binários não substitui o teste de
 prontidão no computador. A primeira instalação requer internet e espaço livre para os pesos,
-as dependências e arquivos temporários. No Linux e macOS, a pasta padrão dos recursos fica
+as dependências e os arquivos temporários. O painel separa o espaço livre da unidade da estimativa
+necessária e acompanha uma instalação por vez. No Linux e macOS, a pasta padrão dos recursos fica
 no perfil do aplicativo, em `resources`.
 
 No Windows, o perfil do app, o cofre padrão e os logs ficam em `%APPDATA%\MedSuite`. A pasta padrão dos
@@ -194,7 +195,9 @@ e um LLM local configurado, execute `bun run verify:audio-review --ai-url URL --
 Para habilitar uma função de texto em Cloud ZDR, configure também o `deidentifier` com um LLM
 compatível com a API da OpenAI em um endereço de loopback do host (ou `OpenMed PII`). O operador
 cadastra a rota HTTPS, o modelo e a credencial ZDR no servidor. Se o desidentificador ou a rota
-falhar nas validações, o servidor recusa o envio. [Segurança e escopo](security-compliance.md)
+falhar nas validações, o servidor recusa o envio. Se o OpenMed configurado estiver desativado, o
+servidor pede a reativação antes do envio por Cloud ZDR. A seleção local de escores e prescrições
+pelo Liquid continua disponível. [Segurança e escopo](security-compliance.md)
 
 ## Google Agenda
 

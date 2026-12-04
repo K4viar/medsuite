@@ -8,9 +8,16 @@ import {
 } from "@medsuite/contracts/ai/local-resources";
 import { AppError } from "@medsuite/shared/errors";
 import { Schema } from "effect";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statfsSync,
+  writeFileSync,
+} from "node:fs";
 import { realpath, rm } from "node:fs/promises";
-import { isAbsolute, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { totalmem } from "node:os";
 import { catalog, supportedResources, type ResourceRelease } from "./catalog";
 import { inOrder } from "./artifacts";
@@ -57,6 +64,21 @@ function releaseFor(id: LocalResourceId, version: string | undefined) {
 
 function message(error: unknown) {
   return error instanceof Error ? error.message.slice(0, 700) : "A operação foi interrompida.";
+}
+
+function availableDiskBytes(directory: string) {
+  let path = directory;
+  while (!existsSync(path)) {
+    const parent = dirname(path);
+    if (parent === path) return null;
+    path = parent;
+  }
+  try {
+    const disk = statfsSync(path);
+    return disk.bavail * disk.bsize;
+  } catch {
+    return null;
+  }
 }
 
 export class LocalResources {
@@ -130,6 +152,7 @@ export class LocalResources {
   status(): LocalResourcesStatus {
     return {
       directory: this.directory,
+      availableDiskBytes: availableDiskBytes(this.directory),
       supported: true,
       resources: supportedResources().map((id) => {
         const entry = this.entries[id];

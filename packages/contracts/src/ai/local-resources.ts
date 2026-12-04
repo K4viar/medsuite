@@ -59,6 +59,7 @@ export type LocalResourceStatus = typeof LocalResourceStatus.Type;
 
 export const LocalResourcesStatus = Schema.Struct({
   directory: Schema.NullOr(Schema.String),
+  availableDiskBytes: Schema.NullOr(Schema.Number),
   supported: Schema.Boolean,
   resources: Schema.Array(LocalResourceStatus),
 });

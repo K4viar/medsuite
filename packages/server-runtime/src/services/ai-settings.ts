@@ -240,23 +240,6 @@ export function makeAiSettingsLayer(
           throw new ZdrPolicyViolationError({
             message: "Cloud ZDR exige um modelo local de desidentificação configurado.",
           });
-        const managed = localAiOptions?.managedResources;
-        const dir = localAiOptions?.localAiDirectory ?? defaultLocalAiDirectory();
-        const externalOpenMed = Boolean(
-          options.openMedPiiDetector ||
-          (findPythonBinary(dir) &&
-            existsSync(join(dir, "pii_sidecar.py")) &&
-            existsSync(join(dir, "models", "openmed-pii-pt", "model.safetensors"))),
-        );
-        if (
-          input.deidentifier?.kind === "openmed_pii" &&
-          managed &&
-          !managed.resolveOpenMed() &&
-          !externalOpenMed
-        )
-          throw new ZdrPolicyViolationError({
-            message: "Instale, teste e ative OpenMed PII em Recursos locais antes de salvar.",
-          });
         return makeModelRegistry(input, resolvedOptions);
       };
 
@@ -308,6 +291,24 @@ export function makeAiSettingsLayer(
             }),
           put: (actor, input) =>
             clinical.perform(actor, ({ context }) => {
+              const managed = localAiOptions?.managedResources;
+              if (
+                input.deidentifier?.kind === "openmed_pii" &&
+                managed &&
+                !managed.resolveOpenMed() &&
+                !options.openMedPiiDetector
+              ) {
+                const dir = localAiOptions?.localAiDirectory ?? defaultLocalAiDirectory();
+                if (
+                  !findPythonBinary(dir) ||
+                  !existsSync(join(dir, "pii_sidecar.py")) ||
+                  !existsSync(join(dir, "models", "openmed-pii-pt", "model.safetensors"))
+                )
+                  throw new ZdrPolicyViolationError({
+                    message:
+                      "Instale, teste e ative OpenMed PII em Recursos locais antes de salvar.",
+                  });
+              }
               make(input);
               return saveSettings(context, input);
             }),

@@ -9,6 +9,7 @@ import {
 } from "@medsuite/ai-pipeline";
 import { PiiCategory } from "@medsuite/contracts/ai/deidentification";
 import type { LocalProvider } from "@medsuite/contracts/ai/provider-config";
+import { ZdrPolicyViolationError } from "@medsuite/contracts/primitives/errors";
 import { Context, Effect, Schema } from "effect";
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -270,7 +271,11 @@ export function makeOpenMedPiiBackend(
 
     const detector: DeidentifierDetector = (texts, contextPii, signal) =>
       !installation()
-        ? Promise.reject(new Error("OpenMed PII indisponível."))
+        ? Promise.reject(
+            new ZdrPolicyViolationError({
+              message: "Ative OpenMed PII em Recursos locais para usar a desidentificação.",
+            }),
+          )
         : Effect.runPromise(
             scheduler.withLease(
               "openmed_pii",
