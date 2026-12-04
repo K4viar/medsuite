@@ -7,6 +7,7 @@ import { CalculatorActionButton } from "../../../shared/components/calculator/in
 import readingCardImg from "@medsuite/medcalc-presentation/assets/nihss/reading-sentences-ptbr.svg";
 
 import {
+  nihssPrintablePictures,
   nihssStimuli,
   type StimulusType,
 } from "@medsuite/medcalc-presentation/instruments/nihss-stimuli";
@@ -36,7 +37,7 @@ const PatientMode: React.FC<PatientModeProps> = ({ stimulus, onClose, returnFocu
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto border-0 bg-clinical-bg p-0"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none animate-none! overflow-y-auto border-0 bg-clinical-bg p-0 backdrop:animate-none! backdrop:bg-clinical-bg!"
       aria-modal="true"
       aria-labelledby="nihss-patient-mode-title"
     >
@@ -83,6 +84,18 @@ const PatientMode: React.FC<PatientModeProps> = ({ stimulus, onClose, returnFocu
               </a>
               <p className="text-sm text-clinical-muted">
                 Requer internet e abre em uma nova aba ou no navegador do sistema.
+              </p>
+              <p className="text-sm text-clinical-muted">
+                Se o PDF do NINDS estiver indisponível, abra a{" "}
+                <a
+                  href={nihssPrintablePictures}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-sm font-semibold text-clinical-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  folha de estímulos da American Heart Association
+                </a>{" "}
+                e mostre somente o painel da {config.printablePanel}.
               </p>
             </div>
           ) : (

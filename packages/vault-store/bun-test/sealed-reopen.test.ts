@@ -26,7 +26,7 @@ function watchReplays(vault: Vault, policy = "people/v1") {
 }
 
 function receiptAt(path: string) {
-  using db = new Database(path, { readonly: true, create: false });
+  using db = new Database(path, { create: false });
   return readImageProof(db);
 }
 
@@ -65,6 +65,16 @@ test("sealed reopen reuses a verified replay, authenticates later edits, and sti
     } finally {
       firstUse.close();
     }
+
+    const closedBytes = readFileSync(previousPath);
+    const reader = openVaultWithMasterKey(previousPath, vmk, { readonly: true });
+    try {
+      expect(reader.verify().checkpoint).toEqual(prefix);
+      expect(() => reader.append(command(), reducer)).toThrow("readonly");
+    } finally {
+      reader.close();
+    }
+    expect(readFileSync(previousPath)).toEqual(closedBytes);
 
     held = await openVault(path, passphrase, { checkpoint: prefix });
     const replays = watchReplays(held);

@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { authorizationIdentity, serverConnectionAtom } from "@medsuite/client-runtime";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSession } from "../lib/api/session";
 import { queryKeys } from "../lib/api/query-keys";
 import { nativeVault } from "../lib/api/native-vault";
@@ -66,10 +66,11 @@ export function VaultAccessGate({ children }: { children: ReactNode }) {
       resolveEnvironmentConnection(descriptor);
   }, [online, frozen, access.blocked, environment.isSuccess, descriptor]);
 
+  const opening = useIsMutating({ mutationKey: nativeKeys.unlock }) > 0;
   const status = useQuery({
     queryKey: vaultStatusKey(access),
     queryFn: ({ signal }) => nativeVault.status(signal),
-    enabled: environmentReady && online && !frozen,
+    enabled: environmentReady && online && !frozen && !opening,
     retry: false,
     staleTime: 0,
     refetchInterval: 1500,
@@ -80,6 +81,7 @@ export function VaultAccessGate({ children }: { children: ReactNode }) {
     environmentReady &&
     !frozen &&
     !access.blocked &&
+    !opening &&
     pendingRecoveryKey === null &&
     status.isSuccess &&
     status.isFetchedAfterMount &&

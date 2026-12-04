@@ -17,9 +17,21 @@ export async function setupFirstAdmin(page: Page, { origin = "", axeLegacyMode =
     .fill(vaultRecoveryPassphrase);
   await page.getByLabel("Confirmar senha mestra", { exact: true }).fill(vaultRecoveryPassphrase);
   await expectNoSeriousAccessibilityViolations(page, axeLegacyMode);
-  await page
-    .getByRole("button", { name: "Criar cofre e gerar chave de recuperação", exact: true })
-    .click();
+  const [created] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && response.url().endsWith("/api/vault/create"),
+      { timeout: 30_000 },
+    ),
+    page
+      .getByRole("button", { name: "Criar cofre e gerar chave de recuperação", exact: true })
+      .click(),
+  ]);
+  if (!created.ok()) {
+    throw new Error(
+      `POST /api/vault/create failed with ${created.status()}: ${await created.text()}`,
+    );
+  }
   await expect(
     page.getByRole("heading", { name: "Guarde sua Chave de Recuperação", exact: true }),
   ).toBeVisible();

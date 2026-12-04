@@ -46,7 +46,8 @@ estados vazios, carregamento e erro. No MedCalc, a abertura de cada formulário 
 a equivalência de resultados, gráficos, interações ou renderizações especializadas.
 
 No NIHSS, Web, Electron e Android exibem localmente o cartão de leitura em português.
-Os estímulos de cena e nomeação abrem o PDF oficial do NINDS em um navegador e exigem internet.
+Os estímulos de cena e nomeação abrem o PDF oficial do NINDS ou a folha da American Heart Association
+em um navegador. Ambos exigem internet.
 
 Os resultados especializados têm contratos verificados em 53 casos do motor Lean nativo. A revisão
 nativa cobre 31 casos representativos das 22 calculadoras em ambos os temas, incluindo resultados

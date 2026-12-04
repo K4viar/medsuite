@@ -66,7 +66,7 @@ Status: code-backed implementation summary. This is not a claim of independent c
 ## Traceability Notes
 
 - The scoring source supports NIHSS item scoring; reperfusion-related notes are protocol reminders, not treatment eligibility decisions.
-- The bundled patient reading card follows figure 4 of the Brazilian Ministry of Health. The patient-mode scene and object controls open pages 10 and 11 of the official NINDS PDF and require internet access. The combined set has no identified independent Brazilian validation.
+- The bundled patient reading card follows figure 4 of the Brazilian Ministry of Health. The patient-mode scene and object controls open pages 10 and 11 of the official NINDS PDF. The American Heart Association printable sheet supplies the same scene and objects on separate panels. These external PDFs require internet access. The combined set has no identified independent Brazilian validation.
 
 ## Source Links
 

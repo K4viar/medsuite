@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
+import { zstdDecompressSync } from "node:zlib";
 import { Schema } from "effect";
 import { sessionStatusSchema } from "@medsuite/contracts/auth";
 import { NativePatientOutputSchema } from "@medsuite/contracts/native-patient";
@@ -246,14 +247,12 @@ async function restoreSnapshot(source: string, vault: string) {
   Schema.decodeUnknownSync(result)(output);
 }
 
-function assertEncrypted(vault: string) {
-  const database = readFileSync(vault);
+function assertEncryptedSqlite(database: Buffer, wal?: Buffer) {
   assert(
     database.subarray(0, 16).equals(Buffer.from("SQLite format 3\0")),
     "Invalid SQLite header",
   );
-  const wal = vault + "-wal";
-  const files = existsSync(wal) ? [database, readFileSync(wal)] : [database];
+  const files = wal ? [database, wal] : [database];
   for (const bytes of files) {
     for (const value of [
       profile.name,
@@ -268,6 +267,11 @@ function assertEncrypted(vault: string) {
       );
     }
   }
+}
+
+function assertEncryptedVault(vault: string) {
+  const wal = vault + "-wal";
+  assertEncryptedSqlite(readFileSync(vault), existsSync(wal) ? readFileSync(wal) : undefined);
 }
 
 async function smoke(root: string) {
@@ -387,7 +391,7 @@ async function smoke(root: string) {
         rotated.recoveryKey.envelope.ciphertext,
       );
       await exportSnapshot(client, backup);
-      assertEncrypted(source);
+      assertEncryptedVault(source);
       return { patientId: patient.id, recoveryKey };
     },
   );
@@ -420,9 +424,9 @@ async function smoke(root: string) {
     assert.equal(patient.fullName, demographics.fullName);
     assert.equal(patient.documentId, demographics.documentId);
     checkMeta(restoreDirectory, false);
-    assertEncrypted(restored);
+    assertEncryptedVault(restored);
   });
-  assertEncrypted(backup);
+  assertEncryptedSqlite(zstdDecompressSync(readFileSync(backup)));
   console.log("PASS restore with rotated credentials and encrypted SQLite records");
 }
 
@@ -433,8 +437,11 @@ try {
   await smoke(directory);
 } finally {
   try {
+    // CI deletes the isolated macOS Keychain because Bun cannot delete the compiled server's item.
+    const ephemeralKeychain =
+      process.platform === "darwin" && process.env["MEDSUITE_SMOKE_EPHEMERAL_KEYCHAIN"] === "1";
     const source = join(directory, "source");
-    if (await Bun.file(join(source, "vault.meta.json")).exists()) {
+    if (!ephemeralKeychain && (await Bun.file(join(source, "vault.meta.json")).exists())) {
       const { vaultId, envelopes } = readMeta(source);
       if (envelopes.osKeyring) {
         const entry = Schema.decodeUnknownSync(keyringEnvelope)(envelopes.osKeyring);

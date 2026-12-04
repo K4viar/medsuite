@@ -17,6 +17,7 @@ on:
           - linux
         default: all
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches:
       - main
     paths:
@@ -47,6 +48,7 @@ env:
 
 jobs:
   smoke:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -91,14 +93,29 @@ jobs:
         run: |
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
             case "$RUNNER_OS/$RUNNER_ARCH" in
-              Linux/X64) platform=x86_64-unknown-linux-gnu ;;
-              macOS/ARM64) platform=aarch64-apple-darwin ;;
-              macOS/X64) platform=x86_64-apple-darwin ;;
+              Linux/X64)
+                platform=x86_64-unknown-linux-gnu
+                sha256=0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2
+                ;;
+              macOS/ARM64)
+                platform=aarch64-apple-darwin
+                sha256=27af24edeace839730e8c9119783f12d5f694327d4771605021ca09db1ab0a87
+                ;;
+              macOS/X64)
+                platform=x86_64-apple-darwin
+                sha256=a5123096d662216ceaf69d68d6bbabb118c024d20d270bf0d639a830dd4ff97e
+                ;;
               *) echo "Unsupported Lean runner $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
             esac
             stage=$(mktemp -d)
-            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-$platform.tar.gz" |
-              tar -xz -C "$stage"
+            archive="$stage/elan.tar.gz"
+            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-$platform.tar.gz" -o "$archive"
+            if command -v sha256sum >/dev/null 2>&1; then
+              echo "$sha256  $archive" | sha256sum -c -
+            else
+              echo "$sha256  $archive" | shasum -a 256 -c -
+            fi
+            tar -xz -f "$archive" -C "$stage"
             "$stage/elan-init" -y --no-modify-path --default-toolchain none
           fi
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
@@ -115,7 +132,12 @@ jobs:
             New-Item -ItemType Directory -Path $stage | Out-Null
             $archive = Join-Path $stage 'elan.zip'
             $base = "https://github.com/leanprover/elan/releases/download/$env:ELAN_VERSION"
+            $expectedSha256 = '63f50605424284927799702347e2bdbd99d017b9d80ae083c65ee2189c4caf75'
             Invoke-WebRequest "$base/elan-x86_64-pc-windows-msvc.zip" -OutFile $archive
+            $actualSha256 = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
+            if ($actualSha256 -ne $expectedSha256) {
+              throw "elan archive SHA-256 mismatch: expected $expectedSha256, got $actualSha256"
+            }
             Expand-Archive $archive $stage
             & (Join-Path $stage 'elan-init.exe') -y --no-modify-path --default-toolchain none
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -134,13 +156,21 @@ jobs:
         run: bun x playwright install-deps chromium
       - name: Verify Electron Desktop on Linux
         if: runner.os == 'Linux'
-        env:
-          CHROME_DEVEL_SANDBOX: /opt/google/chrome/chrome-sandbox
-        run: xvfb-run --auto-servernum bun run test:e2e:desktop
+        shell: bash
+        run: |
+          bun -e 'import { createRequire } from "node:module"; import { resolve } from "node:path"; createRequire(resolve("apps/desktop/package.json"))("electron");'
+          electron_bin=$(bun -e 'import { createRequire } from "node:module"; import { resolve } from "node:path"; console.log(createRequire(resolve("apps/desktop/package.json"))("electron"));')
+          sandbox_bin="$(dirname "$electron_bin")/chrome-sandbox"
+          test -f "$sandbox_bin"
+          sudo chown root:root "$sandbox_bin"
+          sudo chmod 4755 "$sandbox_bin"
+          trap 'sudo chown "$(id -u):$(id -g)" "$sandbox_bin" && sudo chmod 0755 "$sandbox_bin"' EXIT
+          CHROME_DEVEL_SANDBOX="$sandbox_bin" xvfb-run --auto-servernum bun run test:e2e:desktop
       - name: Verify Electron Desktop on Windows and macOS
         if: runner.os != 'Linux'
         run: bun run test:e2e:desktop
       - name: Set up temporary macOS Keychain
+        id: smoke-keychain
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -156,11 +186,13 @@ jobs:
           security unlock-keychain -p "$password" "$keychain"
           security list-keychains -d user -s "$keychain"
           security default-keychain -d user -s "$keychain"
+          echo 'isolated=1' >> "$GITHUB_OUTPUT"
       - name: Smoke test the standalone executable
         timeout-minutes: 3
         env:
           TMPDIR: ${{ runner.temp }}
           TEMP: ${{ runner.temp }}
+          MEDSUITE_SMOKE_EPHEMERAL_KEYCHAIN: ${{ steps.smoke-keychain.outputs.isolated }}
         run: bun run verify:os-smoke
       - name: Remove temporary macOS Keychain
         if: always() && runner.os == 'macOS'

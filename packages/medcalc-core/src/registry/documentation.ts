@@ -38,12 +38,22 @@ export function scientificEvidenceHref(
   return `${baseUrl}lean-engine/${config.evidenceDocument}#${encodeURIComponent(calculatorId ?? "catalog")}`;
 }
 
+function trimTrailingPunctuation(value: string): string {
+  let end = value.length;
+  while (end > 0) {
+    const ch = value[end - 1];
+    if (ch !== "." && ch !== "," && ch !== ";") break;
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 export function linkReference(citation: string): ClinicalSource {
-  const doi = citation
-    .match(/\b(?:DOI:\s*|doi\.org\/)(10\.\d{4,9}\/\S+)/i)?.[1]
-    ?.replace(/[.,;]+$/, "");
+  const rawDoi = citation.match(/\b(?:DOI:\s*|doi\.org\/)(10\.\d{4,9}\/\S+)/i)?.[1];
+  const doi = rawDoi ? trimTrailingPunctuation(rawDoi) : undefined;
   if (doi) return { citation, href: `https://doi.org/${doi}` };
-  const href = citation.match(/https:\/\/[^\s<>]+/)?.[0]?.replace(/[.,;]+$/, "");
+  const rawHref = citation.match(/https:\/\/[^\s<>]+/)?.[0];
+  const href = rawHref ? trimTrailingPunctuation(rawHref) : undefined;
   return href ? { citation, href } : { citation };
 }
 

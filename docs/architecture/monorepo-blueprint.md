@@ -299,6 +299,13 @@ For release, also run `security:audit` and `verify:os-smoke`. Follow the
 [formal verification policy](formal-verification-policy.md) when changing Lean or the system
 invariants.
 
+## Prepare a pull request for CI
+
+Use a draft pull request while pushing intermediate commits. On a draft, the required
+`release-gate` stops before checkout and displays a notice. Mark the pull request **Ready for
+review** to run the full gate on the current revision. Each later push to a ready pull request
+starts a new run and cancels the previous run if it is still in progress.
+
 ## Run the native smoke check in GitHub Actions
 
 Once `os-native-verify.yml` is on the default branch, dispatch it against the branch you want to
@@ -310,7 +317,7 @@ gh run watch
 gh run view --log-failed
 ```
 
-Select the dispatched run when prompted. The same workflow runs on `v*` tags and checks Windows
-and macOS on pull requests to `main` that touch the listed platform-sensitive paths.
+Select the dispatched run when prompted. The same workflow checks Linux, Windows, and macOS
+on `v*` tags and on ready pull requests to `main` that touch the listed platform-sensitive paths.
 
 To run the check locally, build with `bun run build` and then run `bun run verify:os-smoke`.

@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   push:
     branches:
       - main
@@ -21,6 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # A skipped required job counts as passing on GitHub.
+      - name: Keep the release gate blocked while the pull request is a draft
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        run: |
+          echo "::notice::Mark the pull request ready for review to run the release gate."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -44,8 +51,9 @@ jobs:
         run: |
           bun run typecheck
           bun run tools:typecheck
-      - name: Cache elan and Lean build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore elan and Lean build cache
+        id: lean-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.elan
@@ -59,14 +67,24 @@ jobs:
         run: |
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
             stage=$(mktemp -d)
-            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz" |
-              tar -xz -C "$stage"
+            archive="$stage/elan.tar.gz"
+            curl -fsSL "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz" -o "$archive"
+            echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $archive" | sha256sum -c -
+            tar -xz -f "$archive" -C "$stage"
             "$stage/elan-init" -y --no-modify-path --default-toolchain none
           fi
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Verify Lean proofs and published documentation assets
         run: bun run lean:verify -- --check-only
+      - name: Save verified elan and Lean build cache
+        if: github.event_name == 'push' && steps.lean-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.elan
+            formal/medcalc-lean/.lake/build
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
 
       - name: Install Chromium
         run: bun x playwright install --with-deps chromium

@@ -85,7 +85,10 @@ const isOrganicNitrate = (values: readonly string[]) =>
 const isAmiodarone = (values: readonly string[]) => matches(values, ["amiodarona", "cordarone"]);
 
 function separateIngredients(drug: Medication): readonly Medication[] {
-  const ingredients = drug.name.split(/\s*\+\s*/u).filter(Boolean);
+  const ingredients = drug.name
+    .split("+")
+    .map((part) => part.trim())
+    .filter(Boolean);
   if (ingredients.length <= 1) return [drug];
   const { route } = drug;
   return route

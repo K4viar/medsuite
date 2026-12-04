@@ -64,6 +64,7 @@ export function registerNativeVaultRoutes(
     const body = decodeNativeRequest(VaultCreateInputSchema, await c.req.json());
     const masterPassword = body.masterPassword ?? body.passphrase;
     if (!masterPassword) throw new AppError("Informe a senha mestra do cofre.", 400);
+    allowVaultVerification(c);
     const created = await execute(
       Effect.gen(function* () {
         return yield* (yield* VaultLifecycleService).create({
@@ -193,6 +194,7 @@ export function registerNativeVaultRoutes(
   app.post("/api/vault/recovery", async (c) => {
     const raw: unknown = await c.req.json();
     const current = await actor(c, "settings:manage");
+    allowVaultVerification(c);
     let currentPassword: string;
     let newPassword: string;
     if (raw && typeof raw === "object" && "currentPassword" in raw) {
@@ -219,6 +221,7 @@ export function registerNativeVaultRoutes(
   app.post("/api/vault/recovery-key/regenerate", async (c) => {
     const body = decodeNativeRequest(VaultRegenerateRecoveryInputSchema, await c.req.json());
     const current = await actor(c, "settings:manage");
+    allowVaultVerification(c);
     const result = await execute(
       Effect.gen(function* () {
         return yield* (yield* VaultLifecycleService).regenerateRecoveryKey(

@@ -75,7 +75,7 @@ function readUnit(text: string) {
 
 const validDate = Schema.is(calendarDateSchema);
 const collectionDatePattern =
-  /\b(?:data\s+(?:(?:da|de)\s+)?coleta|coleta|colhido em)\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})(?![\d/])/giu;
+  /\b(?:data\s+(?:(?:da|de)\s+)?coleta|coleta|colhido em)\s*(?::\s*)?(\d{2})\/(\d{2})\/(\d{4})(?![\d/])/giu;
 
 function readResult(text: string, analyte: typeof OcrLabAnalyte.Type) {
   const numeric =
@@ -106,16 +106,20 @@ function readResult(text: string, analyte: typeof OcrLabAnalyte.Type) {
 type Analyte = typeof OcrLabAnalyte.Type;
 
 function nonstandardLine(line: string) {
-  const parts = /^([\p{L}][\p{L}\p{M}\d ()-]{1,79})\s*[:|=]\s*(.+)$/u.exec(line.trim());
+  const trimmed = line.trim();
+  const separator = trimmed.search(/[:|=]/u);
+  if (separator < 2) return null;
+  const label = trimmed.slice(0, separator).trimEnd();
+  const text = trimmed.slice(separator + 1).trimStart();
   if (
-    !parts?.[1] ||
-    !parts[2] ||
-    /refer[êe]ncia|cadastro|documento|nascimento|contato|idade|coleta|anterior|limite/iu.test(
-      parts[1],
-    )
+    !text ||
+    label.length < 2 ||
+    label.length > 80 ||
+    !/^[\p{L}][\p{L}\p{M}\d ()-]*$/u.test(label) ||
+    /refer[êe]ncia|cadastro|documento|nascimento|contato|idade|coleta|anterior|limite/iu.test(label)
   )
     return null;
-  return { label: parts[1].trim(), text: parts[2] };
+  return { label, text };
 }
 
 const labelChoices = Schema.Struct({

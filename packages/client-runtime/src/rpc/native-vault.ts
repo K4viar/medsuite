@@ -164,6 +164,7 @@ export function createNativeVaultClient(baseUrl: RpcBaseUrl, options: ClientHttp
     create: (input: string | VaultCreateInput) =>
       request("/api/vault/create", VaultCreateOutputSchema, {
         method: "POST",
+        timeoutMs: vaultVerificationTimeoutMs,
         json: typeof input === "string" ? { masterPassword: input } : input,
       }),
     unlock: (password: string) =>
