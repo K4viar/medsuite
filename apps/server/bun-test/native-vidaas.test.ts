@@ -3,6 +3,7 @@ import {
   createHash,
   createPrivateKey,
   privateEncrypt,
+  sign,
   X509Certificate,
   constants,
 } from "node:crypto";
@@ -261,6 +262,180 @@ test("VIDaaS API binds approved revision, requires review and archives an immuta
     expect((await api.send(staleAttempt + "/begin", "POST", { reviewed: true })).status).toBe(409);
     expect(calls).toBe(3);
     expect((await api.send(staleAttempt, "DELETE")).status).toBe(200);
+  } finally {
+    await api.close();
+  }
+}, 30000);
+
+test("local certificate signing enrolls once without a commercial integration channel", async () => {
+  const certificate = Buffer.from(fixture.leaf, "base64");
+  const cert = new X509Certificate(certificate);
+  const fingerprint = createHash("sha256").update(certificate).digest("hex");
+  const key = createPrivateKey({
+    key: Buffer.from(fixture.testPrivateKey, "base64"),
+    format: "der",
+    type: "pkcs8",
+  });
+  const trust = {
+    roots: [Buffer.from(fixture.root, "base64")],
+    intermediates: [],
+    crls: [Buffer.from(fixture.fresh, "base64")],
+  };
+  const api = await createNativeHttpFixture(undefined, undefined, {
+    configuration: () => null,
+    crm: "CRM-SP 12345",
+    localSigningAdapter: {
+      available: () => true,
+      list: () =>
+        Promise.resolve([
+          {
+            fingerprint,
+            subject: cert.subject,
+            expiresAt: new Date(cert.validTo).toISOString(),
+            certificate,
+          },
+        ]),
+      sign: (id, attrs) => {
+        expect(id).toBe(fingerprint);
+        return Promise.resolve(sign("sha256", attrs, key));
+      },
+      trust: () => Promise.resolve(trust),
+    },
+  });
+  try {
+    expect(await (await api.send("/api/vidaas/status")).json()).toMatchObject({
+      available: false,
+      windows: true,
+      serpro: true,
+      bound: false,
+    });
+    const listed = await (await api.send("/api/vidaas/certificates")).json();
+    expect(listed.certificates).toHaveLength(1);
+    expect(listed.certificates[0].fingerprint).toBe(fingerprint);
+    expect(listed.certificates[0].certificate).toBeUndefined();
+    const patient = await api.patient();
+    const started = await (
+      await api.send("/api/consultations/start", "POST", { patientId: patient.id })
+    ).json();
+    const endpoint = "/api/encounters/" + started.consultation.id + "/documents";
+    const draft = (
+      await (
+        await api.send(endpoint, "POST", {
+          title: "Synthetic local document",
+          contentJson: {
+            type: "doc",
+            content: [
+              { type: "paragraph", content: [{ type: "text", text: "SYNTHETIC_SIGNING_TEST" }] },
+            ],
+          },
+        })
+      ).json()
+    ).document;
+    const approved = (
+      await (
+        await api.send(endpoint + "/" + draft.id, "PATCH", {
+          expectedUpdatedAt: draft.updatedAt,
+          approval: { action: "certify", reason: "Revisão clínica final" },
+        })
+      ).json()
+    ).document;
+    const input = {
+      provider: "windows",
+      kind: "encounterDocument",
+      sourceId: draft.id,
+      expectedUpdatedAt: approved.updatedAt,
+      pdfBase64: fixture.pdfBase64,
+    };
+    const invalid = await api.send("/api/vidaas/prepare", "POST", { ...input, cpf: "12345678901" });
+    expect(invalid.status).toBe(201);
+    expect(
+      (
+        await api.send(
+          "/api/vidaas/attempts/" + (await invalid.json()).attemptId + "/finish-local",
+          "POST",
+          {
+            provider: "windows",
+            reviewed: true,
+            fingerprint,
+          },
+        )
+      ).status,
+    ).toBe(409);
+    expect((await (await api.send("/api/vidaas/status")).json()).bound).toBe(false);
+    const prepared = await api.send("/api/vidaas/prepare", "POST", {
+      ...input,
+      cpf: "12345678909",
+    });
+    expect(prepared.status).toBe(201);
+    const attempt = "/api/vidaas/attempts/" + (await prepared.json()).attemptId;
+    const result = await api.send(attempt + "/finish-local", "POST", {
+      provider: "windows",
+      reviewed: true,
+      fingerprint,
+    });
+    expect(result.status).toBe(201);
+    const document = await result.json();
+    const pdf = await extractClinicalPdfSignature(
+      new Uint8Array(
+        await (
+          await api.send("/api/patient-documents/" + document.documentId + "/file")
+        ).arrayBuffer(),
+      ),
+    );
+    expect(pdf.sha256).toBe(document.sha256);
+    expect((await (await api.send("/api/vidaas/status")).json()).bound).toBe(true);
+    const amended = (
+      await (
+        await api.send(endpoint + "/" + draft.id, "PATCH", {
+          expectedUpdatedAt: approved.updatedAt,
+          approval: { action: "amend", reason: "Synthetic correction" },
+          contentJson: {
+            type: "doc",
+            content: [
+              { type: "paragraph", content: [{ type: "text", text: "Synthetic amended" }] },
+            ],
+          },
+        })
+      ).json()
+    ).document;
+    expect(
+      (
+        await api.send("/api/vidaas/prepare", "POST", {
+          ...input,
+          expectedUpdatedAt: amended.updatedAt,
+          cpf: "12345678901",
+        })
+      ).status,
+    ).toBe(403);
+    const next = await api.send("/api/vidaas/prepare", "POST", {
+      ...input,
+      expectedUpdatedAt: amended.updatedAt,
+    });
+    expect(next.status).toBe(201);
+    const nextPath = "/api/vidaas/attempts/" + (await next.json()).attemptId;
+    expect(
+      (
+        await api.send(nextPath + "/finish-local", "POST", {
+          provider: "windows",
+          reviewed: true,
+          fingerprint,
+        })
+      ).status,
+    ).toBe(201);
+    expect(
+      (
+        await api.send(nextPath + "/finish-local", "POST", {
+          provider: "windows",
+          reviewed: true,
+          fingerprint,
+        })
+      ).status,
+    ).toBe(404);
+    await api.runtime.runPromise(
+      Effect.flatMap(VaultLifecycleService, (s) =>
+        s.withVault((v) => Effect.sync(() => validateNativeGraph(v))),
+      ),
+    );
   } finally {
     await api.close();
   }

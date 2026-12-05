@@ -103,7 +103,9 @@ export function registerNativeRequestSecurity(app: Hono, input: CreateNativeAppI
           : c.req.method === "POST" && isOcrExtractionPath(c.req.path)
             ? Math.ceil(ocrMaxBytes / 3) * 4 + 1024
             : c.req.method === "POST" &&
-                (c.req.path === "/api/patient-documents" || c.req.path === "/api/vidaas/prepare")
+                (c.req.path === "/api/patient-documents" ||
+                  c.req.path === "/api/vidaas/prepare" ||
+                  /^\/api\/vidaas\/attempts\/[^/]+\/finish-local$/u.test(c.req.path))
               ? 16 * 1024 * 1024
               : (c.req.method === "POST" || c.req.method === "PATCH") &&
                   c.req.path.startsWith("/api/letterheads")

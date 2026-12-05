@@ -125,6 +125,7 @@ export async function createNativeHttpFixture(
   signing?: {
     configuration: NonNullable<Parameters<typeof createNativeApp>[0]["vidaasConfiguration"]>;
     crm: string;
+    localSigningAdapter?: NonNullable<Parameters<typeof createNativeApp>[0]["localSigningAdapter"]>;
   },
 ) {
   const directory = mkdtempSync(join(tmpdir(), "pep-native-full-http-"));
@@ -152,7 +153,14 @@ export async function createNativeHttpFixture(
     runtime,
     baseUrl: origin,
     webOrigin: origin,
-    ...(signing ? { vidaasConfiguration: signing.configuration } : {}),
+    ...(signing
+      ? {
+          vidaasConfiguration: signing.configuration,
+          ...(signing.localSigningAdapter
+            ? { localSigningAdapter: signing.localSigningAdapter }
+            : {}),
+        }
+      : {}),
   });
   let cookie = "";
   const send = (path: string, method = "GET", body?: unknown, overrideCookie?: string) =>

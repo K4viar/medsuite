@@ -143,6 +143,21 @@ function referenceValidator(vault: Vault) {
         const signature = document.signedPdf;
         const evidence = getClinicalRecord(vault, "patientDocument", signature.evidenceDocumentId);
         const source = getClinicalRecord(vault, signature.sourceKind, signature.sourceId);
+        const detached = signature.detachedSignatureDocumentId
+          ? getClinicalRecord(vault, "patientDocument", signature.detachedSignatureDocumentId)
+          : null;
+        if (
+          signature.provider === "serpro"
+            ? !detached ||
+              detached.deleted ||
+              detached.entity.patientId !== document.patientId ||
+              detached.entity.consultationId !== document.consultationId ||
+              detached.entity.mimeType !== "application/pkcs7-signature" ||
+              signature.policyOid === "2.16.76.1.7.1.11.1.3"
+            : signature.detachedSignatureDocumentId ||
+              signature.policyOid !== "2.16.76.1.7.1.11.1.3"
+        )
+          throw new AppError("Formato de assinatura inválido no arquivo.", 400);
         if (
           document.documentType !== "pdf" ||
           document.mimeType !== "application/pdf" ||

@@ -110,8 +110,13 @@ export type SigningSourceKind = typeof signingSourceKind.Type;
 const hexDigest = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/u));
 const revisionDigest = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u));
 export const SignedClinicalPdf = Schema.Struct({
-  provider: Schema.Literal("vidaas"),
-  policyOid: Schema.Literal("2.16.76.1.7.1.11.1.3"),
+  provider: Schema.Literals(["vidaas", "windows", "serpro"]),
+  policyOid: Schema.Literals([
+    "2.16.76.1.7.1.11.1.3",
+    "2.16.76.1.7.1.1.2.2",
+    "2.16.76.1.7.1.1.2.3",
+  ]),
+  detachedSignatureDocumentId: Schema.optionalKey(idSchema),
   sourceKind: signingSourceKind,
   sourceId: idSchema,
   sourceHead: revisionDigest,
@@ -123,19 +128,43 @@ export const SignedClinicalPdf = Schema.Struct({
   signerUserId: Schema.String,
   verifiedAt: isoDateTimeSchema,
 });
+export const clinicalSigningProvider = Schema.Literals(["vidaas", "windows", "serpro"]);
+export type ClinicalSigningProvider = typeof clinicalSigningProvider.Type;
 export const prepareClinicalSigningInput = Schema.Struct({
+  provider: Schema.optionalKey(clinicalSigningProvider),
+  cpf: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^\d{11}$/u))),
+
   kind: signingSourceKind,
   sourceId: idSchema,
   expectedUpdatedAt: isoDateTimeSchema,
   pdfBase64: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(14 * 1024 * 1024)),
 });
-export const clinicalSigningStatus = Schema.Struct({ available: Schema.Boolean });
+export const clinicalSigningStatus = Schema.Struct({
+  available: Schema.Boolean,
+  windows: Schema.optionalKey(Schema.Boolean),
+  serpro: Schema.optionalKey(Schema.Boolean),
+  bound: Schema.optionalKey(Schema.Boolean),
+});
+export const clinicalSigningCertificates = Schema.Struct({
+  certificates: Schema.Array(
+    Schema.Struct({
+      fingerprint: hexDigest,
+      subject: Schema.String,
+      expiresAt: isoDateTimeSchema,
+    }),
+  ),
+});
+export const clinicalSigningHash = Schema.Struct({ digest: Schema.String });
 export const clinicalSigningPrepared = Schema.Struct({
   attemptId: idSchema,
   expiresAt: isoDateTimeSchema,
 });
 export const clinicalSigningAuthorization = Schema.Struct({ authorizationUrl: Schema.String });
-export const clinicalSigningCompleted = Schema.Struct({ documentId: idSchema, sha256: hexDigest });
+export const clinicalSigningCompleted = Schema.Struct({
+  documentId: idSchema,
+  sha256: hexDigest,
+  detachedSignatureDocumentId: Schema.optionalKey(idSchema),
+});
 
 export const patientDocumentSchema = Schema.Struct({
   id: idSchema,

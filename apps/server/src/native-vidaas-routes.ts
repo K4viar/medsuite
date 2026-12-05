@@ -1,18 +1,35 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Context, Hono } from "hono";
 import { Schema } from "effect";
 import { AppError } from "@medsuite/shared/errors";
 import {
   prepareClinicalSigningInput,
   type SigningSourceKind,
+  type ClinicalSigningProvider,
 } from "@medsuite/contracts/patient-document";
-import { readVaultSession } from "@medsuite/server-runtime/native-auth";
+import {
+  readVaultSession,
+  readLocalAuthState,
+  bindVerifiedSigningIdentity,
+} from "@medsuite/server-runtime/native-auth";
 import type { NativeClinicalRepository } from "@medsuite/server-runtime/native-clinical";
 import { VidaasSigningAttempt } from "@medsuite/vault-crypto/vidaas";
 import {
   prepareClinicalPdf,
+  prepareDetachedClinicalPdf,
   extractClinicalPdfSignature,
 } from "@medsuite/vault-crypto/clinical-pdf";
+import {
+  createPadesCms,
+  icpCertificateCpf,
+  verifySerproDetached,
+} from "@medsuite/vault-crypto/pades-cms";
+import { discoverIcpTrust } from "@medsuite/vault-crypto/icp-trust";
+import {
+  listWindowsCertificates,
+  signWindowsAttributes,
+  windowsSigningAvailable,
+} from "./native-windows-signing";
 import type { NativeClinicalRunner } from "./native-clinical-routes";
 import { readVidaasConfiguration, type VidaasConfiguration } from "./native-vidaas-config";
 
@@ -25,7 +42,12 @@ function authority(r: NativeClinicalRepository, c: Context, config: VidaasConfig
   const binding = config?.physicians.find(
     (p) => p.vaultId === vaultId && p.userId === active.user.id && p.crm === active.user.crm,
   );
+  const localIdentity = readLocalAuthState(r.context.vault).state.users.find(
+    (user) => user.id === active.user.id,
+  )?.signingIdentity;
   return {
+    crm: active.user.crm,
+    localIdentity,
     sessionId: active.sessionId,
     userId: active.user.id,
     name: active.user.name,
@@ -80,12 +102,28 @@ type Attempt = {
   timer: ReturnType<typeof setTimeout>;
   channel: string;
   callback: string;
+  mode: ClinicalSigningProvider;
+  cpf: string;
+  original: Buffer | null;
 };
 
+export type LocalSigningAdapter = {
+  available: typeof windowsSigningAvailable;
+  list: typeof listWindowsCertificates;
+  sign: typeof signWindowsAttributes;
+  trust: typeof discoverIcpTrust;
+};
 export function registerNativeVidaasRoutes(
   app: Hono,
   run: NativeClinicalRunner,
   readConfig = readVidaasConfiguration,
+  isLocal: (c: Context) => boolean = () => false,
+  local: LocalSigningAdapter = {
+    available: windowsSigningAvailable,
+    list: listWindowsCertificates,
+    sign: signWindowsAttributes,
+    trust: discoverIcpTrust,
+  },
 ): void {
   const attempts = new Map<string, Attempt>();
   const remove = (attempt: Attempt) => {
@@ -93,6 +131,7 @@ export function registerNativeVidaasRoutes(
     clearTimeout(attempt.timer);
     attempt.provider?.clear();
     attempt.prepared?.clear();
+    attempt.original?.fill(0);
   };
   const check = (
     r: NativeClinicalRepository,
@@ -112,15 +151,27 @@ export function registerNativeVidaasRoutes(
     if (!attempts.has(attempt.id) || Date.now() >= attempt.expires)
       throw new AppError("Autorização expirada.", 409);
     if (
-      !config ||
-      config.channel !== attempt.channel ||
-      config.callbackUri !== attempt.callback ||
-      !current.binding ||
-      current.binding.cpf !== original.binding?.cpf ||
-      current.binding.crm !== original.binding?.crm ||
-      current.name !== original.name
+      attempt.mode === "vidaas" &&
+      (!config ||
+        config.channel !== attempt.channel ||
+        config.callbackUri !== attempt.callback ||
+        !current.binding ||
+        current.binding.cpf !== original.binding?.cpf ||
+        (current.localIdentity && current.localIdentity.cpf !== current.binding.cpf) ||
+        current.binding.crm !== original.binding?.crm ||
+        current.name !== original.name)
     )
       throw new AppError("A configuração de assinatura mudou.", 409);
+    if (
+      attempt.mode !== "vidaas" &&
+      (!isLocal(c) ||
+        !current.crm ||
+        current.crm !== original.crm ||
+        current.name !== original.name ||
+        (current.localIdentity &&
+          (current.localIdentity.cpf !== attempt.cpf || current.localIdentity.crm !== current.crm)))
+    )
+      throw new AppError("Identidade ou acesso local alterado.", 409);
     const latest = source(r, attempt.kind, attempt.sourceId, attempt.updatedAt);
     if (
       latest.head !== attempt.snapshot.head ||
@@ -137,10 +188,33 @@ export function registerNativeVidaasRoutes(
   app.get("/api/vidaas/status", async (c) => {
     const config = readConfig();
     return c.json(
-      await run(c, "clinical:write", (r) => ({
-        available: Boolean(authority(r, c, config).binding),
-      })),
+      await run(c, "clinical:write", (r) => {
+        const owner = authority(r, c, config);
+        return {
+          available: Boolean(owner.binding),
+          windows: Boolean(isLocal(c) && owner.crm && local.available()),
+          serpro: Boolean(isLocal(c) && owner.crm),
+          bound: Boolean(owner.localIdentity),
+        };
+      }),
     );
+  });
+  app.get("/api/vidaas/certificates", async (c) => {
+    await run(c, "clinical:write", (r) => {
+      if (!isLocal(c) || !authority(r, c, null).crm || !local.available())
+        throw new AppError("Certificados locais indisponíveis.", 403);
+    });
+    try {
+      return c.json({
+        certificates: (await local.list()).map(({ fingerprint, subject, expiresAt }) => ({
+          fingerprint,
+          subject,
+          expiresAt,
+        })),
+      });
+    } catch {
+      throw new AppError("Não foi possível acessar os certificados do Windows.", 503);
+    }
   });
   app.post("/api/vidaas/prepare", async (c) => {
     const input = Schema.decodeUnknownSync(prepareClinicalSigningInput)(await c.req.json());
@@ -149,8 +223,27 @@ export function registerNativeVidaasRoutes(
       owner: authority(r, c, config),
       snapshot: source(r, input.kind, input.sourceId, input.expectedUpdatedAt),
     }));
-    if (!config || !owner.binding)
-      throw new AppError("VIDaaS não configurado para este médico.", 503);
+    const mode = input.provider ?? "vidaas";
+    const cpf = mode === "vidaas" ? owner.binding?.cpf : (owner.localIdentity?.cpf ?? input.cpf);
+    if (
+      mode === "vidaas" &&
+      (!config ||
+        !owner.binding ||
+        (owner.localIdentity && owner.localIdentity.cpf !== owner.binding.cpf))
+    )
+      throw new AppError("VIDaaS em nuvem não configurado para este médico.", 503);
+    if (
+      mode !== "vidaas" &&
+      (!isLocal(c) ||
+        !owner.crm ||
+        !cpf ||
+        (owner.localIdentity &&
+          (owner.localIdentity.crm !== owner.crm ||
+            (input.cpf && input.cpf !== owner.localIdentity.cpf))) ||
+        (mode === "windows" && !local.available()))
+    )
+      throw new AppError("Informe o CPF do titular e o CRM no cadastro local.", 403);
+    if (!cpf) throw new AppError("Identidade indisponível.", 403);
     if (
       attempts.size >= 8 ||
       [...attempts.values()].some((a) => a.owner.sessionId === owner.sessionId)
@@ -177,12 +270,19 @@ export function registerNativeVidaasRoutes(
       phase: "preparing",
       expires,
       timer,
-      channel: config.channel,
-      callback: config.callbackUri,
+      channel: config?.channel ?? "",
+      callback: config?.callbackUri ?? "",
+      mode,
+      cpf,
+      original: null,
     };
     attempts.set(id, attempt);
     try {
-      attempt.prepared = await prepareClinicalPdf(bytes, owner.name);
+      attempt.prepared =
+        mode === "serpro"
+          ? await prepareDetachedClinicalPdf(bytes)
+          : await prepareClinicalPdf(bytes, owner.name);
+      if (mode === "serpro") attempt.original = attempt.prepared.pdf;
       await run(c, "clinical:write", (r) => check(r, c, attempt, readConfig()));
       attempt.phase = "prepared";
       return c.json({ attemptId: id, expiresAt: new Date(expires).toISOString() }, 201);
@@ -197,7 +297,7 @@ export function registerNativeVidaasRoutes(
     const a = find(c);
     await run(c, "clinical:write", (r) => check(r, c, a, readConfig()));
     if (a.phase !== "prepared" || !a.prepared) throw new AppError("Prévia indisponível.", 409);
-    return new Response(Uint8Array.from(a.prepared.pdf), {
+    return new Response(Uint8Array.from(a.original ?? a.prepared.pdf), {
       headers: {
         "Content-Type": "application/octet-stream",
         "Content-Disposition": 'attachment; filename="revisar.pdf"',
@@ -211,7 +311,7 @@ export function registerNativeVidaasRoutes(
       config = readConfig();
     Schema.decodeUnknownSync(Schema.Struct({ reviewed: Schema.Literal(true) }))(await c.req.json());
     const current = await run(c, "clinical:write", (r) => check(r, c, a, config));
-    if (a.phase !== "prepared" || !a.prepared || !config || !current.binding)
+    if (a.mode !== "vidaas" || a.phase !== "prepared" || !a.prepared || !config || !current.binding)
       throw new AppError("Autorização indisponível.", 409);
     a.phase = "authorizing";
     try {
@@ -231,6 +331,114 @@ export function registerNativeVidaasRoutes(
       throw new AppError("Não foi possível iniciar a autorização VIDaaS.", 502);
     }
   });
+  const archiveSigned = async (
+    c: Context,
+    a: Attempt,
+    signedPdf: Buffer,
+    pdfHash: string,
+    result: {
+      policyOid: "2.16.76.1.7.1.11.1.3" | "2.16.76.1.7.1.1.2.2" | "2.16.76.1.7.1.1.2.3";
+      contentSha256: string;
+      certificateSha256: string;
+      verifiedAt: string;
+      signatureId: string;
+      evidence: { chain: string[]; crls: string[] };
+    },
+    detachedCms?: Buffer,
+  ) => {
+    return c.json(
+      await run(c, "clinical:write", (r) => {
+        const current = check(r, c, a, readConfig());
+        if (a.mode !== "vidaas")
+          bindVerifiedSigningIdentity(r.context.vault, r.context.actor, a.cpf, current.crm!);
+        const common = {
+          patientId: a.snapshot.patientId,
+          consultationId: a.snapshot.consultationId,
+          notes: "",
+          resultText: "",
+        };
+        const evidence = Buffer.from(
+          JSON.stringify({
+            version: 1,
+            provider: a.mode,
+            policyOid: result.policyOid,
+            sourceId: a.sourceId,
+            sourceKind: a.kind,
+            sourceHead: a.snapshot.head,
+            patientHead: a.snapshot.patientHead,
+            sourceSha256: a.prepared!.sourceSha256,
+            pdfSha256: pdfHash,
+            contentSha256: result.contentSha256,
+            certificateSha256: result.certificateSha256,
+            verifiedAt: result.verifiedAt,
+            signatureId: result.signatureId,
+            crm: current.crm,
+            professionalRegistration: a.mode === "vidaas" ? "operator-configured" : "self-declared",
+            ...result.evidence,
+          }),
+          "utf8",
+        );
+        try {
+          const archived = r.documents.createArchive({
+            ...common,
+            documentType: "other",
+            title: "Evidência de validação de assinatura ICP-Brasil",
+            fileName: "evidencia-assinatura.txt",
+            mimeType: "text/plain",
+            sizeBytes: evidence.length,
+            contentBase64: evidence.toString("base64"),
+          });
+          const detached = detachedCms
+            ? r.documents.createArchive({
+                ...common,
+                documentType: "other",
+                title: "Assinatura digital destacada (CAdES)",
+                fileName: "documento-assinado.p7s",
+                mimeType: "application/pkcs7-signature",
+                sizeBytes: detachedCms.length,
+                contentBase64: detachedCms.toString("base64"),
+              })
+            : null;
+          const document = r.documents.createArchive(
+            {
+              ...common,
+              documentType: "pdf",
+              title: detached
+                ? "Documento clínico com assinatura destacada"
+                : "Documento clínico assinado ICP-Brasil",
+              fileName: "documento-assinado.pdf",
+              mimeType: "application/pdf",
+              sizeBytes: signedPdf.length,
+              contentBase64: signedPdf.toString("base64"),
+            },
+            {
+              provider: a.mode,
+              policyOid: result.policyOid,
+              sourceKind: a.kind,
+              sourceId: a.sourceId,
+              sourceHead: a.snapshot.head,
+              patientHead: a.snapshot.patientHead,
+              sha256: pdfHash,
+              ...(detached ? { detachedSignatureDocumentId: detached.id } : {}),
+              contentSha256: result.contentSha256,
+              certificateSha256: result.certificateSha256,
+              evidenceDocumentId: archived.id,
+              signerUserId: current.userId,
+              verifiedAt: result.verifiedAt,
+            },
+          );
+          return {
+            documentId: document.id,
+            sha256: pdfHash,
+            ...(detached ? { detachedSignatureDocumentId: detached.id } : {}),
+          };
+        } finally {
+          evidence.fill(0);
+        }
+      }),
+      201,
+    );
+  };
   app.post("/api/vidaas/attempts/:id/finish", async (c) => {
     const a = find(c),
       config = readConfig();
@@ -240,7 +448,7 @@ export function registerNativeVidaasRoutes(
       }),
     )(await c.req.json());
     await run(c, "clinical:write", (r) => check(r, c, a, config));
-    if (a.phase !== "authorized" || !a.provider || !a.prepared || !config)
+    if (a.mode !== "vidaas" || a.phase !== "authorized" || !a.provider || !a.prepared || !config)
       throw new AppError("Autorização indisponível.", 409);
     a.phase = "signing";
     let pdf: Buffer | undefined;
@@ -254,77 +462,7 @@ export function registerNativeVidaasRoutes(
         result.contentSha256 !== a.prepared.contentSha256
       )
         throw new Error("PDF mismatch");
-      const signedPdf = pdf;
-      return c.json(
-        await run(c, "clinical:write", (r) => {
-          const current = check(r, c, a, readConfig());
-          const common = {
-            patientId: a.snapshot.patientId,
-            consultationId: a.snapshot.consultationId,
-            notes: "",
-            resultText: "",
-          };
-          const evidence = Buffer.from(
-            JSON.stringify({
-              version: 1,
-              provider: "vidaas",
-              policyOid: result.policyOid,
-              sourceId: a.sourceId,
-              sourceKind: a.kind,
-              sourceHead: a.snapshot.head,
-              patientHead: a.snapshot.patientHead,
-              sourceSha256: a.prepared!.sourceSha256,
-              pdfSha256: parsed.sha256,
-              contentSha256: result.contentSha256,
-              certificateSha256: result.certificateSha256,
-              verifiedAt: result.verifiedAt,
-              signatureId: result.signatureId,
-              ...result.evidence,
-            }),
-            "utf8",
-          );
-          try {
-            const archived = r.documents.createArchive({
-              ...common,
-              documentType: "other",
-              title: "Evidência de validação de assinatura ICP-Brasil",
-              fileName: "evidencia-assinatura.txt",
-              mimeType: "text/plain",
-              sizeBytes: evidence.length,
-              contentBase64: evidence.toString("base64"),
-            });
-            const document = r.documents.createArchive(
-              {
-                ...common,
-                documentType: "pdf",
-                title: "Documento clínico assinado ICP-Brasil",
-                fileName: "documento-assinado.pdf",
-                mimeType: "application/pdf",
-                sizeBytes: signedPdf.length,
-                contentBase64: signedPdf.toString("base64"),
-              },
-              {
-                provider: "vidaas",
-                policyOid: result.policyOid,
-                sourceKind: a.kind,
-                sourceId: a.sourceId,
-                sourceHead: a.snapshot.head,
-                patientHead: a.snapshot.patientHead,
-                sha256: parsed.sha256,
-                contentSha256: result.contentSha256,
-                certificateSha256: result.certificateSha256,
-                evidenceDocumentId: archived.id,
-                signerUserId: current.userId,
-                verifiedAt: result.verifiedAt,
-              },
-            );
-            return { documentId: document.id, sha256: parsed.sha256 };
-          } finally {
-            evidence.fill(0);
-          }
-        }),
-        201,
-      );
+      return await archiveSigned(c, a, pdf, parsed.sha256, result);
     } catch {
       throw new AppError(
         "Assinatura não arquivada: autorização, certificado, PDF ou versão inválidos.",
@@ -332,6 +470,87 @@ export function registerNativeVidaasRoutes(
       );
     } finally {
       pdf?.fill(0);
+      remove(a);
+    }
+  });
+  app.post("/api/vidaas/attempts/:id/serpro-hash", async (c) => {
+    const a = find(c);
+    const input = Schema.decodeUnknownSync(
+      Schema.Struct({
+        reviewed: Schema.Literal(true),
+        algorithm: Schema.Literals(["sha256", "sha512"]),
+      }),
+    )(await c.req.json());
+    await run(c, "clinical:write", (r) => check(r, c, a, readConfig()));
+    if (a.mode !== "serpro" || a.phase !== "prepared" || !a.original)
+      throw new AppError("Autorização indisponível.", 409);
+    a.phase = "authorized";
+    return c.json({ digest: createHash(input.algorithm).update(a.original).digest("base64") });
+  });
+  app.post("/api/vidaas/attempts/:id/finish-local", async (c) => {
+    const a = find(c);
+    const input = Schema.decodeUnknownSync(
+      Schema.Union([
+        Schema.Struct({
+          provider: Schema.Literal("windows"),
+          reviewed: Schema.Literal(true),
+          fingerprint: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u)),
+        }),
+        Schema.Struct({
+          provider: Schema.Literal("serpro"),
+          cmsBase64: Schema.String.check(Schema.isMaxLength(1400000)),
+        }),
+      ]),
+    )(await c.req.json());
+    await run(c, "clinical:write", (r) => check(r, c, a, readConfig()));
+    if (
+      a.mode !== input.provider ||
+      !a.prepared ||
+      (input.provider === "windows" ? a.phase !== "prepared" : a.phase !== "authorized")
+    )
+      throw new AppError("Autorização indisponível.", 409);
+    a.phase = "signing";
+    let pdf: Buffer | undefined, cms: Buffer | undefined;
+    try {
+      if (input.provider === "windows") {
+        const cert = (await local.list()).find((item) => item.fingerprint === input.fingerprint);
+        if (!cert || icpCertificateCpf(cert.certificate) !== a.cpf)
+          throw new Error("Certificate mismatch");
+        const trust = await local.trust(cert.certificate);
+        const result = await createPadesCms(
+          a.prepared.content,
+          cert.certificate,
+          a.cpf,
+          trust,
+          (attributes) => local.sign(input.fingerprint, attributes),
+        );
+        pdf = a.prepared.embed(result.cms);
+        const parsed = await extractClinicalPdfSignature(pdf);
+        if (!parsed.content.equals(a.prepared.content) || !parsed.cms.equals(result.cms))
+          throw new Error("PDF mismatch");
+        return await archiveSigned(c, a, pdf, parsed.sha256, { ...result, signatureId: a.id });
+      }
+      if (!a.original) throw new Error("Missing source");
+      cms = Buffer.from(input.cmsBase64, "base64");
+      if (cms.toString("base64") !== input.cmsBase64) throw new Error("Invalid CMS");
+      const result = await verifySerproDetached(a.original, cms, a.cpf, local.trust);
+      pdf = Buffer.from(a.original);
+      return await archiveSigned(
+        c,
+        a,
+        pdf,
+        createHash("sha256").update(pdf).digest("hex"),
+        { ...result, signatureId: a.id },
+        cms,
+      );
+    } catch {
+      throw new AppError(
+        "Assinatura local recusada: certificado, LCR, assinatura ou versão inválidos.",
+        409,
+      );
+    } finally {
+      pdf?.fill(0);
+      cms?.fill(0);
       remove(a);
     }
   });

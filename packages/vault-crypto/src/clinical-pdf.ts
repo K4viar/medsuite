@@ -77,6 +77,7 @@ export async function prepareClinicalPdf(input: Uint8Array, signerName: string, 
     invalid();
   const doc = await PDFDocument.load(input, { throwOnInvalidObject: true, updateMetadata: false });
   validateStatic(doc);
+  doc.setKeywords([doc.getKeywords() ?? "", "pluma-signing-" + randomBytes(32).toString("hex")]);
   const ctx = doc.context;
   const page = doc.getPages()[0]!;
   const marker = "Pluma" + randomBytes(8).toString("hex");
@@ -147,6 +148,42 @@ export async function prepareClinicalPdf(input: Uint8Array, signerName: string, 
         "ascii",
       );
       return output;
+    },
+    clear() {
+      pdf.fill(0);
+      content.fill(0);
+    },
+  };
+}
+
+/** Prepare the exact detached-signature payload. The random metadata commitment prevents a
+ * previously signed PDF from being replayed for another clinical revision or authorization. */
+export async function prepareDetachedClinicalPdf(input: Uint8Array) {
+  if (
+    input.length < 32 ||
+    input.length > maximumPdf - 65536 ||
+    !Buffer.from(input.subarray(0, 5)).equals(Buffer.from("%PDF-"))
+  )
+    invalid();
+  const doc = await PDFDocument.load(input, { throwOnInvalidObject: true, updateMetadata: false });
+  validateStatic(doc);
+  doc.setKeywords([doc.getKeywords() ?? "", "pluma-signing-" + randomBytes(32).toString("hex")]);
+  const pdf = Buffer.from(
+    await doc.save({
+      useObjectStreams: false,
+      addDefaultPage: false,
+      updateFieldAppearances: false,
+    }),
+  );
+  if (pdf.length > maximumPdf) invalid();
+  const content = Buffer.from(pdf);
+  return {
+    pdf,
+    content,
+    sourceSha256: sha256(input),
+    contentSha256: sha256(content),
+    embed(_cms: Uint8Array): Buffer {
+      return invalid();
     },
     clear() {
       pdf.fill(0);

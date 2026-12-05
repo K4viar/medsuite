@@ -315,8 +315,13 @@ export function PatientDocumentsPanel({
               {document.notes ? <p>{document.notes}</p> : null}
               {document.signedPdf && (
                 <p className="text-xs text-clinical-muted break-all">
-                  ICP-Brasil · VIDaaS · Validado em{" "}
-                  {new Date(document.signedPdf.verifiedAt).toLocaleString("pt-BR")}
+                  ICP-Brasil ·{" "}
+                  {document.signedPdf.provider === "serpro"
+                    ? "SERPRO · assinatura destacada"
+                    : document.signedPdf.provider === "windows"
+                      ? "Certificado do Windows"
+                      : "VIDaaS"}{" "}
+                  · Validado em {new Date(document.signedPdf.verifiedAt).toLocaleString("pt-BR")}
                   <br />
                   SHA-256: {document.signedPdf.sha256}
                   <br />

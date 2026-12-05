@@ -59,7 +59,7 @@ function oidText(value: unknown): string {
   return value.valueBlock.toString();
 }
 
-function checkIdentity(leaf: Certificate, cpf: string) {
+function identityCpf(leaf: Certificate): string {
   const san = leaf.extensions?.filter((ext) => ext.extnID === "2.5.29.17") ?? [];
   if (san.length !== 1) invalid();
   const matches = children(decode(new Uint8Array(san[0]!.extnValue.getValue())))
@@ -78,11 +78,12 @@ function checkIdentity(leaf: Certificate, cpf: string) {
         : "";
   // The legacy individual-certificate OtherName starts with ddmmaaaa then CPF.
   // Also accept a CPF-only value when the authority uses the modern minimized form.
-  if (
-    !/^\d{11}$/u.test(cpf) ||
-    (text !== cpf && (!/^\d{19,}[\s\d]*$/u.test(text) || text.slice(8, 19) !== cpf))
-  )
-    invalid();
+  const cpf = /^\d{11}$/u.test(text)
+    ? text
+    : /^\d{19,}[\s\d]*$/u.test(text)
+      ? text.slice(8, 19)
+      : "";
+  if (!cpf) return invalid();
   const policies = leaf.extensions?.find((ext) => ext.extnID === "2.5.29.32");
   if (!policies) invalid();
   const values = new CertificatePolicies({
@@ -90,13 +91,17 @@ function checkIdentity(leaf: Certificate, cpf: string) {
   });
   if (
     !values.certificatePolicies.some((item) =>
-      /^2\.16\.76\.1\.2\.3\.[0-9.]+$/u.test(item.policyIdentifier),
+      /^2\.16\.76\.1\.2\.(?:1|3)(?:\.[0-9]+)+$/u.test(item.policyIdentifier),
     )
   )
     invalid();
   const keyUsage = leaf.extensions?.find((ext) => ext.extnID === "2.5.29.15");
   const bits = keyUsage && decode(new Uint8Array(keyUsage.extnValue.getValue()));
   if (!(bits instanceof asn1.BitString) || !(bits.valueBlock.valueHexView[0]! & 0xc0)) invalid();
+  return cpf;
+}
+export function icpCertificateCpf(der: Uint8Array) {
+  return identityCpf(new Certificate({ schema: decode(der, 32768) }));
 }
 
 export interface PadesTrust {
@@ -124,7 +129,7 @@ async function trustedChain(der: Uint8Array, cpf: string, trust: PadesTrust, at:
     (x509.publicKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
   )
     return invalid();
-  checkIdentity(leaf, cpf);
+  if (identityCpf(leaf) !== cpf) return invalid();
   const roots = trust.roots.map((value) => new Certificate({ schema: decode(value, 32768) }));
   const intermediates = trust.intermediates.map(
     (value) => new Certificate({ schema: decode(value, 32768) }),
@@ -266,6 +271,97 @@ export async function createPadesCms(
     evidence: {
       chain: chain.path.map((cert) => Buffer.from(cert.toSchema().toBER()).toString("base64")),
       crls: [...chain.used].map((crl) => Buffer.from(crl.toSchema().toBER()).toString("base64")),
+    },
+  };
+}
+
+const cadesPolicies = new Map([
+  ["2.16.76.1.7.1.1.2.2", "0f6fa2c6281981716c95c79899039844523b1c61c2c962289cdac7811feee29e"],
+  ["2.16.76.1.7.1.1.2.3", "b16e88bbf77322a67995b79078778ed3d0ea7c88587b6f6d518b715e8f76a3d5"],
+]);
+export async function verifySerproDetached(
+  content: Uint8Array,
+  cms: Uint8Array,
+  cpf: string,
+  resolveTrust: (leaf: Uint8Array, certificates: readonly Uint8Array[]) => Promise<PadesTrust>,
+  at = new Date(),
+) {
+  if (at.getTime() >= Date.parse("2029-03-02T00:00:00Z")) return invalid();
+  const info = new ContentInfo({ schema: decode(cms) });
+  if (info.contentType !== ContentInfo.SIGNED_DATA) return invalid();
+  const data = new SignedData({ schema: info.content }),
+    signer = data.signerInfos[0];
+  if (
+    data.signerInfos.length !== 1 ||
+    !signer ||
+    data.encapContentInfo.eContent !== undefined ||
+    data.encapContentInfo.eContentType !== oid.data
+  )
+    return invalid();
+  const attrs = signer.signedAttrs?.attributes ?? [];
+  const attribute = (type: string) => {
+    const matches = attrs.filter((item) => item.type === type);
+    if (matches.length !== 1 || matches[0]!.values.length !== 1) return invalid();
+    return matches[0]!.values[0];
+  };
+  const alg = signer.digestAlgorithm.algorithmId;
+  const algorithm =
+    alg === oid.sha256 ? "sha256" : alg === "2.16.840.1.101.3.4.2.3" ? "sha512" : null;
+  const digest = attribute(oid.digest);
+  if (
+    !algorithm ||
+    !(digest instanceof asn1.OctetString) ||
+    !Buffer.from(digest.getValue()).equals(createHash(algorithm).update(content).digest()) ||
+    oidText(attribute(oid.contentType)) !== oid.data
+  )
+    return invalid();
+  const policy = children(attribute(oid.policy)),
+    policyOid = oidText(policy[0]);
+  if (policyOid !== "2.16.76.1.7.1.1.2.2" && policyOid !== "2.16.76.1.7.1.1.2.3") return invalid();
+  const expected = cadesPolicies.get(policyOid);
+  const policyHash = children(policy[1]),
+    policyAlgorithm = children(policyHash[0]),
+    digestValue = policyHash[1];
+  if (
+    !expected ||
+    oidText(policyAlgorithm[0]) !== oid.sha256 ||
+    !(digestValue instanceof asn1.OctetString) ||
+    Buffer.from(digestValue.getValue()).toString("hex") !== expected
+  )
+    return invalid();
+  const verified = await data.verify({
+    signer: 0,
+    data: ab(content),
+    checkChain: false,
+    extendedMode: true,
+  });
+  if (!verified.signatureVerified || !verified.signerCertificate) return invalid();
+  const cert = Buffer.from(verified.signerCertificate.toSchema().toBER());
+  const ess = children(children(children(attribute(oid.ess))[0])[0]);
+  const explicit = ess[0] instanceof asn1.Sequence;
+  if (explicit && oidText(children(ess[0])[0]) !== oid.sha256) return invalid();
+  const certDigest = ess[explicit ? 1 : 0];
+  if (
+    !(certDigest instanceof asn1.OctetString) ||
+    !Buffer.from(certDigest.getValue()).equals(hash(cert))
+  )
+    return invalid();
+  const candidates = (data.certificates ?? [])
+    .filter((item) => item instanceof Certificate)
+    .map((item) => Buffer.from(item.toSchema().toBER()));
+  const trust = await resolveTrust(cert, candidates);
+  const chain = await trustedChain(cert, cpf, trust, at);
+  return {
+    certificateSha256: hash(cert).toString("hex"),
+    contentSha256: hash(content).toString("hex"),
+    policyOid:
+      policyOid === "2.16.76.1.7.1.1.2.2"
+        ? ("2.16.76.1.7.1.1.2.2" as const)
+        : ("2.16.76.1.7.1.1.2.3" as const),
+    verifiedAt: at.toISOString(),
+    evidence: {
+      chain: chain.path.map((item) => Buffer.from(item.toSchema().toBER()).toString("base64")),
+      crls: [...chain.used].map((item) => Buffer.from(item.toSchema().toBER()).toString("base64")),
     },
   };
 }
