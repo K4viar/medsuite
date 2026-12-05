@@ -151,7 +151,7 @@ No automatic destruction of signed clinical history is introduced. Indefinite re
 
 ### Selective clinical archives
 
-Automatic backup policy can choose a full operational snapshot or an encrypted selective
+Independent schedules and destinations support both a full operational snapshot and an encrypted selective
 clinical archive (`.pepclinical`). The selective profile independently includes or excludes
 raw transcript facts, drafts and scheduling data. The default selective profile excludes all
 three. Patient identity and clinical records, approved encounter documents and subsequent
@@ -165,10 +165,10 @@ Earlier approved versions remain in the history. This approval is not an ICP-Bra
 medical signature. Existing symbolic signatures on issued documents are not upgraded by backup.
 
 Selective archives store compressed authenticated encrypted objects with vault-scoped
-deduplication and immutable signed manifests. Keep the manifest and the entire
+deduplication and immutable signed manifests. Changed roots link to the preceding manifest SHA-256; unchanged roots, profile and recovery envelope reuse the existing manifest. Clinical versions are not automatically rotated. Keep the manifest and the entire
 `.pluma-clinical-v1` repository directory together. A selective archive cannot restore the live
-vault, credentials or settings. Manual complete backups under selective policy go to the
-local `full-recovery` directory and are not replicated to selective destinations. Keep
+vault, credentials or settings. Complete backups use their own configured primary and mirrors, defaulting to local
+`full-recovery` when no separate routine is configured. Overlapping destinations are refused. Keep
 separate complete recovery copies, and do not externally sync the live vault or its parent.
 
 Offline verification is available with `bun run vault:clinical-archive verify --archive PATH`

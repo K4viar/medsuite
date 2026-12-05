@@ -34,6 +34,8 @@ const SnapshotResult = Schema.Struct({
   repository: Schema.optional(Schema.Boolean),
   clinicalArchive: Schema.optional(Schema.Boolean),
   clinicalProfile: Schema.optional(ClinicalArchiveProfileSchema),
+  observedThroughGlobalSeq: Schema.optional(Count),
+  unchanged: Schema.optional(Schema.Boolean),
   replicaDirectories: Schema.optional(Schema.Array(Schema.String)),
   pendingReplicas: Schema.optional(Count),
   pruned: Schema.optional(Count),
@@ -143,7 +145,10 @@ export const NativeJobStateSchema = Schema.Struct({
   revision: NativeRevisionSchema,
 });
 export type NativeJobState = Schema.Schema.Type<typeof NativeJobStateSchema>;
-export const NativeSnapshotCreateInputSchema = Schema.Struct({ requestId: UuidString });
+export const NativeSnapshotCreateInputSchema = Schema.Struct({
+  requestId: UuidString,
+  kind: Schema.optionalKey(Schema.Literals(["clinical", "recovery"])),
+});
 export const nativeRestoreUploadMaxBytes = 64 * 1024 * 1024;
 export const NativeRestorePreflightInputSchema = Schema.Struct({
   requestId: UuidString,
@@ -164,7 +169,20 @@ const BackupRetention = Schema.Struct({
   weekly: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 104 })),
   monthly: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 120 })),
 });
+const RecoveryRoutine = Schema.Struct({
+  enabled: Schema.Boolean,
+  intervalMinutes: Schema.Int.check(Schema.isBetween({ minimum: 5, maximum: 10080 })),
+  intervalEnabled: Schema.Boolean,
+  dailyAt: Schema.NullOr(Schema.String.check(Schema.isPattern(/^(?:[01]\d|2[0-3]):[0-5]\d$/u))),
+  onClose: Schema.Boolean,
+  onLock: Schema.Boolean,
+  directory: BackupPath,
+  mirrorDirectories: Schema.Array(BackupPath).check(Schema.isMaxLength(8)),
+  deduplicate: Schema.Boolean,
+  retention: Schema.NullOr(BackupRetention),
+});
 const BackupRoutineFields = {
+  recoveryRoutine: Schema.optional(Schema.NullOr(RecoveryRoutine)),
   clinicalArchive: Schema.optional(Schema.NullOr(ClinicalArchiveProfileSchema)),
   timestamp: Schema.optional(
     Schema.NullOr(

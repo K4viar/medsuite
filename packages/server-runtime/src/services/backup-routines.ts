@@ -20,7 +20,10 @@ export function successfulSnapshots(jobs: readonly QueuedJobSummary[]): Snapshot
       (job): job is SnapshotJob => job.status === "succeeded" && job.result?.type === "snapshot",
     )
     .toSorted(
-      (a, b) => b.result.checkpoint.throughGlobalSeq - a.result.checkpoint.throughGlobalSeq,
+      (a, b) =>
+        (b.result.observedThroughGlobalSeq ?? b.result.checkpoint.throughGlobalSeq) -
+          (a.result.observedThroughGlobalSeq ?? a.result.checkpoint.throughGlobalSeq) ||
+        b.createdAt.localeCompare(a.createdAt),
     );
 }
 
@@ -75,7 +78,8 @@ export function backupDue(input: {
       Boolean(job.result.clinicalArchive) === Boolean(policy.clinicalArchive),
   );
 
-  const sequence = latest?.result.checkpoint.throughGlobalSeq ?? -1;
+  const sequence =
+    latest?.result.observedThroughGlobalSeq ?? latest?.result.checkpoint.throughGlobalSeq ?? -1;
   const last = latest ? Date.parse(latest.completedAt ?? latest.createdAt) : 0;
   const lastAttempt = jobs[0];
   if (trigger === "close" || trigger === "lock")

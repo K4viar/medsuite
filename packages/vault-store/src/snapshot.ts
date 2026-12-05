@@ -30,6 +30,8 @@ export interface SnapshotReceipt {
   readonly repository?: boolean;
   readonly clinicalArchive?: boolean;
   readonly clinicalProfile?: ClinicalArchiveProfile;
+  readonly observedThroughGlobalSeq?: number;
+  readonly unchanged?: boolean;
 }
 export interface RestoreSnapshotOptions {
   readonly sha256?: string;

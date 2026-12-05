@@ -139,6 +139,19 @@ export function PrintPage({ kind, id }: { kind: PrintKind; id: string }) {
           Imprimir/PDF
         </Button>
       </div>
+      <p className="no-print mb-4 text-xs text-slate-600">
+        O PDF gerado ainda não tem assinatura ICP-Brasil. Para assinatura externa, salve o PDF,
+        utilize o{" "}
+        <a
+          href="https://assinar-com.vidaas.com.br/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          portal oficial VIDaaS
+        </a>{" "}
+        e confira o resultado antes de anexá-lo ao prontuário.
+      </p>
       {sharing && shareableDocs.length > 0 ? (
         <ShareSignedDocumentsDialog
           patientName={patientData.fullName}

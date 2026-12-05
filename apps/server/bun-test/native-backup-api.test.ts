@@ -656,6 +656,23 @@ test("selective automatic archive preserves approved versions and amendments, ex
   expect(combined).not.toContain("UNAPPROVED_SENTINEL");
   expect(combined).not.toContain("RAW_TRANSCRIPT_SENTINEL");
   expect(combined).not.toContain("NOT_APPROVED");
+  const repeatResponse = await api.send("/api/vault/snapshots", "POST", {
+    requestId: crypto.randomUUID(),
+    kind: "clinical",
+  });
+  expect(repeatResponse.status).toBe(202);
+  const repeat = await completed(api, (await repeatResponse.json()).jobId);
+  expect(repeat).toMatchObject({
+    status: "succeeded",
+    result: {
+      type: "snapshot",
+      unchanged: true,
+      sha256: info.sha256,
+      fileName: done.result.fileName,
+    },
+  });
+  expect(readdirSync(primary).filter((name) => name.endsWith(".pepclinical"))).toHaveLength(1);
+  expect(readdirSync(mirror).filter((name) => name.endsWith(".pepclinical"))).toHaveLength(1);
   await expect(verifyClinicalArchive(replica, "WRONG_SYNTHETIC_PASSPHRASE")).rejects.toThrow();
   const repository = join(mirror, ".pluma-clinical-v1", info.vaultId);
   const object = readdirSync(repository, { recursive: true, withFileTypes: true }).find((entry) =>
@@ -684,4 +701,78 @@ test("selective automatic archive preserves approved versions and amendments, ex
   });
   expect(preflight.status).toBe(202);
   expect((await completed(api, (await preflight.json()).jobId)).status).toBe("failed");
+}, 30000);
+
+test("clinical history and full recovery run independently at disjoint destinations", async () => {
+  const api = await fixture();
+  await api.patient();
+  const clinical = join(api.directory, "history");
+  const recovery = join(api.directory, "recovery");
+  const clinicalMirror = join(api.directory, "history-mirror");
+  const recoveryMirror = join(api.directory, "recovery-mirror");
+  mkdirSync(clinicalMirror);
+  mkdirSync(recoveryMirror);
+  const routine = {
+    enabled: true,
+    intervalMinutes: 60,
+    intervalEnabled: true,
+    dailyAt: null,
+    onClose: false,
+    onLock: false,
+    directory: recovery,
+    mirrorDirectories: [recoveryMirror],
+    deduplicate: false,
+    retention: null,
+  };
+  const policy = {
+    enabled: true,
+    intervalMinutes: 5,
+    intervalEnabled: true,
+    directory: clinical,
+    mirrorDirectories: [clinicalMirror],
+    clinicalArchive: { transcripts: false, drafts: false, scheduling: false },
+    recoveryRoutine: routine,
+  };
+  expect(
+    (
+      await api.send("/api/vault/backup-policy", "PATCH", {
+        ...policy,
+        recoveryRoutine: { ...routine, directory: clinicalMirror },
+      })
+    ).status,
+  ).toBe(400);
+  expect((await api.send("/api/vault/backup-policy", "PATCH", policy)).status).toBe(200);
+  const tick = () =>
+    api.runtime.runPromise(Effect.flatMap(NativeBackupService, (service) => service.scheduled));
+  const first = await tick();
+  if (!first) throw new Error("Missing clinical job");
+  const saved = await completed(api, first.id);
+  if (saved.result?.type !== "snapshot") throw new Error("Missing clinical archive");
+  expect(saved.result.clinicalArchive).toBe(true);
+  const second = await tick();
+  if (!second) throw new Error("Missing recovery job");
+  const full = await completed(api, second.id);
+  if (full.result?.type !== "snapshot") throw new Error("Missing recovery snapshot");
+  expect(full.result.clinicalArchive).toBe(false);
+  expect(existsSync(join(recovery, full.result.fileName))).toBe(true);
+  expect(existsSync(join(recoveryMirror, full.result.fileName))).toBe(true);
+  expect(existsSync(join(clinical, full.result.fileName))).toBe(false);
+  expect(existsSync(join(clinicalMirror, saved.result.fileName))).toBe(true);
+  expect(await tick()).toBeNull();
+  await api.patient("52998224725");
+  const response = await api.send("/api/vault/snapshots", "POST", {
+    requestId: crypto.randomUUID(),
+    kind: "clinical",
+  });
+  expect(response.status).toBe(202);
+  const changed = await completed(api, (await response.json()).jobId);
+  if (changed.result?.type !== "snapshot") throw new Error("Missing second clinical archive");
+  expect(changed.result.unchanged).toBe(false);
+  expect(changed.result.sha256).not.toBe(saved.result.sha256);
+  const info = await verifyClinicalArchive(
+    join(clinical, changed.result.fileName),
+    nativeSyntheticPassphrase,
+  );
+  expect(info.parent).toBe(saved.result.sha256);
+  expect(readdirSync(clinical).filter((name) => name.endsWith(".pepclinical"))).toHaveLength(2);
 }, 30000);

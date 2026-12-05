@@ -254,7 +254,10 @@ export function registerNativeBackupRoutes(
         await c.req.json(),
       );
     if (
-      (body.directory || body.mirrorDirectories !== undefined || body.timestamp !== undefined) &&
+      (body.directory ||
+        body.mirrorDirectories !== undefined ||
+        body.timestamp !== undefined ||
+        body.recoveryRoutine !== undefined) &&
       !localHostRequest(c, input.baseUrl)
     ) {
       const current = await run(
@@ -265,6 +268,9 @@ export function registerNativeBackupRoutes(
       if (
         (body.timestamp !== undefined &&
           JSON.stringify(body.timestamp) !== JSON.stringify(current.timestamp ?? null)) ||
+        (body.recoveryRoutine !== undefined &&
+          JSON.stringify(body.recoveryRoutine) !==
+            JSON.stringify(current.recoveryRoutine ?? null)) ||
         (body.directory && resolve(body.directory) !== resolve(current.directory)) ||
         (body.mirrorDirectories !== undefined &&
           JSON.stringify(body.mirrorDirectories) !==

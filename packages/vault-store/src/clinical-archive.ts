@@ -59,6 +59,7 @@ const ManifestSchema = Schema.Struct({
   profile: ClinicalArchiveProfileSchema,
   facts: Index,
   blobs: Index,
+  parent: Schema.optionalKey(Hash),
 });
 type Manifest = typeof ManifestSchema.Type;
 export type ClinicalArchiveProfile = Manifest["profile"];
@@ -285,6 +286,7 @@ export function publishClinicalArchive(
   select: (fact: DecodedFact) => boolean,
   level: number,
   signal?: AbortSignal,
+  previous?: { path: string; sha256: string },
 ) {
   return vault.readConsistently(() => {
     const identity = vault.clinicalArchiveIdentity();
@@ -362,13 +364,43 @@ export function publishClinicalArchive(
           throw new VaultError("integrity");
         blobIndex.add({ kind: "blob", objects });
       }
+      const facts = factIndex.finish(),
+        blobRoots = blobIndex.finish();
+      let parent: string | undefined;
+      if (previous) {
+        const prior = readManifest(previous.path);
+        if (
+          sha(prior.encoded) !== previous.sha256 ||
+          prior.manifest.vaultId !== identity.vaultId ||
+          prior.manifest.publicKey !== identity.publicKey ||
+          prior.manifest.checkpoint.throughGlobalSeq > identity.checkpoint.throughGlobalSeq
+        )
+          throw new VaultError("integrity");
+        parent = previous.sha256;
+        if (
+          canonicalBytes(prior.manifest.facts).equals(canonicalBytes(facts)) &&
+          canonicalBytes(prior.manifest.blobs).equals(canonicalBytes(blobRoots)) &&
+          canonicalBytes(prior.manifest.profile).equals(canonicalBytes(profile)) &&
+          canonicalBytes(prior.manifest.recovery).equals(canonicalBytes(identity.recovery))
+        )
+          return {
+            path: previous.path,
+            sha256: previous.sha256,
+            checkpoint: prior.manifest.checkpoint,
+            clinicalArchive: true as const,
+            clinicalProfile: profile,
+            observedThroughGlobalSeq: identity.checkpoint.throughGlobalSeq,
+            unchanged: true,
+          };
+      }
       const body = Buffer.from(
         JSON.stringify({
           version: 1,
           ...identity,
           profile,
-          facts: factIndex.finish(),
-          blobs: blobIndex.finish(),
+          facts,
+          blobs: blobRoots,
+          ...(parent && { parent }),
         }),
       );
       if (body.length > maximumManifest - 5000) throw new VaultError("input");
@@ -394,6 +426,8 @@ export function publishClinicalArchive(
         checkpoint: identity.checkpoint,
         clinicalArchive: true as const,
         clinicalProfile: profile,
+        observedThroughGlobalSeq: identity.checkpoint.throughGlobalSeq,
+        unchanged: false,
       };
     });
   });
@@ -491,6 +525,7 @@ export async function verifyClinicalArchive(
       publicKey: manifest.publicKey,
       checkpoint: manifest.checkpoint,
       profile: manifest.profile,
+      parent: manifest.parent ?? null,
       facts,
       blobs,
       sha256: sha(encoded),

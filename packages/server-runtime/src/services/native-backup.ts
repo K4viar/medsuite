@@ -208,6 +208,18 @@ function requirePreservedArchiveHolds(current: Vault, source: ReadonlySet<string
     if (!source.has(hold)) throw new ArchiveHoldConflict();
 }
 
+function recoveryPolicy(policy: NativeBackupPolicy): NativeBackupPolicy | null {
+  if (!policy.clinicalArchive) return policy;
+  if (!policy.recoveryRoutine) return null;
+  return {
+    ...policy,
+    ...policy.recoveryRoutine,
+    clinicalArchive: null,
+    recoveryRoutine: null,
+    afterConsultation: false,
+    timestamp: null,
+  };
+}
 const pendingReplicas = (vault: Vault, policy: NativeBackupPolicy) => {
   const audits = readNativeSystemAudit(vault)
     .filter((entry) => vault.factDeviceId(entry.revision.factId) === vault.deviceId)
@@ -230,12 +242,15 @@ const pendingReplicas = (vault: Vault, policy: NativeBackupPolicy) => {
     if (event.type !== "NativeArtifactReplicationRequested.v1") return [];
     const { artifactId, directory: destination, sha256 } = event.data;
     const artifact = artifacts.get(artifactId);
+    const selected =
+      artifact && isClinicalArchive(artifact.fileName) ? policy : recoveryPolicy(policy);
     if (
       !artifact ||
+      !selected ||
       artifact.sha256 !== sha256 ||
-      !archiveProfilesMatch(artifact.clinicalProfile, policy.clinicalArchive) ||
-      isClinicalArchive(artifact.fileName) !== Boolean(policy.clinicalArchive) ||
-      !(policy.mirrorDirectories ?? []).includes(destination) ||
+      !archiveProfilesMatch(artifact.clinicalProfile, selected.clinicalArchive) ||
+      isClinicalArchive(artifact.fileName) !== Boolean(selected.clinicalArchive) ||
+      !(selected.mirrorDirectories ?? []).includes(destination) ||
       completed.has(JSON.stringify([artifactId, destination, sha256]))
     )
       return [];
@@ -268,14 +283,27 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
       const privateRecovery = resolve(dirname(path), "full-recovery");
       const requireSelectiveDestinations = (policy: NativeBackupPolicy) => {
         if (!policy.clinicalArchive) return;
-        for (const value of [policy.directory, ...(policy.mirrorDirectories ?? [])]) {
-          const target = canonicalPath(value),
-            recovery = canonicalPath(privateRecovery);
-          if (
-            inside(target, recovery) ||
-            inside(recovery, target) ||
-            inside(target, canonicalPath(path))
-          )
+        const clinicalRoots = [policy.directory, ...(policy.mirrorDirectories ?? [])];
+        const fullRoots = [
+          privateRecovery,
+          ...(policy.recoveryRoutine
+            ? [policy.recoveryRoutine.directory, ...policy.recoveryRoutine.mirrorDirectories]
+            : []),
+        ];
+        for (const value of fullRoots) {
+          if (inside(canonicalPath(value), canonicalPath(path)))
+            throw new AppError(
+              "A recuperação operacional precisa ficar fora da pasta ativa do cofre.",
+              400,
+            );
+        }
+        for (const value of clinicalRoots) {
+          const target = canonicalPath(value);
+          const overlaps = fullRoots.some((root) => {
+            const recovery = canonicalPath(root);
+            return inside(target, recovery) || inside(recovery, target);
+          });
+          if (overlaps || inside(target, canonicalPath(path)))
             throw new AppError(
               "Separe o arquivo seletivo da pasta do cofre e das cópias completas locais.",
               400,
@@ -335,6 +363,29 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
           intervalEnabled: saved?.intervalEnabled ?? true,
           deduplicate: saved?.deduplicate ?? false,
           clinicalArchive: saved?.clinicalArchive ?? null,
+          recoveryRoutine: saved?.recoveryRoutine
+            ? {
+                ...saved.recoveryRoutine,
+                ...(suspended && {
+                  enabled: false,
+                  directory: privateRecovery,
+                  mirrorDirectories: [],
+                }),
+              }
+            : saved?.clinicalArchive
+              ? {
+                  enabled: false,
+                  intervalMinutes: 1440,
+                  intervalEnabled: true,
+                  dailyAt: null,
+                  onClose: false,
+                  onLock: false,
+                  directory: privateRecovery,
+                  mirrorDirectories: [],
+                  deduplicate: false,
+                  retention: null,
+                }
+              : null,
           compressionLevel: saved?.compressionLevel ?? 6,
           timestamp: suspended ? null : (saved?.timestamp ?? null),
           onLock: saved?.onLock ?? false,
@@ -439,9 +490,12 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
           if (
             !artifactLocal ||
             artifactLocal.type !== "NativeArtifactPublished.v1" ||
-            ![directory, privateRecovery, resolve(policy.directory)].includes(
-              resolve(artifactLocal.data.directory),
-            )
+            ![
+              directory,
+              privateRecovery,
+              resolve(policy.directory),
+              ...(policy.recoveryRoutine ? [resolve(policy.recoveryRoutine.directory)] : []),
+            ].includes(resolve(artifactLocal.data.directory))
           )
             throw new AppError("Cópia indisponível neste computador.", 404);
           const target = join(artifactLocal.data.directory, artifactLocal.data.fileName);
@@ -467,7 +521,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
             actor,
             "vault.snapshot.create",
             data.requestId,
-            { automatic },
+            { automatic, kind: data.kind ?? null },
             (report) =>
               Effect.gen(function* () {
                 yield* report({
@@ -483,36 +537,71 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                   access(actor, (vault, current) => {
                     const configured = getPolicy(vault, current);
                     requireSelectiveDestinations(configured);
+                    const kind =
+                      data.kind ??
+                      (automatic && configured.clinicalArchive ? "clinical" : "recovery");
+                    if (kind === "clinical" && !configured.clinicalArchive)
+                      throw new AppError(
+                        "Configure o arquivo de prontuários antes de criar uma versão.",
+                        409,
+                      );
                     const policy =
-                      !automatic && configured.clinicalArchive
-                        ? {
+                      kind === "clinical"
+                        ? configured
+                        : (recoveryPolicy(configured) ?? {
                             ...configured,
                             directory: privateRecovery,
                             mirrorDirectories: [],
                             clinicalArchive: null,
-                          }
-                        : configured;
+                            recoveryRoutine: null,
+                          });
+                    if (automatic && !policy.enabled)
+                      throw new AppError("Rotina de backup desativada.", 409);
                     mkdirSync(policy.directory, { recursive: true, mode: 0o700 });
                     return {
-                      prepared:
-                        automatic && policy.clinicalArchive
-                          ? (() => {
-                              const receipt = publishClinicalArchive(
-                                vault,
-                                policy.directory,
-                                policy.clinicalArchive,
-                                selectClinicalArchiveFacts(policy.clinicalArchive),
-                                policy.compressionLevel ?? 6,
-                              );
-                              return {
-                                publish: (_signal?: AbortSignal): Promise<SnapshotReceipt> =>
-                                  Promise.resolve(receipt),
-                                close: () => Promise.resolve(),
-                              };
-                            })()
-                          : prepareSnapshot(vault, workDirectory, policy.directory, {
-                              repository: automatic && policy.deduplicate === true,
-                            }),
+                      prepared: policy.clinicalArchive
+                        ? (() => {
+                            const previous = readNativeSystemAudit(vault).find(
+                              ({ event }) =>
+                                event.type === "NativeArtifactPublished.v1" &&
+                                event.data.checkpoint.vaultId === vault.vaultId &&
+                                event.data.checkpoint.signerDeviceId === vault.deviceId &&
+                                event.data.directory === policy.directory &&
+                                archiveProfilesMatch(
+                                  event.data.clinicalProfile,
+                                  policy.clinicalArchive,
+                                ) &&
+                                isClinicalArchive(event.data.fileName) &&
+                                existsSync(join(event.data.directory, event.data.fileName)),
+                            );
+                            const prior =
+                              previous?.event.type === "NativeArtifactPublished.v1"
+                                ? {
+                                    path: join(
+                                      previous.event.data.directory,
+                                      previous.event.data.fileName,
+                                    ),
+                                    sha256: previous.event.data.sha256,
+                                  }
+                                : undefined;
+                            const receipt = publishClinicalArchive(
+                              vault,
+                              policy.directory,
+                              policy.clinicalArchive,
+                              selectClinicalArchiveFacts(policy.clinicalArchive),
+                              policy.compressionLevel ?? 6,
+                              undefined,
+                              prior,
+                            );
+                            return {
+                              publish: (_signal?: AbortSignal): Promise<SnapshotReceipt> =>
+                                Promise.resolve(receipt),
+                              close: () => Promise.resolve(),
+                            };
+                          })()
+                        : prepareSnapshot(vault, workDirectory, policy.directory, {
+                            repository: automatic && policy.deduplicate === true,
+                          }),
                       deviceId: vault.deviceId,
                       policy,
                     };
@@ -554,6 +643,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                   if (
                     automatic &&
                     remaining === 0 &&
+                    !snapshot.clinicalArchive &&
                     snapshotPolicy.retention &&
                     getPolicy(vault, current).updatedAt === snapshotPolicy.updatedAt
                   ) {
@@ -620,6 +710,10 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                     repository: snapshot.repository ?? false,
                     clinicalArchive: snapshot.clinicalArchive ?? false,
                     ...(snapshot.clinicalProfile && { clinicalProfile: snapshot.clinicalProfile }),
+                    ...(snapshot.observedThroughGlobalSeq !== undefined && {
+                      observedThroughGlobalSeq: snapshot.observedThroughGlobalSeq,
+                    }),
+                    ...(snapshot.unchanged !== undefined && { unchanged: snapshot.unchanged }),
                     replicaDirectories: snapshotPolicy.mirrorDirectories ?? [],
                     pendingReplicas: remaining,
                     pruned,
@@ -631,7 +725,9 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                   total: 2,
                   message: remaining
                     ? "Cópia local publicada; replicação pendente."
-                    : "Cópia autenticada e publicada.",
+                    : snapshot.unchanged
+                      ? "Sem alterações clínicas; versão existente verificada."
+                      : "Cópia autenticada e publicada.",
                 });
                 return result;
               }),
@@ -1020,13 +1116,19 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
               Effect.try({
                 try: () => {
                   const record = getClinicalRecord(vault, "backupPolicy", vault.vaultId);
-                  if (!record?.entity.enabled) return null;
+                  if (!record) return null;
                   const actor = authorize(vault, {
                     id: record.entity.ownerUserId,
                     name: record.entity.ownerName,
                     role: "admin",
                   });
-                  const policy = getPolicy(vault, actor);
+                  const configured = getPolicy(vault, actor);
+                  const policies = [
+                    configured,
+                    ...(configured.clinicalArchive && recoveryPolicy(configured)
+                      ? [recoveryPolicy(configured)!]
+                      : []),
+                  ];
                   const snapshots = jobs
                     .recoverInterrupted(vault)
                     .filter(
@@ -1036,18 +1138,24 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                     )
                     .map((state) => state.job);
                   if (
-                    !policy.enabled ||
-                    (trigger === "close" && !policy.onClose) ||
-                    (trigger === "lock" && !policy.onLock)
+                    !policies.some(
+                      (policy) =>
+                        policy.enabled &&
+                        (trigger === "tick" ||
+                          (trigger === "close" ? policy.onClose : policy.onLock)),
+                    )
                   )
                     return null;
                   const pending = snapshots.find(
                     (job) => job.status === "queued" || job.status === "running",
                   );
-                  if (trigger !== "tick" && pending) return { actor, pending };
-                  if (
-                    !backupDue({
-                      policy,
+                  if (pending)
+                    return trigger === "tick"
+                      ? null
+                      : { actor, pending, kind: "recovery" as const };
+                  const policy = policies.find((candidate) =>
+                    backupDue({
+                      policy: candidate,
                       jobs: snapshots,
                       consultationSequence: vault.lastFactSequence([
                         "ConsultationCompleted.v1",
@@ -1075,10 +1183,14 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                       ]),
                       now: Date.now(),
                       trigger,
-                    })
-                  )
-                    return null;
-                  return { actor, pending: null };
+                    }),
+                  );
+                  if (!policy) return null;
+                  return {
+                    actor,
+                    pending: null,
+                    kind: policy.clinicalArchive ? ("clinical" as const) : ("recovery" as const),
+                  };
                 },
                 catch: (error) => error,
               }),
@@ -1087,7 +1199,8 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
             return {
               actor: selected.actor,
               job:
-                selected.pending ?? (yield* create(selected.actor, { requestId: newId() }, true)),
+                selected.pending ??
+                (yield* create(selected.actor, { requestId: newId(), kind: selected.kind }, true)),
             };
           }),
         );
@@ -1171,7 +1284,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
           if ((yield* lifecycle.status).state !== "unlocked") return;
           // Await an already queued copy, then check whether newer clinical changes
           // still require a final recovery point.
-          for (let attempt = 0; attempt < 2; attempt++) {
+          for (let attempt = 0; attempt < 4; attempt++) {
             const selected = yield* schedule(trigger);
             if (!selected) return;
             const job = yield* jobs.await(selected.actor, selected.job.id);
@@ -1248,6 +1361,10 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
               const value = Schema.decodeUnknownSync(NativeBackupPolicySchema)({
                 enabled: data.enabled,
                 deduplicate: data.deduplicate ?? prior.deduplicate ?? false,
+                recoveryRoutine:
+                  data.recoveryRoutine === undefined
+                    ? (prior.recoveryRoutine ?? null)
+                    : data.recoveryRoutine,
                 clinicalArchive:
                   data.clinicalArchive === undefined
                     ? (prior.clinicalArchive ?? null)
@@ -1269,7 +1386,57 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                 ownerName: current.name,
                 updatedAt: stampTime(),
               });
+              if (value.recoveryRoutine && !value.clinicalArchive)
+                throw new AppError(
+                  "A rotina operacional separada exige um perfil de prontuários.",
+                  400,
+                );
+              if (value.recoveryRoutine) {
+                normalizeBackupDirectories(
+                  value.recoveryRoutine.directory,
+                  value.recoveryRoutine.mirrorDirectories,
+                  path,
+                );
+                if (
+                  value.recoveryRoutine.enabled &&
+                  !value.recoveryRoutine.intervalEnabled &&
+                  !value.recoveryRoutine.dailyAt &&
+                  !value.recoveryRoutine.onClose &&
+                  !value.recoveryRoutine.onLock
+                )
+                  throw new AppError("Selecione uma rotina de recuperação operacional.", 400);
+              }
               requireSelectiveDestinations(value);
+              const changedDestinations =
+                JSON.stringify([
+                  prior.directory,
+                  prior.mirrorDirectories,
+                  prior.clinicalArchive,
+                  prior.recoveryRoutine?.directory,
+                  prior.recoveryRoutine?.mirrorDirectories,
+                ]) !==
+                JSON.stringify([
+                  value.directory,
+                  value.mirrorDirectories,
+                  value.clinicalArchive,
+                  value.recoveryRoutine?.directory,
+                  value.recoveryRoutine?.mirrorDirectories,
+                ]);
+              if (
+                changedDestinations &&
+                (replicating.size ||
+                  jobs
+                    .recoverInterrupted(vault)
+                    .some(
+                      ({ job }) =>
+                        job.type === "vault.snapshot.create" &&
+                        (job.status === "queued" || job.status === "running"),
+                    ))
+              )
+                throw new AppError(
+                  "Aguarde a cópia em andamento antes de alterar os destinos ou conteúdo.",
+                  409,
+                );
               if (
                 replicating.size &&
                 !archiveProfilesMatch(prior.clinicalArchive, value.clinicalArchive)
