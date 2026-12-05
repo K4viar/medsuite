@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { NativeActorSchema, NativeRevisionSchema } from "./native-patient";
 import { UuidString, ActorIdString, DateTimeString } from "./schema";
-import { NativeCheckpointSchema } from "./vault-jobs";
+import { ClinicalArchiveProfileSchema, NativeCheckpointSchema } from "./vault-jobs";
 import { DeltaSummarySchema } from "./vault-delta";
 
 import { ExternalPrescriptionConsent } from "./rx/provider";
@@ -73,11 +73,12 @@ export const NativeSystemEventSchema = Schema.Union([
     data: Schema.Struct({
       artifactId: UuidString,
       fileName: Schema.String.check(
-        Schema.isPattern(/^[a-f0-9-]+-g[0-9]+-[a-f0-9]{64}\.pepvault$/u),
+        Schema.isPattern(/^[a-f0-9-]+-g[0-9]+-[a-f0-9]{64}\.(?:pepvault|pepclinical)$/u),
       ),
       directory: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096)),
       sha256: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u)),
       checkpoint: NativeCheckpointSchema,
+      clinicalProfile: Schema.optionalKey(ClinicalArchiveProfileSchema),
     }),
   }),
   Schema.Struct({

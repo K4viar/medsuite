@@ -1012,6 +1012,7 @@ function AdditionalDocument({
   onTrash: () => void;
 }) {
   const [snapshot, setSnapshot] = useState(document);
+  const [approvalReason, setApprovalReason] = useState("");
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { toast } = useToast();
   const [title, setTitle] = useState(document.title);
@@ -1035,11 +1036,12 @@ function AdditionalDocument({
   });
   const proposal = assist.variables === content ? assist.data : undefined;
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (action?: "certify" | "amend") =>
       updateEncounterDocument(consultationId, document.id, {
         title: title.trim(),
         contentJson: content,
         expectedUpdatedAt: snapshot.updatedAt,
+        ...(action && { approval: { action, reason: approvalReason.trim() } }),
       }),
     onMutate: () => {
       onBusy(true);
@@ -1050,6 +1052,7 @@ function AdditionalDocument({
         tone: "success",
       });
       setSnapshot(saved);
+      setApprovalReason("");
       setContent(saved.contentJson);
       setTitle(saved.title);
       setDirty(false);
@@ -1060,7 +1063,8 @@ function AdditionalDocument({
       onBusy(false);
     },
   });
-  const canSave = canWrite && dirty && Boolean(title.trim()) && !save.isPending;
+  const canSave =
+    canWrite && !snapshot.certification && dirty && Boolean(title.trim()) && !save.isPending;
   const saveDocument = save.mutate;
   useEffect(() => {
     const saveActiveDocument = () => {
@@ -1104,7 +1108,7 @@ function AdditionalDocument({
                 Renomear
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={save.isPending}
+                disabled={save.isPending || Boolean(snapshot.certification)}
                 onClick={async () => {
                   if (
                     await confirm({
@@ -1188,9 +1192,41 @@ function AdditionalDocument({
       )}
       {canWrite && (
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button disabled={!canSave} onClick={() => saveDocument()}>
-            {save.isPending ? "Salvando..." : "Salvar documento"}
-          </Button>
+          {!snapshot.certification && (
+            <Button disabled={!canSave} onClick={() => saveDocument()}>
+              {save.isPending ? "Salvando..." : "Salvar documento"}
+            </Button>
+          )}
+          <div className="grid w-full gap-2">
+            <p className="text-sm text-clinical-muted">
+              {snapshot.certification
+                ? `Versão aprovada ${snapshot.certification.version}. Alterações geram adendo, sem substituir a versão anterior.`
+                : "Rascunho. A aprovação registra a versão no histórico assinado do cofre; não equivale a assinatura ICP-Brasil."}
+            </p>
+            <Field
+              label={
+                snapshot.certification ? "Justificativa do adendo" : "Justificativa da aprovação"
+              }
+            >
+              <Textarea
+                value={approvalReason}
+                maxLength={500}
+                onChange={(e) => setApprovalReason(e.target.value)}
+              />
+            </Field>
+            <Button
+              disabled={
+                save.isPending ||
+                !title.trim() ||
+                !richTextToPlainText(content).trim() ||
+                approvalReason.trim().length < 5 ||
+                (Boolean(snapshot.certification) && !dirty)
+              }
+              onClick={() => saveDocument(snapshot.certification ? "amend" : "certify")}
+            >
+              {snapshot.certification ? "Aprovar adendo" : "Aprovar versão final"}
+            </Button>
+          </div>
           <Button
             type="button"
             variant="secondary"

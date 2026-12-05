@@ -18,6 +18,7 @@ import { compressSnapshot, expandSnapshot } from "./backup-format";
 import type { SignedCheckpoint } from "./format";
 import { openVault } from "./vault";
 import type { Vault } from "./vault";
+import type { ClinicalArchiveProfile } from "./clinical-archive";
 export interface SnapshotRestoreReceipt extends SnapshotReceipt {
   readonly sourceSha256: string;
 }
@@ -27,6 +28,8 @@ export interface SnapshotReceipt {
   readonly sha256: string;
   readonly checkpoint: SignedCheckpoint;
   readonly repository?: boolean;
+  readonly clinicalArchive?: boolean;
+  readonly clinicalProfile?: ClinicalArchiveProfile;
 }
 export interface RestoreSnapshotOptions {
   readonly sha256?: string;

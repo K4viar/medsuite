@@ -133,6 +133,8 @@ export const clinicalRecordDefinitions = {
     [
       "EncounterDocumentCreated.v1",
       "EncounterDocumentUpdated.v1",
+      "EncounterDocumentCertified.v1",
+      "EncounterDocumentAmended.v1",
       "EncounterDocumentTrashed.v1",
       "EncounterDocumentRestored.v1",
     ],
@@ -411,6 +413,14 @@ export function prepareClinicalRecord<K extends ClinicalRecordKind>(
   validateLongitudinalRecord(entity, input.entityId, actor, input.previous ?? null, input.type);
   const type = input.type ?? (input.previous ? (events[1] ?? events[0]) : events[0]);
   validateArchiveGovernance(entity, actor, input.previous, type);
+  validateDocumentApproval(
+    entity,
+    actor,
+    input.previous,
+    type,
+    input.reason,
+    input.tombstone ?? false,
+  );
   if (!events.includes(type) || (input.tombstone && !allowsTombstone))
     throw new ClinicalFactError("invalid-fact");
   const payload = Schema.decodeUnknownSync(Payload, { onExcessProperty: "error" })({
@@ -460,6 +470,14 @@ export function reduceClinicalRecord(
       fact.content.type,
     );
     validateArchiveGovernance(entity, payload.actor, previous, fact.content.type);
+    validateDocumentApproval(
+      entity,
+      payload.actor,
+      previous,
+      fact.content.type,
+      payload.reason,
+      payload.tombstone,
+    );
     if ("id" in entity && entity.id !== payload.entityId)
       throw new ClinicalFactError("invalid-fact");
     if (
@@ -520,6 +538,51 @@ export function clinicalRecordJson(record: ClinicalRecord): JsonValue {
 export function readClinicalRecordPayload(value: unknown) {
   const payload = Schema.decodeUnknownSync(Payload, { onExcessProperty: "error" })(value);
   return { ...payload, entity: parseClinicalEntity(payload.kind, payload.entity) };
+}
+
+const equivalentEncounterDocument = Schema.toEquivalence(encounterDocumentSchema);
+function validateDocumentApproval(
+  entity: ClinicalEntity,
+  actor: NativeActor,
+  previous: ClinicalRecord | null,
+  type: string,
+  reason: string,
+  tombstone: boolean,
+): void {
+  if (!type.startsWith("EncounterDocument")) return;
+  const next = Schema.decodeUnknownSync(encounterDocumentSchema)(entity);
+  const original = previous
+    ? Schema.decodeUnknownSync(encounterDocumentSchema)(previous.entity)
+    : null;
+  const approval = next.certification;
+  const prior = original?.certification;
+  if (type === "EncounterDocumentCertified.v1" || type === "EncounterDocumentAmended.v1") {
+    if (
+      !original ||
+      previous?.deleted ||
+      tombstone ||
+      !approval ||
+      approval.approvedByUserId !== actor.id ||
+      approval.approvedAt !== next.updatedAt ||
+      approval.reason !== reason ||
+      Date.parse(next.updatedAt) <= Date.parse(original.updatedAt) ||
+      (type === "EncounterDocumentCertified.v1" ? prior !== undefined : !prior) ||
+      approval.version !== (prior?.version ?? 0) + 1 ||
+      !equivalentEncounterDocument(
+        {
+          ...original,
+          title: next.title,
+          kind: next.kind,
+          contentJson: next.contentJson,
+          renderedHtml: next.renderedHtml,
+          updatedAt: next.updatedAt,
+          certification: approval,
+        },
+        next,
+      )
+    )
+      throw new ClinicalFactError("invalid-fact");
+  } else if (approval || prior) throw new ClinicalFactError("invalid-fact");
 }
 
 const equivalentDocument = Schema.toEquivalence(patientDocumentSchema);

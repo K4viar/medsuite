@@ -427,6 +427,8 @@ const auditTypeLabels: Readonly<Partial<Record<string, string>>> = {
   "ExamRequestCreated.v1": "Solicitação de exame emitida",
   "ExamRequestUpdated.v1": "Solicitação de exame atualizada",
   "ExamRequestReviewed.v1": "Solicitação de exame revisada",
+  "EncounterDocumentCertified.v1": "Documento aprovado pelo profissional",
+  "EncounterDocumentAmended.v1": "Adendo aprovado pelo profissional",
   "PatientDocumentArchived.v1": "Documento do paciente arquivado",
   "PatientDocumentRetentionReviewed.v1": "Política de guarda do áudio revisada",
   "PatientDocumentLegalHoldPlaced.v1": "Preservação legal do áudio ativada",

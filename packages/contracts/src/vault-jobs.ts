@@ -17,14 +17,23 @@ export const NativeCheckpointSchema = Schema.Struct({
   signerDeviceId: UuidString,
   signature: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{4412}$/u)),
 });
+export const ClinicalArchiveProfileSchema = Schema.Struct({
+  transcripts: Schema.Boolean,
+  drafts: Schema.Boolean,
+  scheduling: Schema.Boolean,
+});
 const SnapshotResult = Schema.Struct({
   type: Schema.Literal("snapshot"),
   artifactId: UuidString,
-  fileName: Schema.String.check(Schema.isPattern(/^[a-f0-9-]+-g[0-9]+-[a-f0-9]{64}\.pepvault$/u)),
+  fileName: Schema.String.check(
+    Schema.isPattern(/^[a-f0-9-]+-g[0-9]+-[a-f0-9]{64}\.(?:pepvault|pepclinical)$/u),
+  ),
   sha256: Sha256,
   checkpoint: NativeCheckpointSchema,
   automatic: Schema.optional(Schema.Boolean),
   repository: Schema.optional(Schema.Boolean),
+  clinicalArchive: Schema.optional(Schema.Boolean),
+  clinicalProfile: Schema.optional(ClinicalArchiveProfileSchema),
   replicaDirectories: Schema.optional(Schema.Array(Schema.String)),
   pendingReplicas: Schema.optional(Count),
   pruned: Schema.optional(Count),
@@ -156,6 +165,7 @@ const BackupRetention = Schema.Struct({
   monthly: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 120 })),
 });
 const BackupRoutineFields = {
+  clinicalArchive: Schema.optional(Schema.NullOr(ClinicalArchiveProfileSchema)),
   timestamp: Schema.optional(
     Schema.NullOr(
       Schema.Struct({

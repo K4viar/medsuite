@@ -1,4 +1,4 @@
-import { isRepositoryManifest } from "@medsuite/vault-store";
+import { isClinicalArchive, isRepositoryManifest } from "@medsuite/vault-store";
 import { UuidString } from "@medsuite/contracts/schema";
 import { NativeJobSummarySchema } from "@medsuite/contracts/vault-jobs";
 import type { Context, Hono } from "hono";
@@ -93,7 +93,7 @@ export function registerNativeBackupRoutes(
         return yield* (yield* NativeBackupService).artifact(actor, id);
       }),
     );
-    if (isRepositoryManifest(artifact.path))
+    if (isClinicalArchive(artifact.path) || isRepositoryManifest(artifact.path))
       throw new AppError(
         "Esta versão usa um repositório compartilhado. Restaure pelo repositório ou crie uma cópia portátil.",
         409,

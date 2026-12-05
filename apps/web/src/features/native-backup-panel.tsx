@@ -326,7 +326,9 @@ function JobRow({
         </span>
         {artifact ? (
           <div className="flex flex-wrap items-center gap-3">
-            {job.result?.type === "snapshot" && job.result.repository ? (
+            {job.result?.type === "snapshot" && job.result.clinicalArchive ? (
+              <span className="text-clinical-muted">Arquivo clínico seletivo (.pepclinical)</span>
+            ) : job.result?.type === "snapshot" && job.result.repository ? (
               <span className="text-clinical-muted">Versão deduplicada (repositório)</span>
             ) : (
               <a
@@ -338,9 +340,15 @@ function JobRow({
                   : "Baixar .pepvault"}
               </a>
             )}
-            <Button variant="secondary" onClick={() => onRestore(artifact)} disabled={restoreBusy}>
-              Usar na restauração
-            </Button>
+            {!(job.result?.type === "snapshot" && job.result.clinicalArchive) && (
+              <Button
+                variant="secondary"
+                onClick={() => onRestore(artifact)}
+                disabled={restoreBusy}
+              >
+                Usar na restauração
+              </Button>
+            )}
           </div>
         ) : null}
       </div>
@@ -381,6 +389,10 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
   );
 
   const [deduplicate, setDeduplicate] = useState(policy.deduplicate ?? false);
+  const [selective, setSelective] = useState(Boolean(policy.clinicalArchive));
+  const [transcripts, setTranscripts] = useState(policy.clinicalArchive?.transcripts ?? false);
+  const [drafts, setDrafts] = useState(policy.clinicalArchive?.drafts ?? false);
+  const [scheduling, setScheduling] = useState(policy.clinicalArchive?.scheduling ?? false);
   const [compressionLevel, setCompressionLevel] = useState(policy.compressionLevel ?? 6);
   const [onLock, setOnLock] = useState(policy.onLock ?? false);
   const [intervalEnabled, setIntervalEnabled] = useState(policy.intervalEnabled !== false);
@@ -401,6 +413,7 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
       nativeBackups.setPolicy({
         enabled,
         deduplicate,
+        clinicalArchive: selective ? { transcripts, drafts, scheduling } : null,
         compressionLevel,
         onLock,
         intervalEnabled,
@@ -459,9 +472,60 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
           />
           Ativar cópias automáticas
         </label>
+        <Field label="Conteúdo das cópias automáticas">
+          <select
+            value={selective ? "clinical" : "full"}
+            onChange={(event) => setSelective(event.target.value === "clinical")}
+            className="rounded-md border border-clinical-border bg-clinical-surface p-2"
+          >
+            <option value="full">Cofre completo — recuperação operacional</option>
+            <option value="clinical">
+              Arquivo clínico seletivo — documentos aprovados e histórico
+            </option>
+          </select>
+        </Field>
+        {selective && (
+          <div className="grid gap-2 rounded-md border border-clinical-border p-3 text-sm">
+            <p>
+              Prontuário concluído, documentos aprovados e adendos, dados clínicos estruturados,
+              exames, áudios arquivados e suas autorizações são preservados.
+            </p>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={transcripts}
+                onChange={(e) => setTranscripts(e.target.checked)}
+              />{" "}
+              Transcrições brutas
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={drafts}
+                onChange={(e) => setDrafts(e.target.checked)}
+              />{" "}
+              Rascunhos e documentos não aprovados
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={scheduling}
+                onChange={(e) => setScheduling(e.target.checked)}
+              />{" "}
+              Agenda e agendamentos
+            </label>
+            <p className="text-clinical-warning-ink">
+              O arquivo seletivo não restaura contas, configurações ou o cofre operacional. As
+              cópias completas manuais ficam em uma pasta local separada. Preserve a pasta inteira,
+              inclusive .pluma-clinical-v1. A exclusão de uma categoria não remove versões
+              anteriores.
+            </p>
+          </div>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
+            disabled={selective}
             checked={deduplicate}
             onChange={(event) => setDeduplicate(event.target.checked)}
           />

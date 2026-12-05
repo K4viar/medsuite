@@ -65,6 +65,8 @@ export function selectArchiveEvidence(vault: Vault, policy: Policy, timezone: st
   const previous = prior?.event.type === "ArchiveTimestampVerified.v1" ? prior.event.data : null;
   const sequence = vault.lastFactSequence([
     "ConsultationCompleted.v1",
+    "EncounterDocumentCertified.v1",
+    "EncounterDocumentAmended.v1",
     "PatientDocumentArchived.v1",
     "PatientDocumentRetentionReviewed.v1",
     "PatientDocumentLegalHoldPlaced.v1",

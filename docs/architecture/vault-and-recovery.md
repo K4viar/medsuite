@@ -148,3 +148,40 @@ Desktop consultation capture supports optional archival in Opus (12–64 kbps), 
 Optional RFC 3161 timestamping uses a configured HTTPS timestamp authority and explicit trusted certificates. Only a digest of a domain-separated signed vault checkpoint is transmitted, not medical content. The encrypted audit history preserves the verified response, request, checkpoint and trust-anchor fingerprints. Consultation mode batches pending changes on the periodic tick; daily/weekly/monthly mode evaluates after 20:00 local time. A successful timestamp binds the included data to a time no later than issuance, not the truth of the consultation or the exact recording time. Actual ICP-Brasil accreditation, provider credentials, long-term renewal and independent evidence export still require validation. No default authority is contacted.
 
 No automatic destruction of signed clinical history is introduced. Indefinite retention is not a declaration of lawful indefinite retention of every audio recording; purpose, legal basis, withdrawal, lawful disposal of historical copies, and patient rights require separate governance and implementation before production deployment.
+
+### Selective clinical archives
+
+Automatic backup policy can choose a full operational snapshot or an encrypted selective
+clinical archive (`.pepclinical`). The selective profile independently includes or excludes
+raw transcript facts, drafts and scheduling data. The default selective profile excludes all
+three. Patient identity and clinical records, approved encounter documents and subsequent
+amendments, archived documents/audio and their consent/retention events are preserved.
+A transcript excerpt explicitly incorporated into a retained clinical fact remains part of that
+fact. Previously published archives are not retroactively scrubbed.
+
+Encounter document approval creates an attributed, internally signed vault fact. Subsequent
+changes require an explicit amendment with a reason and the expected current revision.
+Earlier approved versions remain in the history. This approval is not an ICP-Brasil qualified
+medical signature. Existing symbolic signatures on issued documents are not upgraded by backup.
+
+Selective archives store compressed authenticated encrypted objects with vault-scoped
+deduplication and immutable signed manifests. Keep the manifest and the entire
+`.pluma-clinical-v1` repository directory together. A selective archive cannot restore the live
+vault, credentials or settings. Manual complete backups under selective policy go to the
+local `full-recovery` directory and are not replicated to selective destinations. Keep
+separate complete recovery copies, and do not externally sync the live vault or its parent.
+
+Offline verification is available with `bun run vault:clinical-archive verify --archive PATH`
+and the recovery passphrase supplied as JSON on stdin (the same input format as vault snapshot
+tooling). Use `--public-key KEY` to pin a separately trusted archive signing key. Without it,
+verification establishes internal consistency, not independently trusted signer identity.
+The explicit `extract --archive PATH --destination NEW_DIRECTORY` operation additionally
+exports decrypted NDJSON facts and original binary blobs to a newly created private directory.
+Treat these as sensitive plaintext. This is an evidence/data extraction tool, not an operational
+vault import or independent qualified-signature validator.
+
+Changing the inclusion policy prevents queued artifacts of another profile from replicating
+to the newly selected destinations. It does not erase prior archives or shared blocks.
+Safe shared-object reclamation, disposal across historical/remote copies, and external
+timestamp-provider validation remain separate work. Archive construction still scans the
+source vault; incremental storage does not imply incremental CPU cost.

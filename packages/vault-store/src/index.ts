@@ -33,3 +33,10 @@ export type { BlobInfo, BlobPurgeOptions, BlobPurgeReport, BlobWriteOptions } fr
 export { exportDelta, inspectDelta, applyDelta } from "./delta";
 export type { PendingStreamConflict } from "./stream-history";
 export { factBlob } from "./delta-storage";
+export {
+  publishClinicalArchive,
+  verifyClinicalArchive,
+  replicateClinicalArchive,
+  isClinicalArchive,
+} from "./clinical-archive";
+export type { ClinicalArchiveProfile } from "./clinical-archive";

@@ -26,6 +26,7 @@ export interface EncryptedEnvelope<V extends 1 | 2 = 1 | 2> {
 }
 
 export type KeyPurpose =
+  | "clinical-archive/v1"
   | "verified-image/v1"
   | "patient-key-wrap/v1"
   | "system-data/v1"

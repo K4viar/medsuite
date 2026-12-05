@@ -1,4 +1,9 @@
-import { isRepositoryManifest, replicateRepositoryImage } from "@medsuite/vault-store";
+import {
+  isClinicalArchive,
+  replicateClinicalArchive,
+  isRepositoryManifest,
+  replicateRepositoryImage,
+} from "@medsuite/vault-store";
 import type { NativeBackupPolicy, QueuedJobSummary } from "@medsuite/contracts/vault-jobs";
 import { AppError } from "@medsuite/shared/errors";
 import { createHash } from "node:crypto";
@@ -45,6 +50,14 @@ function dailyDue(now: number, last: number, dailyAt: string, timezone: string):
   return last === 0 || localClock(last, timezone) < boundary;
 }
 
+export function archiveProfilesMatch(
+  a: NativeBackupPolicy["clinicalArchive"],
+  b: NativeBackupPolicy["clinicalArchive"],
+): boolean {
+  return !a || !b
+    ? !a && !b
+    : a.transcripts === b.transcripts && a.drafts === b.drafts && a.scheduling === b.scheduling;
+}
 export function backupDue(input: {
   policy: NativeBackupPolicy;
   jobs: readonly QueuedJobSummary[];
@@ -56,7 +69,12 @@ export function backupDue(input: {
   const { policy, jobs, now, trigger } = input;
   if (!policy.enabled || jobs.some((job) => job.status === "queued" || job.status === "running"))
     return false;
-  const latest = successfulSnapshots(jobs)[0];
+  const latest = successfulSnapshots(jobs).find(
+    (job) =>
+      archiveProfilesMatch(job.result.clinicalProfile, policy.clinicalArchive) &&
+      Boolean(job.result.clinicalArchive) === Boolean(policy.clinicalArchive),
+  );
+
   const sequence = latest?.result.checkpoint.throughGlobalSeq ?? -1;
   const last = latest ? Date.parse(latest.completedAt ?? latest.createdAt) : 0;
   const lastAttempt = jobs[0];
@@ -131,6 +149,10 @@ export async function replicateBackup(
   if ((await realpath(dirname(source))) === (await realpath(destination)))
     throw new Error("Destinos de backup coincidem.");
   const target = join(destination, basename(source));
+  if (isClinicalArchive(source)) {
+    replicateClinicalArchive(source, target, sha256, signal);
+    return;
+  }
   if (isRepositoryManifest(source)) {
     await replicateRepositoryImage(source, target, sha256, signal);
     return;

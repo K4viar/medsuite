@@ -2129,6 +2129,26 @@ class UnlockedVault {
     }
   }
 
+  withClinicalArchiveKey<A>(work: (key: Buffer) => A): A {
+    this.ensureOpen();
+    return this.withKey("clinical-archive/v1", work);
+  }
+
+  clinicalArchiveIdentity() {
+    return {
+      vaultId: this.vaultId,
+      checkpoint: this.verify().checkpoint,
+      publicKey: this.publicKey,
+      recovery: this.descriptor.recovery,
+    };
+  }
+
+  signClinicalArchiveDigest(digest: Uint8Array): string {
+    this.ensureOpen();
+    if (digest.byteLength !== 32) throw new VaultError("input");
+    return this.sign(Buffer.concat([Buffer.from("pluma/clinical-archive/v1\0"), digest]));
+  }
+
   visitFacts(
     visitor: (
       fact: DecodedFact,

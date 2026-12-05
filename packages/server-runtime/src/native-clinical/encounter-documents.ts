@@ -192,10 +192,16 @@ export class NativeEncounterDocuments {
 
   updateDocument(id: string, input: unknown, consultationId?: string) {
     const current = this.getDocument(id, consultationId);
-    const { expectedUpdatedAt, ...data } = Schema.decodeUnknownSync(
+    const { expectedUpdatedAt, approval, ...data } = Schema.decodeUnknownSync(
       updateEncounterDocumentInputSchema,
     )(input);
     this.context.expected(current.updatedAt, expectedUpdatedAt);
+    if (current.certification ? approval?.action !== "amend" : approval?.action === "amend")
+      throw new AppError(
+        "Documento aprovado exige adendo justificado; rascunho exige aprovação inicial.",
+        409,
+      );
+    const now = this.context.now(current.updatedAt);
     const contentJson = data.contentJson ?? current.contentJson;
     return this.context.save(
       "encounterDocument",
@@ -206,10 +212,27 @@ export class NativeEncounterDocuments {
         kind: data.kind ?? current.kind,
         contentJson,
         renderedHtml: renderRichTextToHtml(contentJson),
-        updatedAt: this.context.now(current.updatedAt),
+        updatedAt: now,
+        ...(approval && {
+          certification: {
+            kind: "clinician_approved" as const,
+            version: (current.certification?.version ?? 0) + 1,
+            approvedAt: now,
+            approvedByUserId: this.context.actor.id,
+            reason: approval.reason,
+          },
+        }),
       },
-      data,
-      { reason: "Documento do atendimento atualizado", type: "EncounterDocumentUpdated.v1" },
+      { ...data, ...(approval && { approval }) },
+      {
+        reason: approval?.reason ?? "Documento do atendimento atualizado",
+        type:
+          approval?.action === "certify"
+            ? "EncounterDocumentCertified.v1"
+            : approval?.action === "amend"
+              ? "EncounterDocumentAmended.v1"
+              : "EncounterDocumentUpdated.v1",
+      },
     );
   }
 
@@ -231,6 +254,8 @@ export class NativeEncounterDocuments {
     const record = this.documentRecord(id, consultationId);
     const current = record.entity;
     if (record.deleted === deleted) return current;
+    if (current.certification)
+      throw new AppError("Documento aprovado não pode ser descartado. Registre um adendo.", 409);
     return this.context.save(
       "encounterDocument",
       id,

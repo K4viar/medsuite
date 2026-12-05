@@ -39,7 +39,7 @@ interface Manifest {
   readonly streamSha256: string;
 }
 
-function readRegular(path: string, maximum: number): Buffer {
+export function readRegular(path: string, maximum: number): Buffer {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
   try {
     const stat = fstatSync(fd);
@@ -112,7 +112,7 @@ function parseManifest(path: string): { manifest: Manifest; encoded: Buffer } {
   return { manifest: m, encoded };
 }
 
-function directory(path: string, create: boolean): string {
+export function directory(path: string, create: boolean): string {
   if (create) {
     try {
       mkdirSync(path, { mode: 0o700 });
@@ -131,7 +131,7 @@ function objectPath(root: string, vaultId: string, id: string, create: boolean):
   return join(directory(join(vault, id.slice(0, 2)), create), id);
 }
 
-function publishBytes(target: string, bytes: Buffer): boolean {
+export function publishBytes(target: string, bytes: Buffer): boolean {
   const matches = () => {
     try {
       if (!readRegular(target, bytes.length).equals(bytes)) throw new VaultError("integrity");
