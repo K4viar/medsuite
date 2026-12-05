@@ -770,7 +770,12 @@ test("consented audio becomes a durable document, survives snapshot restore and 
     streamId: crypto.randomUUID(),
     config: {
       ...config,
-      archive: { consentDocumentId: crypto.randomUUID(), format: "opus-16", attested: true },
+      archive: {
+        consentDocumentId: crypto.randomUUID(),
+        format: "opus-16",
+        attested: true,
+        retention: { mode: "indefinite", justification: "Preservação clínica sintética" },
+      },
     },
   });
   await reaches(() => client.events.some(({ type }) => type === "error"), true);
@@ -779,7 +784,12 @@ test("consented audio becomes a durable document, survives snapshot restore and 
     streamId,
     config: {
       ...config,
-      archive: { consentDocumentId: consentId, format: "opus-16", attested: true },
+      archive: {
+        consentDocumentId: consentId,
+        format: "opus-16",
+        attested: true,
+        retention: { mode: "indefinite", justification: "Preservação clínica sintética" },
+      },
     },
   });
   await reaches(
@@ -812,10 +822,83 @@ test("consented audio becomes a durable document, survives snapshot restore and 
   expect(archived.audioArchive).toMatchObject({
     consentDocumentId: consentId,
     format: "opus-16",
-    retention: "indefinite",
+    retention: { mode: "indefinite", justification: "Preservação clínica sintética" },
     pcmBytes: 8000,
   });
-  const file = await api.send("/api/patient-documents/" + archived.id + "/file");
+  const archivePath = "/api/patient-documents/" + archived.id;
+  const patch = (body: object) => api.send(archivePath, "PATCH", body);
+  const reason = "Preservação de evidência sintética";
+  const review = {
+    action: "retention",
+    expectedUpdatedAt: archived.updatedAt,
+    requestId: crypto.randomUUID(),
+    reason,
+    retention: { mode: "review", reviewDate: "2099-01-01", justification: reason },
+  };
+  const revised = await patch(review);
+  expect(revised.status).toBe(200);
+  const revisedDocument = (await revised.json()).patientDocument;
+  expect(revisedDocument.archiveGovernance).toEqual({
+    retention: review.retention,
+    legalHold: null,
+  });
+  expect(revisedDocument.audioArchive).toEqual(archived.audioArchive);
+  expect((await patch(review)).status).toBe(200);
+  expect((await patch({ ...review, requestId: crypto.randomUUID() })).status).toBe(409);
+  const snapshotBeforeHold = await api.adminSend("/api/vault/snapshots", "POST", {
+    requestId: crypto.randomUUID(),
+  });
+  expect(snapshotBeforeHold.status).toBe(202);
+  const snapshotJobId = (await snapshotBeforeHold.json()).jobId;
+  await reaches(
+    async () => (await (await api.adminSend("/api/jobs/" + snapshotJobId)).json()).job.status,
+    "succeeded",
+  );
+  const oldArtifact = (await (await api.adminSend("/api/jobs/" + snapshotJobId)).json()).job.result
+    .artifactId;
+  const held = await patch({
+    action: "place-hold",
+    expectedUpdatedAt: revisedDocument.updatedAt,
+    requestId: crypto.randomUUID(),
+    reason,
+  });
+  expect(held.status).toBe(200);
+  const heldDocument = (await held.json()).patientDocument;
+  expect(heldDocument.archiveGovernance.legalHold.reason).toBe(reason);
+  const blocked = await api.adminSend("/api/vault/restore/preflight", "POST", {
+    requestId: crypto.randomUUID(),
+    artifactId: oldArtifact,
+    passphrase: nativeSyntheticPassphrase,
+  });
+  expect(blocked.status).toBe(202);
+  const blockedId = (await blocked.json()).jobId;
+  await reaches(
+    async () => (await (await api.adminSend("/api/jobs/" + blockedId)).json()).job.status,
+    "failed",
+  );
+  expect((await (await api.adminSend("/api/jobs/" + blockedId)).json()).job.error).toContain(
+    "preservação legal",
+  );
+  const changedWhileHeld = await patch({
+    ...review,
+    expectedUpdatedAt: heldDocument.updatedAt,
+    requestId: crypto.randomUUID(),
+    retention: { mode: "indefinite", justification: reason },
+  });
+  expect(changedWhileHeld.status).toBe(200);
+  const changedDocument = (await changedWhileHeld.json()).patientDocument;
+  expect(changedDocument.archiveGovernance.legalHold).toEqual(
+    heldDocument.archiveGovernance.legalHold,
+  );
+  const released = await patch({
+    action: "release-hold",
+    expectedUpdatedAt: changedDocument.updatedAt,
+    requestId: crypto.randomUUID(),
+    reason,
+  });
+  expect(released.status).toBe(200);
+  expect((await released.json()).patientDocument.archiveGovernance.legalHold).toBeNull();
+  const file = await api.send(archivePath + "/file");
   expect(file.status).toBe(200);
   const bytes = Buffer.from(await file.arrayBuffer());
   expect(bytes.subarray(0, 4).toString()).toBe("OggS");

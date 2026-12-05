@@ -165,6 +165,12 @@ export function DesktopAudioBar({
   const [archiveFormat, setArchiveFormat] = useState<ArchiveAudioFormat | "temporary">("temporary");
   const [consentId, setConsentId] = useState("");
   const [attested, setAttested] = useState(false);
+  const [retentionMode, setRetentionMode] = useState<"indefinite" | "review">("indefinite");
+  const [reviewDate, setReviewDate] = useState("");
+  const [retentionReason, setRetentionReason] = useState("");
+  const retentionValid =
+    retentionReason.trim().length >= 10 &&
+    (retentionMode === "indefinite" || reviewDate > new Date().toISOString().slice(0, 10));
   const consentDocuments = patientDocuments.filter(
     (document) =>
       document.documentType === "recording_consent" && document.consultationId === encounterId,
@@ -309,6 +315,42 @@ export function DesktopAudioBar({
                   ))}
                 </Select>
               </Field>
+              <Field label="Política de guarda do áudio">
+                <Select
+                  value={retentionMode}
+                  onChange={(event) => {
+                    setRetentionMode(event.target.value === "review" ? "review" : "indefinite");
+                    setAttested(false);
+                  }}
+                >
+                  <option value="indefinite">Indefinida — sem expiração programada</option>
+                  <option value="review">Revisar necessidade de guarda em uma data</option>
+                </Select>
+              </Field>
+              {retentionMode === "review" && (
+                <Field label="Data de revisão da guarda">
+                  <input
+                    type="date"
+                    value={reviewDate}
+                    onChange={(event) => {
+                      setReviewDate(event.target.value);
+                      setAttested(false);
+                    }}
+                  />
+                </Field>
+              )}
+              <Field label="Justificativa da guarda">
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={retentionReason}
+                  onChange={(event) => {
+                    setRetentionReason(event.target.value);
+                    setAttested(false);
+                  }}
+                  className="rounded-md border border-clinical-border bg-clinical-surface p-2"
+                />
+              </Field>
               <label className="flex items-start gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -316,7 +358,7 @@ export function DesktopAudioBar({
                   onChange={(event) => setAttested(event.target.checked)}
                 />
                 Confirmo que conferi a autorização assinada, informei a finalidade clínica e de
-                defesa de direitos, a guarda sem expiração automática e que a recusa não prejudica o
+                defesa de direitos, a política de guarda selecionada e que a recusa não prejudica o
                 atendimento.
               </label>
               <p className="text-xs text-clinical-muted">
@@ -338,7 +380,7 @@ export function DesktopAudioBar({
             (phase === "idle" &&
               (!connected ||
                 hasMicrophone === false ||
-                (archiveFormat !== "temporary" && (!hasConsent || !attested))))
+                (archiveFormat !== "temporary" && (!hasConsent || !attested || !retentionValid))))
           }
           onClick={() => {
             if (phase !== "idle") void capture?.stop();
@@ -346,7 +388,7 @@ export function DesktopAudioBar({
               setDeviceError("");
               sources.current = { microphone: device, display: share };
               if (archiveFormat === "temporary") void capture?.start();
-              else if (hasConsent && attested) {
+              else if (hasConsent && attested && retentionValid) {
                 const format = archiveFormat;
                 setAttested(false);
                 void capture?.start({
@@ -355,7 +397,15 @@ export function DesktopAudioBar({
                   encoding: "pcm_s16le",
                   frameDurationMs: 250,
                   ttlSeconds: 300,
-                  archive: { consentDocumentId: consentId, format, attested: true },
+                  archive: {
+                    consentDocumentId: consentId,
+                    format,
+                    attested: true,
+                    retention:
+                      retentionMode === "indefinite"
+                        ? { mode: "indefinite", justification: retentionReason.trim() }
+                        : { mode: "review", reviewDate, justification: retentionReason.trim() },
+                  },
                 });
               }
             }

@@ -120,6 +120,7 @@ function referenceValidator(vault: Vault) {
         const evidence = document.audioArchive;
         if (
           !evidence ||
+          !document.archiveGovernance ||
           !document.consultationId ||
           evidence.archiveSha256 !== info.digest ||
           evidence.pcmBytes % 2 !== 0 ||
@@ -138,7 +139,8 @@ function referenceValidator(vault: Vault) {
           throw new AppError("Autorização do áudio arquivado inválida.", 400);
         return;
       }
-      if (document.audioArchive) throw new AppError("Metadados de áudio inesperados.", 400);
+      if (document.audioArchive || document.archiveGovernance)
+        throw new AppError("Metadados de áudio inesperados.", 400);
       const bytes = vault.readBlob(document.id);
       try {
         validateDocumentPayload({

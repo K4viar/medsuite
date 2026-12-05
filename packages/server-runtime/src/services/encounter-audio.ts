@@ -181,7 +181,6 @@ const makeEncounterAudio = (options: LiveAudioOptions) =>
                   pcmBytes: encoded.pcmBytes,
                   pcmSha256: encoded.pcmSha256,
                   archiveSha256: encoded.archiveSha256,
-                  retention: "indefinite" as const,
                 };
                 context.save(
                   "patientDocument",
@@ -200,6 +199,7 @@ const makeEncounterAudio = (options: LiveAudioOptions) =>
                     notes:
                       "Registro complementar. A autorização foi atestada pelo profissional; a assinatura do PDF não foi validada automaticamente.",
                     audioArchive: evidence,
+                    archiveGovernance: { retention: request.retention, legalHold: null },
                     createdByUserId: actor.id,
                     createdAt: now,
                     updatedAt: now,
@@ -341,6 +341,11 @@ const makeEncounterAudio = (options: LiveAudioOptions) =>
                   throw new AppError("Identificador de áudio já utilizado.", 409);
                 if (config.archive) {
                   context.writePermission("patientDocument");
+                  if (
+                    config.archive.retention.mode === "review" &&
+                    config.archive.retention.reviewDate <= new Date().toISOString().slice(0, 10)
+                  )
+                    throw new AppError("A data de revisão da guarda deve ser futura.", 400);
                   const consent = context.require(
                     "patientDocument",
                     config.archive.consentDocumentId,

@@ -26,13 +26,14 @@ import {
 } from "@medsuite/contracts/vault-jobs";
 import { validateNativeGraph } from "@medsuite/projections/integrity";
 import { readNativeJob } from "@medsuite/projections/jobs";
-import { getClinicalRecord } from "@medsuite/projections/record";
+import { getClinicalRecord, listClinicalRecords } from "@medsuite/projections/record";
 import {
   nativeSystemAuditReducer,
   nativeVaultReducer,
   readNativeSystemAudit,
 } from "@medsuite/projections/system-audit";
 import { AppError } from "@medsuite/shared/errors";
+import { ArchiveHoldConflict } from "./archive-hold";
 import { newId } from "@medsuite/shared/ids";
 import type { SnapshotReceipt, Vault } from "@medsuite/vault-store";
 import {
@@ -163,6 +164,32 @@ const criticalTypes = [
 
 function stampTime(value = Date.now()) {
   return Schema.decodeUnknownSync(DateTimeString)(new Date(value).toISOString());
+}
+
+function activeArchiveHolds(vault: Vault): Set<string> {
+  const holds = new Set<string>();
+  for (const { entity } of listClinicalRecords(vault, "patientDocument")) {
+    const hold = entity.archiveGovernance?.legalHold;
+    if (!hold || !entity.audioArchive) continue;
+    holds.add(
+      JSON.stringify([
+        vault.vaultId,
+        entity.id,
+        entity.audioArchive.archiveSha256,
+        entity.audioArchive.consentDocumentId,
+        vault.blobInfo(entity.audioArchive.consentDocumentId).digest,
+        hold.placedAt,
+        hold.placedByUserId,
+        hold.reason,
+      ]),
+    );
+  }
+  return holds;
+}
+
+function requirePreservedArchiveHolds(current: Vault, source: ReadonlySet<string>) {
+  for (const hold of activeArchiveHolds(current))
+    if (!source.has(hold)) throw new ArchiveHoldConflict();
 }
 
 const pendingReplicas = (vault: Vault, policy: NativeBackupPolicy) => {
@@ -584,57 +611,63 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                       }
                     }),
                 );
-                const { normalized, verified, sourceSha256 } = yield* Effect.tryPromise({
-                  try: async (signal) => {
-                    let source: Vault | undefined, bytes: Buffer | undefined, digest: string;
-                    const expanded = join(staging, "source.pepvault");
-                    try {
-                      if (!isCurrent()) throw new AppError("Prévia cancelada.", 409);
-                      if (data.uploadId) {
-                        const uploaded = uploads.read(actor.id, data.uploadId);
-                        bytes = uploaded.bytes;
-                        digest = (
-                          await expandSnapshot(bytes, expanded, {
-                            maximumBytes: nativeRestoreUploadMaxBytes,
-                            signal,
-                          })
-                        ).sourceSha256;
-                        if (digest !== uploaded.sha256)
-                          throw new AppError("A cópia enviada foi alterada.", 409);
-                      } else {
-                        if (!sourcePath)
-                          throw new AppError("Arquivo de recuperação indisponível.", 400);
-                        digest = (await expandSnapshot(sourcePath, expanded, { signal }))
-                          .sourceSha256;
-                        if (published && published.sha256 !== digest)
-                          throw new AppError("A cópia publicada foi alterada.", 409);
-                      }
-                      source = await openVault(expanded, data.passphrase, { readonly: true });
-                      source.verifySnapshot();
-                      await validateStoredIdentity(source, true);
-                      if (signal.aborted || !isCurrent())
-                        throw new AppError("Prévia cancelada.", 409);
-                      validateNativeGraph(source);
-                      const state = source.verify(),
-                        manifest = source.verifySnapshot();
-                      const copy = source.createVerifiedCopy(staging, {
-                        snapshot: true,
-                        expectedSnapshotHash: manifest.contentHash,
-                      });
-                      if (sourcePath && fileSha256(sourcePath) !== digest)
-                        throw new AppError("O arquivo mudou durante a verificação.", 409);
-                      return { normalized: copy, verified: state, sourceSha256: digest };
-                    } finally {
+                const { normalized, verified, sourceSha256, sourceHolds } =
+                  yield* Effect.tryPromise({
+                    try: async (signal) => {
+                      let source: Vault | undefined, bytes: Buffer | undefined, digest: string;
+                      const expanded = join(staging, "source.pepvault");
                       try {
-                        source?.close();
+                        if (!isCurrent()) throw new AppError("Prévia cancelada.", 409);
+                        if (data.uploadId) {
+                          const uploaded = uploads.read(actor.id, data.uploadId);
+                          bytes = uploaded.bytes;
+                          digest = (
+                            await expandSnapshot(bytes, expanded, {
+                              maximumBytes: nativeRestoreUploadMaxBytes,
+                              signal,
+                            })
+                          ).sourceSha256;
+                          if (digest !== uploaded.sha256)
+                            throw new AppError("A cópia enviada foi alterada.", 409);
+                        } else {
+                          if (!sourcePath)
+                            throw new AppError("Arquivo de recuperação indisponível.", 400);
+                          digest = (await expandSnapshot(sourcePath, expanded, { signal }))
+                            .sourceSha256;
+                          if (published && published.sha256 !== digest)
+                            throw new AppError("A cópia publicada foi alterada.", 409);
+                        }
+                        source = await openVault(expanded, data.passphrase, { readonly: true });
+                        source.verifySnapshot();
+                        await validateStoredIdentity(source, true);
+                        if (signal.aborted || !isCurrent())
+                          throw new AppError("Prévia cancelada.", 409);
+                        validateNativeGraph(source);
+                        const state = source.verify(),
+                          manifest = source.verifySnapshot();
+                        const copy = source.createVerifiedCopy(staging, {
+                          snapshot: true,
+                          expectedSnapshotHash: manifest.contentHash,
+                        });
+                        if (sourcePath && fileSha256(sourcePath) !== digest)
+                          throw new AppError("O arquivo mudou durante a verificação.", 409);
+                        return {
+                          normalized: copy,
+                          verified: state,
+                          sourceSha256: digest,
+                          sourceHolds: activeArchiveHolds(source),
+                        };
                       } finally {
-                        bytes?.fill(0);
-                        rmSync(expanded, { force: true });
+                        try {
+                          source?.close();
+                        } finally {
+                          bytes?.fill(0);
+                          rmSync(expanded, { force: true });
+                        }
                       }
-                    }
-                  },
-                  catch: (error) => error,
-                });
+                    },
+                    catch: (error) => error,
+                  });
                 yield* report({
                   current: 2,
                   total: 3,
@@ -642,6 +675,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                 });
                 const result = yield* access(actor, (vault) => {
                   if (!isCurrent()) throw new AppError("Prévia cancelada.", 409);
+                  requirePreservedArchiveHolds(vault, sourceHolds);
                   const expiresAt = Date.now() + 20 * 60000;
                   const preview: Preflight = {
                     id,
@@ -794,6 +828,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                         jobId: data.requestId,
                         beforePublish: async (candidate: Vault) => {
                           validateNativeGraph(candidate);
+                          requirePreservedArchiveHolds(held, activeArchiveHolds(candidate));
                           if (
                             candidate.readRequest(data.requestId) ||
                             readNativeJob(candidate, data.requestId)
@@ -928,6 +963,9 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                       consultationSequence: vault.lastFactSequence([
                         "ConsultationCompleted.v1",
                         "PatientDocumentArchived.v1",
+                        "PatientDocumentRetentionReviewed.v1",
+                        "PatientDocumentLegalHoldPlaced.v1",
+                        "PatientDocumentLegalHoldReleased.v1",
                       ]),
                       changeSequence: vault.lastFactSequence([
                         ...criticalTypes,

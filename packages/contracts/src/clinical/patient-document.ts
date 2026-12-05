@@ -1,6 +1,6 @@
 import { withFieldDefault } from "../schema";
 import { Struct, Schema } from "effect";
-import { idSchema, isoDateTimeSchema } from "../shared";
+import { calendarDateSchema, idSchema, isoDateTimeSchema } from "../shared";
 
 export const patientDocumentFileFormats = {
   "application/pdf": [],
@@ -37,10 +37,57 @@ export const ArchiveAudioFormat = Schema.Literals([
   "pcm",
 ]);
 export type ArchiveAudioFormat = typeof ArchiveAudioFormat.Type;
+const RetentionJustification = Schema.String.check(
+  Schema.isMinLength(10),
+  Schema.isMaxLength(500),
+  Schema.makeFilter((value) => value.trim().length >= 10),
+);
+export const ArchiveRetention = Schema.Union([
+  Schema.Struct({ mode: Schema.Literal("indefinite"), justification: RetentionJustification }),
+  Schema.Struct({
+    mode: Schema.Literal("review"),
+    reviewDate: calendarDateSchema,
+    justification: RetentionJustification,
+  }),
+]);
+export type ArchiveRetention = typeof ArchiveRetention.Type;
+export const AudioArchiveGovernance = Schema.Struct({
+  retention: ArchiveRetention,
+  legalHold: Schema.NullOr(
+    Schema.Struct({
+      placedAt: isoDateTimeSchema,
+      placedByUserId: Schema.String,
+      reason: RetentionJustification,
+    }),
+  ),
+});
+export const AudioArchiveGovernanceInput = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("retention"),
+    retention: ArchiveRetention,
+    expectedUpdatedAt: isoDateTimeSchema,
+    requestId: idSchema,
+    reason: RetentionJustification,
+  }),
+  Schema.Struct({
+    action: Schema.Literal("place-hold"),
+    expectedUpdatedAt: isoDateTimeSchema,
+    requestId: idSchema,
+    reason: RetentionJustification,
+  }),
+  Schema.Struct({
+    action: Schema.Literal("release-hold"),
+    expectedUpdatedAt: isoDateTimeSchema,
+    requestId: idSchema,
+    reason: RetentionJustification,
+  }),
+]);
+export type AudioArchiveGovernanceInput = typeof AudioArchiveGovernanceInput.Type;
 export const AudioArchiveRequest = Schema.Struct({
   consentDocumentId: idSchema,
   format: ArchiveAudioFormat,
   attested: Schema.Literal(true),
+  retention: ArchiveRetention,
 });
 export type AudioArchiveRequest = typeof AudioArchiveRequest.Type;
 const AudioArchiveMetadata = Schema.Struct({
@@ -51,7 +98,6 @@ const AudioArchiveMetadata = Schema.Struct({
   pcmBytes: Schema.Int.check(Schema.isGreaterThan(0)),
   pcmSha256: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u)),
   archiveSha256: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u)),
-  retention: Schema.Literal("indefinite"),
 });
 
 export const patientDocumentSchema = Schema.Struct({
@@ -60,6 +106,7 @@ export const patientDocumentSchema = Schema.Struct({
   consultationId: Schema.NullOr(idSchema),
   documentType: patientDocumentTypeSchema,
   audioArchive: Schema.optionalKey(AudioArchiveMetadata),
+  archiveGovernance: Schema.optionalKey(AudioArchiveGovernance),
   title: Schema.String,
   fileName: Schema.String,
   mimeType: Schema.String,

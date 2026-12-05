@@ -66,6 +66,9 @@ export function selectArchiveEvidence(vault: Vault, policy: Policy, timezone: st
   const sequence = vault.lastFactSequence([
     "ConsultationCompleted.v1",
     "PatientDocumentArchived.v1",
+    "PatientDocumentRetentionReviewed.v1",
+    "PatientDocumentLegalHoldPlaced.v1",
+    "PatientDocumentLegalHoldReleased.v1",
   ]);
   if (!sequence || (previous && previous.clinicalSequence >= sequence)) return null;
   if (

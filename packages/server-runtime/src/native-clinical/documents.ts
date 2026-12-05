@@ -12,7 +12,10 @@ import {
   createMedicalCertificateInputSchema,
   updateMedicalCertificateInputSchema,
 } from "@medsuite/contracts/certificate";
-import { createPatientDocumentInputSchema } from "@medsuite/contracts/patient-document";
+import {
+  AudioArchiveGovernanceInput,
+  createPatientDocumentInputSchema,
+} from "@medsuite/contracts/patient-document";
 import type { PatientDocument } from "@medsuite/contracts/patient-document";
 import {
   renalMeasurements,
@@ -431,6 +434,47 @@ export class NativeDocuments {
     } finally {
       bytes.fill(0);
     }
+  }
+  updateArchiveGovernance(id: string, input: unknown) {
+    const data = Schema.decodeUnknownSync(AudioArchiveGovernanceInput, {
+      onExcessProperty: "error",
+    })(input);
+    const replay = this.context.replay("patientDocument", data.requestId, { id, ...data });
+    if (replay) return replay.entity;
+    const current = this.context.require("patientDocument", id).entity;
+    const governance = current.archiveGovernance;
+    if (current.documentType !== "consultation_audio" || !governance)
+      throw new AppError("Somente gravações arquivadas permitem gestão de guarda.", 400);
+    this.context.expected(current.updatedAt, data.expectedUpdatedAt);
+    const now = this.context.now(current.updatedAt);
+    let next: typeof governance;
+    let type: string;
+    if (data.action === "retention") {
+      if (data.retention.mode === "review" && data.retention.reviewDate <= now.slice(0, 10))
+        throw new AppError("A data de revisão da guarda deve ser futura.", 400);
+      next = { ...governance, retention: data.retention };
+      type = "PatientDocumentRetentionReviewed.v1";
+    } else if (data.action === "place-hold") {
+      if (governance.legalHold)
+        throw new AppError("A gravação já está sob preservação legal.", 409);
+      next = {
+        ...governance,
+        legalHold: { placedAt: now, placedByUserId: this.context.actor.id, reason: data.reason },
+      };
+      type = "PatientDocumentLegalHoldPlaced.v1";
+    } else {
+      if (!governance.legalHold)
+        throw new AppError("A gravação não está sob preservação legal.", 409);
+      next = { ...governance, legalHold: null };
+      type = "PatientDocumentLegalHoldReleased.v1";
+    }
+    return this.context.save(
+      "patientDocument",
+      id,
+      { ...current, archiveGovernance: next, updatedAt: now },
+      { id, ...data },
+      { reason: data.reason, requestId: data.requestId, type },
+    );
   }
   createArchive(input: unknown) {
     const data = Schema.decodeUnknownSync(createPatientDocumentInputSchema)(input);
