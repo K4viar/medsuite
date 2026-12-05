@@ -1,3 +1,4 @@
+import { VidaasSigningPanel } from "./vidaas-signing-panel";
 import type { Letterhead } from "@medsuite/contracts/clinical/encounter-documents";
 import { useLocation } from "@tanstack/react-router";
 import { getLetterhead } from "../lib/api/encounter-documents";
@@ -152,6 +153,33 @@ export function PrintPage({ kind, id }: { kind: PrintKind; id: string }) {
         </a>{" "}
         e confira o resultado antes de anexá-lo ao prontuário.
       </p>
+      {kind === "prescription" && prescription.data && (
+        <VidaasSigningPanel
+          key={prescription.data.prescription.updatedAt}
+          kind="prescription"
+          sourceId={id}
+          updatedAt={prescription.data.prescription.updatedAt}
+          patientId={patientId}
+        />
+      )}
+      {kind === "examRequest" && examRequest.data && (
+        <VidaasSigningPanel
+          key={examRequest.data.examRequest.updatedAt}
+          kind="examRequest"
+          sourceId={id}
+          updatedAt={examRequest.data.examRequest.updatedAt}
+          patientId={patientId}
+        />
+      )}
+      {kind === "certificate" && certificate.data && (
+        <VidaasSigningPanel
+          key={certificate.data.medicalCertificate.updatedAt}
+          kind="medicalCertificate"
+          sourceId={id}
+          updatedAt={certificate.data.medicalCertificate.updatedAt}
+          patientId={patientId}
+        />
+      )}
       {sharing && shareableDocs.length > 0 ? (
         <ShareSignedDocumentsDialog
           patientName={patientData.fullName}

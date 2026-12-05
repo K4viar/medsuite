@@ -313,6 +313,16 @@ export function PatientDocumentsPanel({
             <div className="grid gap-2">
               {document.resultText ? <p>{document.resultText}</p> : null}
               {document.notes ? <p>{document.notes}</p> : null}
+              {document.signedPdf && (
+                <p className="text-xs text-clinical-muted break-all">
+                  ICP-Brasil · VIDaaS · Validado em{" "}
+                  {new Date(document.signedPdf.verifiedAt).toLocaleString("pt-BR")}
+                  <br />
+                  SHA-256: {document.signedPdf.sha256}
+                  <br />
+                  Evidência: {document.signedPdf.evidenceDocumentId}
+                </p>
+              )}
               {document.audioArchive && (
                 <p className="text-xs text-clinical-muted">
                   {document.audioArchive.format} ·{" "}

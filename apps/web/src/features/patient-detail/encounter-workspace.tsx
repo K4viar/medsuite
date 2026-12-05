@@ -1,3 +1,4 @@
+import { VidaasSigningPanel } from "../vidaas-signing-panel";
 import type { RxSuggestionContext } from "@medsuite/client-runtime/rx-library";
 import { richTextToPlainText } from "@medsuite/shared/rich-text";
 import { listLibraryTemplates } from "../../lib/api/library";
@@ -1245,6 +1246,18 @@ function AdditionalDocument({
           )}
         </div>
       )}
+      {canWrite &&
+        snapshot.certification &&
+        !dirty &&
+        snapshot.updatedAt === document.updatedAt && (
+          <VidaasSigningPanel
+            key={snapshot.updatedAt}
+            kind="encounterDocument"
+            sourceId={snapshot.id}
+            updatedAt={snapshot.updatedAt}
+            patientId={snapshot.patientId}
+          />
+        )}
       {canWrite && assistOpen && (
         <div className="mt-3 grid gap-3 rounded-lg border border-clinical-border bg-clinical-surface-subtle p-3">
           <Field label="Instrução de revisão (somente proposta; exige aprovação manual)">

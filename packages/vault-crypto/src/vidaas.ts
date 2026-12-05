@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID, X509Certificate } from "node:crypto";
 import { verifyVidaasCms } from "./vidaas-cms";
+import { createPadesCms, type PadesTrust } from "./pades-cms";
 
 const origin = "https://services.integraicp.com.br";
 const limit = 1024 * 1024;
@@ -156,25 +157,30 @@ export class VidaasSigningAttempt {
     return endpoint.href;
   }
 
-  async finish(credential: string, trustedRoots: readonly Uint8Array[]) {
-    if (this.#state !== "pending" || Date.now() >= this.#expires || !trustedRoots.length)
-      return invalid();
+  async #credential(credential: string) {
+    if (this.#state !== "pending" || Date.now() >= this.#expires) return invalid();
     this.#state = "consumed";
     const credentialId = identifier(credential);
     const data = await this.#request(
       "credentials/" + credentialId,
-      new URLSearchParams({
-        secret_data: this.#verifier,
-        secret_type: "code_verifier",
-      }),
+      new URLSearchParams({ secret_data: this.#verifier, secret_type: "code_verifier" }),
     );
     if (
       data.credentialId !== credentialId ||
       !["PENDING_SIGNATURE", "PENDING_SIGNATURES"].includes(String(status(data)))
     )
       return invalid();
-    const cert = certificate(data, this.#cpf);
-    const digest = sha256(this.#content);
+    return { credentialId, cert: certificate(data, this.#cpf) };
+  }
+
+  async #sign(
+    credentialId: string,
+    cert: X509Certificate,
+    content: Uint8Array,
+    policy: "CMS" | "RAW",
+  ) {
+    if (Date.now() >= this.#expires) return invalid();
+    const digest = sha256(content);
     const response = await this.#request("signatures", undefined, {
       credentialId,
       secretType: "code_verifier",
@@ -184,7 +190,7 @@ export class VidaasSigningAttempt {
           contentId: this.#contentId,
           contentDigest: digest.toString("base64"),
           contentDescription: "Documento clínico",
-          signaturePolicy: "CMS",
+          signaturePolicy: policy,
         },
       ],
     });
@@ -198,8 +204,49 @@ export class VidaasSigningAttempt {
     const signed = record(response.signatures[0]);
     if (signed.contentId !== this.#contentId || !binary(signed.contentDigest).equals(digest))
       return invalid();
-    const cms = binary(signed.signedContent);
-    const verified = await verifyVidaasCms(this.#content, cms, cert.raw, trustedRoots);
-    return { ...verified, cms, signatureId: identifier(signed.signatureId) };
+    return { signature: binary(signed.signedContent), signatureId: identifier(signed.signatureId) };
+  }
+
+  async finish(credential: string, trustedRoots: readonly Uint8Array[]) {
+    try {
+      if (!trustedRoots.length) return invalid();
+      const { credentialId, cert } = await this.#credential(credential);
+      const { signature: cms, signatureId } = await this.#sign(
+        credentialId,
+        cert,
+        this.#content,
+        "CMS",
+      );
+      const verified = await verifyVidaasCms(this.#content, cms, cert.raw, trustedRoots);
+      return { ...verified, cms, signatureId };
+    } finally {
+      this.clear();
+    }
+  }
+
+  async finishPades(credential: string, trust: PadesTrust) {
+    try {
+      const { credentialId, cert } = await this.#credential(credential);
+      let signatureId = "";
+      const signed = await createPadesCms(
+        this.#content,
+        cert.raw,
+        this.#cpf,
+        trust,
+        async (attributes) => {
+          const result = await this.#sign(credentialId, cert, attributes, "RAW");
+          signatureId = result.signatureId;
+          return result.signature;
+        },
+      );
+      return { ...signed, signatureId };
+    } finally {
+      this.clear();
+    }
+  }
+
+  clear() {
+    this.#state = "consumed";
+    this.#content.fill(0);
   }
 }

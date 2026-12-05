@@ -775,4 +775,12 @@ test("clinical history and full recovery run independently at disjoint destinati
   );
   expect(info.parent).toBe(saved.result.sha256);
   expect(readdirSync(clinical).filter((name) => name.endsWith(".pepclinical"))).toHaveLength(2);
+  rmSync(join(clinical, changed.result.fileName));
+  const missing = await api.send("/api/vault/snapshots", "POST", {
+    requestId: crypto.randomUUID(),
+    kind: "clinical",
+  });
+  expect(missing.status).toBe(202);
+  expect((await completed(api, (await missing.json()).jobId)).status).toBe("failed");
+  expect(readdirSync(clinical).filter((name) => name.endsWith(".pepclinical"))).toHaveLength(1);
 }, 30000);

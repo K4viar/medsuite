@@ -600,6 +600,14 @@ function validateArchiveGovernance(
   const governance = entity.archiveGovernance;
   if (!previous) {
     if (
+      entity.signedPdf &&
+      (entity.documentType !== "pdf" ||
+        entity.mimeType !== "application/pdf" ||
+        entity.signedPdf.signerUserId !== actor.id ||
+        entity.createdByUserId !== actor.id)
+    )
+      throw new ClinicalFactError("invalid-fact");
+    if (
       eventType !== "PatientDocumentArchived.v1" ||
       (entity.documentType === "consultation_audio"
         ? !entity.audioArchive ||

@@ -35,10 +35,13 @@ import { registerNativeRequestSecurity } from "./native-request-security";
 import { authorize, createNativeRouteAccess, decodeNativeRequest } from "./native-route-access";
 import { registerNativeVaultRoutes } from "./native-vault-routes";
 import { registerLocalResourceRoutes } from "./local-resource-routes";
+import type { VidaasConfiguration } from "./native-vidaas-config";
+import { registerNativeVidaasRoutes } from "./native-vidaas-routes";
 import { discoverServerEndpoints } from "./network-endpoints";
 
 export interface CreateNativeAppInput {
   readonly runtime: NativeRuntime;
+  readonly vidaasConfiguration?: () => VidaasConfiguration | null;
   readonly baseUrl: string;
   readonly webOrigin: string;
   readonly extraOrigins?: readonly string[];
@@ -132,6 +135,7 @@ export function createNativeApp(input: CreateNativeAppInput) {
   };
   registerNativeAssistantRoutes(app, { runtime: input.runtime, actor });
   registerNativeClinicalRoutes(app, runClinical);
+  registerNativeVidaasRoutes(app, runClinical, input.vidaasConfiguration);
   registerNativeOcrRoutes(app, input.runtime, access, runClinical);
   registerNativeEncounterDocRoutes(app, runClinical);
   registerNativeLibraryRoutes(app, runClinical);

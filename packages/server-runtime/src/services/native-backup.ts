@@ -571,8 +571,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                                   event.data.clinicalProfile,
                                   policy.clinicalArchive,
                                 ) &&
-                                isClinicalArchive(event.data.fileName) &&
-                                existsSync(join(event.data.directory, event.data.fileName)),
+                                isClinicalArchive(event.data.fileName),
                             );
                             const prior =
                               previous?.event.type === "NativeArtifactPublished.v1"
@@ -584,6 +583,11 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                                     sha256: previous.event.data.sha256,
                                   }
                                 : undefined;
+                            if (prior && !existsSync(prior.path))
+                              throw new AppError(
+                                "A versão anterior do arquivo clínico está ausente. Restaure-a antes de continuar.",
+                                409,
+                              );
                             const receipt = publishClinicalArchive(
                               vault,
                               policy.directory,

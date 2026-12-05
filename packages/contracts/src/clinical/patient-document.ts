@@ -100,12 +100,50 @@ const AudioArchiveMetadata = Schema.Struct({
   archiveSha256: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u)),
 });
 
+export const signingSourceKind = Schema.Literals([
+  "encounterDocument",
+  "prescription",
+  "examRequest",
+  "medicalCertificate",
+]);
+export type SigningSourceKind = typeof signingSourceKind.Type;
+const hexDigest = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/u));
+const revisionDigest = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u));
+export const SignedClinicalPdf = Schema.Struct({
+  provider: Schema.Literal("vidaas"),
+  policyOid: Schema.Literal("2.16.76.1.7.1.11.1.3"),
+  sourceKind: signingSourceKind,
+  sourceId: idSchema,
+  sourceHead: revisionDigest,
+  patientHead: revisionDigest,
+  sha256: hexDigest,
+  contentSha256: hexDigest,
+  certificateSha256: hexDigest,
+  evidenceDocumentId: idSchema,
+  signerUserId: Schema.String,
+  verifiedAt: isoDateTimeSchema,
+});
+export const prepareClinicalSigningInput = Schema.Struct({
+  kind: signingSourceKind,
+  sourceId: idSchema,
+  expectedUpdatedAt: isoDateTimeSchema,
+  pdfBase64: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(14 * 1024 * 1024)),
+});
+export const clinicalSigningStatus = Schema.Struct({ available: Schema.Boolean });
+export const clinicalSigningPrepared = Schema.Struct({
+  attemptId: idSchema,
+  expiresAt: isoDateTimeSchema,
+});
+export const clinicalSigningAuthorization = Schema.Struct({ authorizationUrl: Schema.String });
+export const clinicalSigningCompleted = Schema.Struct({ documentId: idSchema, sha256: hexDigest });
+
 export const patientDocumentSchema = Schema.Struct({
   id: idSchema,
   patientId: idSchema,
   consultationId: Schema.NullOr(idSchema),
   documentType: patientDocumentTypeSchema,
   audioArchive: Schema.optionalKey(AudioArchiveMetadata),
+  signedPdf: Schema.optionalKey(SignedClinicalPdf),
   archiveGovernance: Schema.optionalKey(AudioArchiveGovernance),
   title: Schema.String,
   fileName: Schema.String,

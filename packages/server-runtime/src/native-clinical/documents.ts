@@ -476,7 +476,7 @@ export class NativeDocuments {
       { reason: data.reason, requestId: data.requestId, type },
     );
   }
-  createArchive(input: unknown) {
+  createArchive(input: unknown, signedPdf?: PatientDocument["signedPdf"]) {
     const data = Schema.decodeUnknownSync(createPatientDocumentInputSchema)(input);
     const replay = this.context.replay("patientDocument", data.requestId, data);
     if (replay) return this.hydrate(replay.entity);
@@ -505,6 +505,7 @@ export class NativeDocuments {
         patientId: data.patientId,
         consultationId: data.consultationId ?? null,
         documentType: data.documentType,
+        ...(signedPdf ? { signedPdf } : {}),
         title: data.title,
         fileName: data.fileName,
         mimeType: data.mimeType,
@@ -518,7 +519,7 @@ export class NativeDocuments {
       },
       data,
       {
-        reason: "Documento clínico arquivado",
+        reason: signedPdf ? "PDF assinado e verificado ICP-Brasil" : "Documento clínico arquivado",
         ...(data.requestId ? { requestId: data.requestId } : {}),
       },
     );
