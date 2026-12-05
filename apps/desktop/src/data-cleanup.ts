@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { storageFolderName } from "@medsuite/shared/local-storage";
 import { isAbsolute, join, relative, resolve } from "node:path";
 
 interface StorageLayout {
@@ -8,53 +9,20 @@ interface StorageLayout {
   platform: NodeJS.Platform;
 }
 
-function storageProfiles(layout: StorageLayout): string[] {
-  return [
-    join(layout.appData, "Pluma Health"),
-    ...(layout.platform === "win32"
-      ? [join(layout.appData, "MedSuite")]
-      : [join(layout.appData, "@medsuite", "desktop")]),
-  ];
-}
-
-function hasState(path: string): boolean {
-  return ["clinic.pepvault", "vault.meta.json", "desktop-config.json", "local-resources.json"].some(
-    (name) => existsSync(join(path, name)),
-  );
-}
-
 export function selectProfile(layout: StorageLayout): string {
-  const [current, ...legacy] = storageProfiles(layout);
-  if (hasState(current!)) return current!;
-  return (
-    legacy.find(hasState) ??
-    (existsSync(current!) ? current! : (legacy.find(existsSync) ?? current!))
-  );
+  return join(layout.appData, storageFolderName(layout.platform));
 }
 
 export function cleanupTargets(layout: StorageLayout, scope: "ai" | "all"): string[] {
-  const profiles = storageProfiles(layout);
-  const dataRoots = ["pluma-health", "pep-local"].map((name) => join(layout.dataHome, name));
-  const managed = [
-    ...profiles.map((profile) => join(profile, "resources")),
-    ...(layout.platform === "win32"
-      ? ["Pluma Health", "MedSuite"].map((name) => join(layout.dataHome, name, "data"))
-      : []),
-  ];
+  const profile = selectProfile(layout);
+  const dataRoot = join(layout.dataHome, storageFolderName(layout.platform));
+  const managed = layout.platform === "win32" ? join(dataRoot, "data") : join(profile, "resources");
   if (scope === "ai")
     return [
-      ...managed.flatMap((root) =>
-        ["models", "runtimes", ".uv-cache"].map((name) => join(root, name)),
-      ),
-      ...dataRoots.flatMap((root) => ["local-ai", "nemotron"].map((name) => join(root, name))),
+      ...["models", "runtimes", ".uv-cache"].map((name) => join(managed, name)),
+      ...["local-ai", "nemotron"].map((name) => join(dataRoot, name)),
     ];
-  return [
-    ...profiles,
-    ...dataRoots,
-    ...(layout.platform === "win32"
-      ? managed.filter((root) => !profiles.some((profile) => root === join(profile, "resources")))
-      : []),
-  ];
+  return [profile, dataRoot];
 }
 
 // Never follow a redirected root or a symbolic-link/junction ancestor. Node's rm

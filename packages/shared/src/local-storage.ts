@@ -13,17 +13,15 @@ export function localDataHome(
       : (env.XDG_DATA_HOME ?? join(home, ".local", "share"));
 }
 
+export function storageFolderName(platform: string): string {
+  return platform === "linux" ? "pluma-health" : "Pluma Health";
+}
+
 export function defaultStoragePath(
   home: string,
   component: string,
   join: Join,
-  exists: (path: string) => boolean,
+  platform: string,
 ): string {
-  const current = join(home, "pluma-health", component);
-  const legacy = join(home, "pep-local", component);
-  if (exists(current)) return current;
-  if (exists(legacy)) return legacy;
-  if (component === "clinic.pepvault" && exists(join(home, "pep-local", "vault.meta.json")))
-    return legacy;
-  return current;
+  return join(home, storageFolderName(platform), component);
 }

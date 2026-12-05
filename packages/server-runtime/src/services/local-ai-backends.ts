@@ -86,7 +86,7 @@ export function defaultLocalAiDirectory(): string {
     localDataHome(process.platform, process.env, homedir(), join),
     "local-ai",
     join,
-    existsSync,
+    process.platform,
   );
 }
 

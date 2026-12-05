@@ -149,7 +149,7 @@ export async function startNativeApplication(options: NativeServerOptions) {
         localDataHome(process.platform, process.env, homedir(), join),
         "nemotron",
         join,
-        existsSync,
+        process.platform,
       ),
   );
   const localAiDirectory = resolve(
@@ -158,7 +158,7 @@ export async function startNativeApplication(options: NativeServerOptions) {
         localDataHome(process.platform, process.env, homedir(), join),
         "local-ai",
         join,
-        existsSync,
+        process.platform,
       ),
   );
   const googleCalendar = options.googleCalendar ?? {
@@ -260,7 +260,7 @@ function defaultVaultPath(): string {
     localDataHome(process.platform, process.env, homedir(), join),
     "clinic.pepvault",
     join,
-    existsSync,
+    process.platform,
   );
 }
 export async function runServerCli(): Promise<void> {

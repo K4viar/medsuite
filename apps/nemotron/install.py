@@ -104,9 +104,8 @@ def main():
         base = Path.home() / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    current = base / "pluma-health" / "nemotron"
-    legacy = base / "pep-local" / "nemotron"
-    target = Path(os.environ.get("PEP_LOCAL_NEMOTRON_DIR") or (legacy if legacy.exists() and not current.exists() else current)).resolve()
+    folder = "pluma-health" if sys.platform.startswith("linux") else "Pluma Health"
+    target = Path(os.environ.get("PEP_LOCAL_NEMOTRON_DIR") or base / folder / "nemotron").resolve()
     models = target / "models"
     target.mkdir(mode=0o700, parents=True, exist_ok=True)
     models.mkdir(mode=0o700, exist_ok=True)

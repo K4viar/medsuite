@@ -105,11 +105,11 @@ as dependências e os arquivos temporários. O painel separa o espaço livre da 
 necessária e acompanha uma instalação por vez. No Linux e macOS, a pasta padrão dos recursos fica
 no perfil do aplicativo, em `resources`.
 
-No Windows, em instalações novas, o perfil do app e o cofre padrão ficam em
-`%APPDATA%\Pluma Health`. A pasta padrão dos artefatos é `%LOCALAPPDATA%\Pluma Health\data`.
-Perfis existentes em `MedSuite` continuam acessíveis, sem mover automaticamente ambientes Python
-ou cofres clínicos. No macOS e Linux, novos perfis usam `Pluma Health`; o servidor independente usa
-`pluma-health` no diretório de dados do sistema e reconhece componentes existentes em `pep-local`.
+No Windows, o perfil do app e o cofre padrão ficam em `%APPDATA%\Pluma Health`, e os recursos em
+`%LOCALAPPDATA%\Pluma Health\data`. No macOS, os dados e o perfil ficam em
+`~/Library/Application Support/Pluma Health`. No Linux, o perfil fica em
+`$XDG_CONFIG_HOME/pluma-health` (padrão `~/.config/pluma-health`) e os dados do servidor ficam em
+`$XDG_DATA_HOME/pluma-health` (padrão `~/.local/share/pluma-health`).
 É possível escolher uma pasta curta e local antes
 de instalar. A seleção rejeita OneDrive e outras pastas sincronizadas. As versões do motor e
 dos pesos são fixadas pelo catálogo do app. Atualizar, reinstalar, voltar à versão anterior e
