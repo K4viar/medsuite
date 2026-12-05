@@ -113,6 +113,7 @@
     "typescript": "catalog:"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
     "typescript": "catalog:"
   },
   "engines": {
