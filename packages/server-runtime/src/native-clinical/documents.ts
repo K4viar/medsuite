@@ -422,7 +422,10 @@ export class NativeDocuments {
     const info = this.context.vault.blobInfo(document.id);
     if (info.scopeId !== document.patientId || info.bytes !== document.sizeBytes)
       throw new AppError("Integridade do documento inválida.", 500);
-    const bytes = this.context.vault.readBlob(document.id);
+    const bytes = this.context.vault.readBlob(
+      document.id,
+      document.documentType === "consultation_audio" ? 240 * 1024 * 1024 : undefined,
+    );
     try {
       return { ...document, contentBase64: bytes.toString("base64") };
     } finally {
@@ -435,6 +438,13 @@ export class NativeDocuments {
     if (replay) return this.hydrate(replay.entity);
     this.context.link(data.patientId, data.consultationId);
     validateDocumentPayload(data);
+    if (
+      data.documentType === "recording_consent" &&
+      (!data.consultationId ||
+        data.mimeType !== "application/pdf" ||
+        !Buffer.from(data.contentBase64, "base64").subarray(0, 5).equals(Buffer.from("%PDF-")))
+    )
+      throw new AppError("Vincule o PDF de autorização assinada ao atendimento.", 400);
     const id = newId(),
       now = this.context.now(),
       bytes = Buffer.from(data.contentBase64, "base64");

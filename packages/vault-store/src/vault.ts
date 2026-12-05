@@ -177,6 +177,12 @@ class UnlockedVault {
   private checkpointTree = new FactMerkleTree();
   private readonly verifiedHeads = new Map<string, ProjectionHead>();
   private blobs: BlobStore | undefined;
+  private compressionLevel = 6;
+
+  setCompressionLevel(level: 3 | 6 | 12 | 22): void {
+    if (![3, 6, 12, 22].includes(level)) throw new VaultError("input");
+    this.compressionLevel = level;
+  }
   private certifiedGraph?: { policy: string; through: number; dataVersion: number };
   private validateGraph?: (since: number | null, source: Vault) => void;
   private sealedLogical?: string;
@@ -865,7 +871,13 @@ class UnlockedVault {
         const key = deriveSubkey(patientKey, this.vaultId, "fact/v1");
         const bytes = canonicalBytes(content, 1048576);
         try {
-          const envelope = seal(key, bytes, factContext(header), header.keyVersion);
+          const envelope = seal(
+            key,
+            bytes,
+            factContext(header),
+            header.keyVersion,
+            this.compressionLevel,
+          );
           const hash = hashEnvelope(factContext(header), envelope);
           record = {
             header,
@@ -1303,6 +1315,7 @@ class UnlockedVault {
         bytes,
         { purpose: "projection/v1", ...metadata },
         header.keyVersion,
+        this.compressionLevel,
       );
       this.registerNonce(header.keyId, "projection/v1", envelope);
       const row = {
@@ -2039,6 +2052,7 @@ class UnlockedVault {
       },
       (keyId, purpose, envelope) => this.registerNonce(keyId, purpose, envelope),
       (keyId, purpose, envelope) => this.requireNonce(keyId, purpose, envelope),
+      () => this.compressionLevel,
     ));
   }
 

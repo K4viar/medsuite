@@ -14,6 +14,22 @@ const verification = Schema.Struct({ verificationId: ActorIdString });
 
 export const NativeSystemEventSchema = Schema.Union([
   Schema.Struct({
+    type: Schema.Literal("ArchiveTimestampVerified.v1"),
+    actor,
+    data: Schema.Struct({
+      checkpoint: NativeCheckpointSchema,
+      clinicalSequence: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+      requestedAt: DateTimeString,
+      generatedAt: DateTimeString,
+      policy: Schema.String,
+      signerSha256: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u)),
+      request: Schema.String.check(Schema.isMaxLength(8192)),
+      response: Schema.String.check(Schema.isMaxLength(180000)),
+      trustAnchorSha256: Schema.Array(Schema.String).pipe(Schema.mutable),
+      revocationEvidenceRequired: Schema.Boolean,
+    }),
+  }),
+  Schema.Struct({
     type: Schema.Literal("DeltaImported.v1"),
     actor,
     data: DeltaSummarySchema,

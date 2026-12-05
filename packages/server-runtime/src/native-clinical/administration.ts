@@ -261,7 +261,14 @@ export class NativeAdministration {
             : event.type === "NativeArtifactReplicated.v1" ||
                 event.type === "NativeArtifactReplicationRequested.v1"
               ? { artifactId: event.data.artifactId, sha256: event.data.sha256 }
-              : { ...event.data };
+              : event.type === "ArchiveTimestampVerified.v1"
+                ? {
+                    generatedAt: event.data.generatedAt,
+                    signerSha256: event.data.signerSha256,
+                    policy: event.data.policy,
+                    throughGlobalSeq: event.data.checkpoint.throughGlobalSeq,
+                  }
+                : { ...event.data };
         if ("patientId" in event.data) {
           patientId = event.data.patientId;
           entityType = "patient";

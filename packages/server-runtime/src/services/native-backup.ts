@@ -1,3 +1,9 @@
+import {
+  acquireArchiveEvidence,
+  saveArchiveEvidence,
+  selectArchiveEvidence,
+  validateTimestampPolicy,
+} from "./archive-evidence";
 import { EncounterAudioService } from "./encounter-audio";
 import { EncounterAiService } from "./encounter-ai";
 import { EncounterCollaboration } from "./encounter-collaboration";
@@ -139,6 +145,7 @@ export interface NativeBackupServiceShape {
   ) => Effect.Effect<NativeBackupPolicy, unknown>;
   readonly scheduled: Effect.Effect<QueuedJobSummary | null, unknown>;
   readonly beforeShutdown: Effect.Effect<void, unknown>;
+  readonly beforeLock: Effect.Effect<void, unknown>;
   readonly replicationStatus: (actor: NativeActor) => Effect.Effect<number, unknown>;
   readonly discard: (actor: NativeActor) => Effect.Effect<void, unknown>;
   readonly clearTransient: Effect.Effect<void>;
@@ -264,6 +271,10 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
           enabled: suspended ? false : (saved?.enabled ?? false),
           intervalMinutes: saved?.intervalMinutes ?? 1440,
           intervalEnabled: saved?.intervalEnabled ?? true,
+          deduplicate: saved?.deduplicate ?? false,
+          compressionLevel: saved?.compressionLevel ?? 6,
+          timestamp: suspended ? null : (saved?.timestamp ?? null),
+          onLock: saved?.onLock ?? false,
           afterConsultation: saved?.afterConsultation ?? false,
           onClose: saved?.onClose ?? false,
           dailyAt: saved?.dailyAt ?? null,
@@ -395,7 +406,9 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                     const policy = getPolicy(vault, current);
                     mkdirSync(policy.directory, { recursive: true, mode: 0o700 });
                     return {
-                      prepared: prepareSnapshot(vault, workDirectory, policy.directory),
+                      prepared: prepareSnapshot(vault, workDirectory, policy.directory, {
+                        repository: automatic && policy.deduplicate === true,
+                      }),
                       deviceId: vault.deviceId,
                       policy,
                     };
@@ -495,6 +508,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                     sha256: snapshot.sha256,
                     checkpoint: snapshot.checkpoint,
                     automatic,
+                    repository: snapshot.repository ?? false,
                     replicaDirectories: snapshotPolicy.mirrorDirectories ?? [],
                     pendingReplicas: remaining,
                     pruned,
@@ -875,7 +889,7 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
           );
         });
       const scheduleGate = yield* Semaphore.make(1);
-      const schedule = (trigger: "tick" | "close") =>
+      const schedule = (trigger: "tick" | "close" | "lock") =>
         scheduleGate.withPermits(1)(
           Effect.gen(function* () {
             const selected = yield* lifecycle.withVault((vault) =>
@@ -897,16 +911,24 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                         vault.factDeviceId(state.revision.factId) === vault.deviceId,
                     )
                     .map((state) => state.job);
-                  if (!policy.enabled || (trigger === "close" && !policy.onClose)) return null;
+                  if (
+                    !policy.enabled ||
+                    (trigger === "close" && !policy.onClose) ||
+                    (trigger === "lock" && !policy.onLock)
+                  )
+                    return null;
                   const pending = snapshots.find(
                     (job) => job.status === "queued" || job.status === "running",
                   );
-                  if (trigger === "close" && pending) return { actor, pending };
+                  if (trigger !== "tick" && pending) return { actor, pending };
                   if (
                     !backupDue({
                       policy,
                       jobs: snapshots,
-                      consultationSequence: vault.lastFactSequence(["ConsultationCompleted.v1"]),
+                      consultationSequence: vault.lastFactSequence([
+                        "ConsultationCompleted.v1",
+                        "PatientDocumentArchived.v1",
+                      ]),
                       changeSequence: vault.lastFactSequence([
                         ...criticalTypes,
                         "UserCreated.v1",
@@ -938,6 +960,62 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
             };
           }),
         );
+      const timestampGate = yield* Semaphore.make(1);
+      let timestampRetryAt = 0;
+      const timestamp = timestampGate
+        .withPermits(1)(
+          Effect.gen(function* () {
+            if (Date.now() < timestampRetryAt) return;
+            const work = yield* lifecycle.withVault((vault) =>
+              Effect.try(() => {
+                const record = getClinicalRecord(vault, "backupPolicy", vault.vaultId);
+                if (!record?.entity.timestamp) return null;
+                const actor = authorize(vault, {
+                  id: record.entity.ownerUserId,
+                  name: record.entity.ownerName,
+                  role: "admin",
+                });
+                const policy = getPolicy(vault, actor);
+                if (!policy.timestamp) return null;
+                const selection = selectArchiveEvidence(
+                  vault,
+                  policy.timestamp,
+                  policy.timezone ?? "America/Sao_Paulo",
+                  Date.now(),
+                );
+                return (
+                  selection && {
+                    selection,
+                    policy: policy.timestamp,
+                    actor,
+                    deviceId: vault.deviceId,
+                  }
+                );
+              }),
+            );
+            if (!work) return;
+            timestampRetryAt = Date.now() + 5 * 60_000;
+            const evidence = yield* Effect.tryPromise({
+              try: (signal) => acquireArchiveEvidence(work.selection, work.policy, signal),
+              catch: () =>
+                new AppError("Não foi possível verificar o carimbo de tempo configurado.", 503),
+            });
+            yield* access(work.actor, (vault, actor) => {
+              if (
+                vault.deviceId !== work.deviceId ||
+                JSON.stringify(getPolicy(vault, actor).timestamp) !== JSON.stringify(work.policy)
+              )
+                return;
+              saveArchiveEvidence(vault, actor, evidence);
+            });
+            timestampRetryAt = 0;
+          }),
+        )
+        .pipe(
+          Effect.catchCause(() =>
+            Effect.logWarning("Carimbo de tempo pendente; será reavaliado em nova rotina."),
+          ),
+        );
       const scheduled = Effect.gen(function* () {
         const actor = yield* lifecycle.withVault((vault) =>
           Effect.try({
@@ -957,22 +1035,24 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
         const selected = yield* schedule("tick");
         return selected?.job ?? null;
       });
-      const beforeShutdown = Effect.gen(function* () {
-        if ((yield* lifecycle.status).state !== "unlocked") return;
-        // Await an already queued copy, then check whether newer clinical changes
-        // still require a final recovery point.
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const selected = yield* schedule("close");
-          if (!selected) return;
-          const job = yield* jobs.await(selected.actor, selected.job.id);
-          if (job.status !== "succeeded")
-            throw new AppError("Cópia de encerramento não concluída.", 503);
-        }
-      });
+      const beforeBoundary = (trigger: "close" | "lock") =>
+        Effect.gen(function* () {
+          if ((yield* lifecycle.status).state !== "unlocked") return;
+          // Await an already queued copy, then check whether newer clinical changes
+          // still require a final recovery point.
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const selected = yield* schedule(trigger);
+            if (!selected) return;
+            const job = yield* jobs.await(selected.actor, selected.job.id);
+            if (job.status !== "succeeded")
+              throw new AppError("Cópia de encerramento não concluída.", 503);
+          }
+        });
       const changes = yield* events.subscribe();
       yield* Effect.forkScoped(
         Stream.runForEach(changes, ({ event }) =>
-          event.type === "record.changed" && event.entityType === "consultation"
+          event.type === "record.changed" &&
+          (event.entityType === "consultation" || event.entityType === "patientDocument")
             ? schedule("tick").pipe(
                 Effect.catchCause(() => Effect.succeed(null)),
                 Effect.asVoid,
@@ -987,12 +1067,16 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
           Effect.delay("1 minute"),
         ),
       );
+      yield* Effect.forkScoped(
+        timestamp.pipe(Effect.repeat(Schedule.spaced("1 minute")), Effect.delay("1 minute")),
+      );
       return {
         create,
         preflight,
         apply,
         scheduled,
-        beforeShutdown,
+        beforeShutdown: beforeBoundary("close"),
+        beforeLock: beforeBoundary("lock"),
         replicationStatus: (actor) =>
           access(
             actor,
@@ -1030,6 +1114,11 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
               );
               const value = Schema.decodeUnknownSync(NativeBackupPolicySchema)({
                 enabled: data.enabled,
+                deduplicate: data.deduplicate ?? prior.deduplicate ?? false,
+                compressionLevel: data.compressionLevel ?? prior.compressionLevel ?? 6,
+                timestamp:
+                  data.timestamp === undefined ? (prior.timestamp ?? null) : data.timestamp,
+                onLock: data.onLock ?? prior.onLock ?? false,
                 intervalEnabled: data.intervalEnabled ?? prior.intervalEnabled ?? true,
                 afterConsultation: data.afterConsultation ?? prior.afterConsultation ?? false,
                 onClose: data.onClose ?? prior.onClose ?? false,
@@ -1043,21 +1132,25 @@ export function makeNativeBackupLayer(path: string, options: { snapshotDirectory
                 ownerName: current.name,
                 updatedAt: stampTime(),
               });
+              if (value.timestamp) validateTimestampPolicy(value.timestamp);
               if (
                 value.enabled &&
                 value.intervalEnabled === false &&
                 !value.afterConsultation &&
                 !value.onClose &&
+                !value.onLock &&
                 !value.dailyAt
               )
                 throw new AppError("Selecione pelo menos uma rotina de backup.", 400);
-              return new ClinicalContext(vault, current).save(
+              const saved = new ClinicalContext(vault, current).save(
                 "backupPolicy",
                 vault.vaultId,
                 value,
                 data,
                 { reason: "Política de cópias de segurança atualizada" },
               );
+              vault.setCompressionLevel(value.compressionLevel ?? 6);
+              return saved;
             }),
           ),
         discard: (actor) =>

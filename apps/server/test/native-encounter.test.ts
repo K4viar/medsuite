@@ -30,6 +30,7 @@ import { TranscriptTurnId } from "@medsuite/contracts/primitives/ids";
 import type { Vault } from "@medsuite/vault-store";
 import { NativeUserSessionSchema } from "@medsuite/contracts/native-auth";
 import { createNativeHttpFixture, issueWebSocketProtocol } from "../bun-test/native-http-helpers";
+import { nativeSyntheticPassphrase } from "../bun-test/native-http-helpers";
 
 async function reaches<A extends boolean | number | string | undefined>(
   read: () => A | Promise<A>,
@@ -736,6 +737,111 @@ test("a lab correction invalidates a computed proposal and a partial approval in
     paused.mockRestore();
   }
 }, 15_000);
+
+test("consented audio becomes a durable document, survives snapshot restore and preserves the encoded bytes", async () => {
+  const api = await setup({
+    audio: { transcription: () => ({ recognize: ({ frames }) => Stream.drain(frames) }) },
+  });
+  expect((await api.send("/api/settings/ai", "PUT", { stt: provider })).status).toBe(200);
+  const consentBytes = Buffer.from("%PDF-1.7\nSynthetic test document\n%%EOF");
+  const response = await api.send("/api/patient-documents", "POST", {
+    patientId: api.patient.id,
+    consultationId: api.consultation.id,
+    documentType: "recording_consent",
+    title: "Synthetic consent fixture",
+    fileName: "consent.pdf",
+    mimeType: "application/pdf",
+    sizeBytes: consentBytes.length,
+    contentBase64: consentBytes.toString("base64"),
+  });
+  expect(response.status).toBe(201);
+  const consentId = (await response.json()).patientDocument.id;
+  const client = await api.open();
+  client.send("join", { clientId: 1234, deviceKind: "desktop" });
+  await reaches(() => client.binary.length, 2);
+  const config = {
+    sampleRateHz: 16000,
+    channels: 1,
+    encoding: "pcm_s16le",
+    frameDurationMs: 250,
+    ttlSeconds: 300,
+  };
+  client.send("audio.start", {
+    streamId: crypto.randomUUID(),
+    config: {
+      ...config,
+      archive: { consentDocumentId: crypto.randomUUID(), format: "opus-16", attested: true },
+    },
+  });
+  await reaches(() => client.events.some(({ type }) => type === "error"), true);
+  const streamId = crypto.randomUUID();
+  client.send("audio.start", {
+    streamId,
+    config: {
+      ...config,
+      archive: { consentDocumentId: consentId, format: "opus-16", attested: true },
+    },
+  });
+  await reaches(
+    () =>
+      client.events.some(
+        ({ type, payload }) => type === "audio.ack" && payload?.["lastAckedSequence"] === -1,
+      ),
+    true,
+  );
+  const frame = Buffer.alloc(8041, 55);
+  frame[0] = 4;
+  frame.write(streamId, 1, "ascii");
+  frame.writeUInt32BE(0, 37);
+  client.socket.send(frame);
+  await reaches(
+    () =>
+      client.events.some(
+        ({ type, payload }) => type === "audio.ack" && payload?.["lastAckedSequence"] === 0,
+      ),
+    true,
+  );
+  client.send("audio.stop", { streamId });
+  await reaches(() => client.events.some(({ type }) => type === "audio.stopped"), true);
+  const documents = await (
+    await api.send("/api/patient-documents?patientId=" + api.patient.id)
+  ).json();
+  const archived = documents.patientDocuments.find(
+    (item: { documentType: string }) => item.documentType === "consultation_audio",
+  );
+  expect(archived.audioArchive).toMatchObject({
+    consentDocumentId: consentId,
+    format: "opus-16",
+    retention: "indefinite",
+    pcmBytes: 8000,
+  });
+  const file = await api.send("/api/patient-documents/" + archived.id + "/file");
+  expect(file.status).toBe(200);
+  const bytes = Buffer.from(await file.arrayBuffer());
+  expect(bytes.subarray(0, 4).toString()).toBe("OggS");
+  expect(bytes.length).toBeLessThan(8000);
+  await api.inVault((vault) =>
+    Effect.promise(async () => {
+      expect(vault.blobInfo(archived.id).retentionPolicy).toBe("durable");
+      const directory = join(api.directory, "archive-test");
+      mkdirSync(directory);
+      const { publishSnapshot, restoreSnapshot, openVault } = await import("@medsuite/vault-store");
+      const { validateNativeGraph } = await import("@medsuite/projections/integrity");
+      validateNativeGraph(vault);
+      const snapshot = await publishSnapshot(vault, directory, directory, { repository: true });
+      const restoredPath = join(directory, "restored.pepvault");
+      await restoreSnapshot(snapshot.path, nativeSyntheticPassphrase, restoredPath);
+      const restored = await openVault(restoredPath, nativeSyntheticPassphrase);
+      try {
+        validateNativeGraph(restored);
+        expect(restored.readBlob(archived.id)).toEqual(bytes);
+        expect(() => restored.blobInfo(streamId)).toThrow();
+      } finally {
+        restored.close();
+      }
+    }),
+  );
+}, 30000);
 
 test("native scoped capture stages PCM, streams an interim without a row, persists one final, then queues reconciliation", async () => {
   const finishRecognition = Promise.withResolvers<void>();

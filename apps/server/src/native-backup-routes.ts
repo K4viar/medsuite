@@ -1,3 +1,4 @@
+import { isRepositoryManifest } from "@medsuite/vault-store";
 import { UuidString } from "@medsuite/contracts/schema";
 import { NativeJobSummarySchema } from "@medsuite/contracts/vault-jobs";
 import type { Context, Hono } from "hono";
@@ -92,6 +93,11 @@ export function registerNativeBackupRoutes(
         return yield* (yield* NativeBackupService).artifact(actor, id);
       }),
     );
+    if (isRepositoryManifest(artifact.path))
+      throw new AppError(
+        "Esta versão usa um repositório compartilhado. Restaure pelo repositório ou crie uma cópia portátil.",
+        409,
+      );
     return new Response(Bun.file(artifact.path), {
       headers: {
         "Content-Type": "application/octet-stream",
@@ -248,7 +254,7 @@ export function registerNativeBackupRoutes(
         await c.req.json(),
       );
     if (
-      (body.directory || body.mirrorDirectories !== undefined) &&
+      (body.directory || body.mirrorDirectories !== undefined || body.timestamp !== undefined) &&
       !localHostRequest(c, input.baseUrl)
     ) {
       const current = await run(
@@ -257,6 +263,8 @@ export function registerNativeBackupRoutes(
         }),
       );
       if (
+        (body.timestamp !== undefined &&
+          JSON.stringify(body.timestamp) !== JSON.stringify(current.timestamp ?? null)) ||
         (body.directory && resolve(body.directory) !== resolve(current.directory)) ||
         (body.mirrorDirectories !== undefined &&
           JSON.stringify(body.mirrorDirectories) !==

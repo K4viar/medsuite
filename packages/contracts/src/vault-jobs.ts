@@ -24,6 +24,7 @@ const SnapshotResult = Schema.Struct({
   sha256: Sha256,
   checkpoint: NativeCheckpointSchema,
   automatic: Schema.optional(Schema.Boolean),
+  repository: Schema.optional(Schema.Boolean),
   replicaDirectories: Schema.optional(Schema.Array(Schema.String)),
   pendingReplicas: Schema.optional(Count),
   pruned: Schema.optional(Count),
@@ -155,6 +156,26 @@ const BackupRetention = Schema.Struct({
   monthly: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 120 })),
 });
 const BackupRoutineFields = {
+  timestamp: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({
+        frequency: Schema.Literals(["consultation", "daily", "weekly", "monthly"]),
+        endpoint: Schema.String.check(Schema.isMinLength(9), Schema.isMaxLength(2048)),
+        trustedCertificates: Schema.Array(
+          Schema.String.check(Schema.isMinLength(100), Schema.isMaxLength(45000)),
+        )
+          .check(Schema.isMinLength(1), Schema.isMaxLength(4))
+          .pipe(Schema.mutable),
+        policyOid: Schema.optional(
+          Schema.String.check(Schema.isPattern(/^\d+(\.\d+)+$/u), Schema.isMaxLength(200)),
+        ),
+        requireRevocationEvidence: Schema.Boolean,
+      }),
+    ),
+  ),
+  deduplicate: Schema.optional(Schema.Boolean),
+  compressionLevel: Schema.optional(Schema.Literals([3, 6, 12, 22])),
+  onLock: Schema.optional(Schema.Boolean),
   intervalEnabled: Schema.optional(Schema.Boolean),
   afterConsultation: Schema.optional(Schema.Boolean),
   onClose: Schema.optional(Schema.Boolean),

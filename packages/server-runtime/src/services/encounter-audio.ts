@@ -24,6 +24,7 @@ import {
   Semaphore,
   Stream,
 } from "effect";
+import { encodeArchivedAudio } from "./audio-archive";
 import { existsSync } from "node:fs";
 import { hasVaultSession } from "../auth/local-auth";
 import { aiSettings, AiSettingsService, localEndpoint } from "./ai-settings";
@@ -65,6 +66,7 @@ interface Recording {
   };
   readonly fiber: Fiber.Fiber<void, unknown>;
   bytes: number;
+  readonly attestedAt: string;
   expiresAt: number;
   phase: "starting" | "recording" | "stopping";
 }
@@ -141,12 +143,73 @@ const makeEncounterAudio = (options: LiveAudioOptions) =>
         yield* authorize(recording.access, () => undefined);
         if (recording.bytes) {
           const chunks = yield* audio.withStagedAudio(id, (data) => Array.fromAsync(data));
-          yield* authorize(recording.access, ({ context }) =>
-            context.vault.writeBlob(scope.patientId, id, chunks, {
-              retentionPolicy: "ephemeral_audio",
-              ttlSeconds: recording.config.ttlSeconds,
-            }),
-          ).pipe(Effect.ensuring(Effect.sync(() => chunks.forEach((chunk) => chunk.fill(0)))));
+          yield* Effect.gen(function* () {
+            yield* authorize(recording.access, ({ context }) =>
+              context.vault.writeBlob(scope.patientId, id, chunks, {
+                retentionPolicy: "ephemeral_audio",
+                ttlSeconds: recording.config.ttlSeconds,
+              }),
+            );
+            const request = recording.config.archive;
+            if (request) {
+              const encoded = yield* Effect.tryPromise({
+                try: (signal) => encodeArchivedAudio(chunks, request.format, signal),
+                catch: () => new AppError("Falha ao codificar o áudio para arquivo clínico.", 500),
+              });
+              yield* authorize(recording.access, ({ context }) => {
+                context.writePermission("patientDocument");
+                const consent = context.require(
+                  "patientDocument",
+                  request.consentDocumentId,
+                ).entity;
+                if (
+                  consent.patientId !== scope.patientId ||
+                  consent.consultationId !== scope.encounterId ||
+                  consent.documentType !== "recording_consent"
+                )
+                  throw new AppError("Autorização de gravação inválida.", 400);
+                const archiveId = stableId("archived-audio", id);
+                const now = context.now();
+                const blob = context.vault.writeBlob(scope.patientId, archiveId, [encoded.bytes]);
+                if (blob.digest !== encoded.archiveSha256)
+                  throw new AppError("Integridade de áudio inválida.", 500);
+                const evidence = {
+                  ...request,
+                  policyVersion: 1 as const,
+                  attestedAt: recording.attestedAt,
+                  streamId: id,
+                  pcmBytes: encoded.pcmBytes,
+                  pcmSha256: encoded.pcmSha256,
+                  archiveSha256: encoded.archiveSha256,
+                  retention: "indefinite" as const,
+                };
+                context.save(
+                  "patientDocument",
+                  archiveId,
+                  {
+                    id: archiveId,
+                    patientId: scope.patientId,
+                    consultationId: scope.encounterId,
+                    documentType: "consultation_audio",
+                    title: "Gravação autorizada do atendimento",
+                    fileName: archiveId + "." + encoded.extension,
+                    mimeType: encoded.mimeType,
+                    sizeBytes: encoded.bytes.length,
+                    contentBase64: "",
+                    resultText: "",
+                    notes:
+                      "Registro complementar. A autorização foi atestada pelo profissional; a assinatura do PDF não foi validada automaticamente.",
+                    audioArchive: evidence,
+                    createdByUserId: actor.id,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                  evidence,
+                  { reason: "Arquivo clínico de áudio autorizado" },
+                );
+              }).pipe(Effect.ensuring(Effect.sync(() => encoded.bytes.fill(0))));
+            }
+          }).pipe(Effect.ensuring(Effect.sync(() => chunks.forEach((chunk) => chunk.fill(0)))));
         }
         recording.capture.finished = true;
         yield* Queue.offer(recording.capture.changed, undefined);
@@ -276,6 +339,21 @@ const makeEncounterAudio = (options: LiveAudioOptions) =>
                   throw new AppError("Sessão de áudio encerrada.", 401);
                 if (context.find("transcriptFinal", stableId("transcript", streamId, "0")))
                   throw new AppError("Identificador de áudio já utilizado.", 409);
+                if (config.archive) {
+                  context.writePermission("patientDocument");
+                  const consent = context.require(
+                    "patientDocument",
+                    config.archive.consentDocumentId,
+                  ).entity;
+                  if (
+                    consent.patientId !== scope.patientId ||
+                    consent.consultationId !== scope.encounterId ||
+                    consent.documentType !== "recording_consent"
+                  )
+                    throw new AppError("Vincule a autorização assinada deste atendimento.", 400);
+                  if (context.find("patientDocument", stableId("archived-audio", streamId)))
+                    throw new AppError("Identificador de áudio já utilizado.", 409);
+                }
                 const savedSettings = aiSettings(context);
                 const clinicianConfig = options.managedAiSettings?.(savedSettings) ?? savedSettings;
                 const stt: SttProvider | undefined = options.resolveNemotronInstallation?.()
@@ -374,6 +452,7 @@ const makeEncounterAudio = (options: LiveAudioOptions) =>
                 capture,
                 fiber,
                 bytes: 0,
+                attestedAt: new Date().toISOString(),
                 expiresAt: 0,
                 phase: "starting",
               };

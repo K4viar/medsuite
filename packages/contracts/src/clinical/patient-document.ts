@@ -14,19 +14,52 @@ export const patientDocumentFileFormats = {
 
 export const maxPatientDocumentBytes = 10 * 1024 * 1024;
 
-const patientDocumentTypeSchema = Schema.Literals([
+const uploadDocumentTypeSchema = Schema.Literals([
   "exam_result",
   "report",
   "image",
   "pdf",
   "other",
+  "recording_consent",
 ]);
+
+const patientDocumentTypeSchema = Schema.Union([
+  uploadDocumentTypeSchema,
+  Schema.Literal("consultation_audio"),
+]);
+export const ArchiveAudioFormat = Schema.Literals([
+  "opus-12",
+  "opus-16",
+  "opus-24",
+  "opus-32",
+  "opus-64",
+  "flac",
+  "pcm",
+]);
+export type ArchiveAudioFormat = typeof ArchiveAudioFormat.Type;
+export const AudioArchiveRequest = Schema.Struct({
+  consentDocumentId: idSchema,
+  format: ArchiveAudioFormat,
+  attested: Schema.Literal(true),
+});
+export type AudioArchiveRequest = typeof AudioArchiveRequest.Type;
+const AudioArchiveMetadata = Schema.Struct({
+  ...AudioArchiveRequest.fields,
+  policyVersion: Schema.Literal(1),
+  attestedAt: isoDateTimeSchema,
+  streamId: idSchema,
+  pcmBytes: Schema.Int.check(Schema.isGreaterThan(0)),
+  pcmSha256: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u)),
+  archiveSha256: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u)),
+  retention: Schema.Literal("indefinite"),
+});
 
 export const patientDocumentSchema = Schema.Struct({
   id: idSchema,
   patientId: idSchema,
   consultationId: Schema.NullOr(idSchema),
   documentType: patientDocumentTypeSchema,
+  audioArchive: Schema.optionalKey(AudioArchiveMetadata),
   title: Schema.String,
   fileName: Schema.String,
   mimeType: Schema.String,
@@ -43,7 +76,7 @@ export const createPatientDocumentInputSchema = Schema.Struct({
   requestId: Schema.optional(idSchema),
   patientId: idSchema,
   consultationId: Schema.optional(Schema.NullOr(idSchema)),
-  documentType: withFieldDefault(patientDocumentTypeSchema, () => "other" as const),
+  documentType: withFieldDefault(uploadDocumentTypeSchema, () => "other" as const),
   title: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
   fileName: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(240)),
   mimeType: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(120)),

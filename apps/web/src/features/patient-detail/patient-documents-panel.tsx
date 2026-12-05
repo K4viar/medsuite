@@ -3,7 +3,7 @@ import {
   type CreatePatientDocumentInput,
   maxPatientDocumentBytes,
   patientDocumentFileFormats,
-  patientDocumentSchema,
+  createPatientDocumentInputSchema,
 } from "@medsuite/contracts/patient-document";
 import { Schema } from "effect";
 import type { listPatientDocuments } from "../../lib/api";
@@ -18,7 +18,9 @@ import { getActiveApiBaseUrl } from "../../lib/api/client";
 const acceptedFileTypes = Object.entries(patientDocumentFileFormats)
   .flatMap(([mimeType, extensions]) => [mimeType].concat(extensions))
   .join(",");
-const readDocumentType = Schema.decodeUnknownSync(patientDocumentSchema.fields.documentType);
+const readDocumentType = Schema.decodeUnknownSync(
+  createPatientDocumentInputSchema.fields.documentType,
+);
 
 export function PatientDocumentsPanel({
   canWrite,
@@ -125,6 +127,11 @@ export function PatientDocumentsPanel({
                   <option value="report">Laudo</option>
                   <option value="image">Imagem</option>
                   <option value="pdf">PDF</option>
+                  {consultationId && (
+                    <option value="recording_consent">
+                      Autorização assinada de gravação (PDF)
+                    </option>
+                  )}
                   <option value="other">Outro</option>
                 </Select>
               </Field>
@@ -172,6 +179,13 @@ export function PatientDocumentsPanel({
             <div className="grid gap-2">
               {document.resultText ? <p>{document.resultText}</p> : null}
               {document.notes ? <p>{document.notes}</p> : null}
+              {document.audioArchive && (
+                <p className="text-xs text-clinical-muted">
+                  {document.audioArchive.format} ·{" "}
+                  {Math.round(document.audioArchive.pcmBytes / 32000)} s · Guarda sem prazo
+                  automático · autorização {document.audioArchive.consentDocumentId}
+                </p>
+              )}
               <a
                 className="text-sm font-medium text-clinical-primary hover:underline"
                 href={

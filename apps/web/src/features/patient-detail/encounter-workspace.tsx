@@ -685,6 +685,7 @@ function ActiveEncounterWorkspace({
                 client={live.client}
                 connected={connected}
                 encounterId={active.id}
+                patientDocuments={patientDocuments}
                 suggestTranscription={suggestTranscription}
                 remoteMicrophones={live.remoteMicrophones}
                 remoteRecorder={live.remoteRecorder}

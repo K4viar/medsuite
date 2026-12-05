@@ -136,3 +136,15 @@ Provide `recoveryPassphrase`, `email`, `newPassword` and `reason` as JSON on pro
 standard input. Recovery authenticates the vault, requires an existing administrator,
 makes an encrypted safety copy, revokes sessions and records the reason. After restarting,
 unlock the vault and sign in with the new password.
+
+### Experimental archival repository
+
+Automatic backups can opt into a logical encrypted-row repository. Keep the entire destination, including the hidden `.pluma-repository-v1` directory: recovery manifests reference shared encrypted blocks and are not portable alone. Manual and safety snapshots remain self-contained. Restore by local manifest path with its repository present. Each manifest can be recovered independently, without replaying previous versions; verification reconstructs the authenticated logical snapshot. Rotation currently removes manifests, not shared blocks. Remote mirrors need filesystem support for the publication protocol; a copied manifest alone does not confirm remote recoverability.
+
+New fact payloads, projections and blob chunks can use adaptive Zstandard compression before authenticated encryption (levels 3, 6, 12, 22). Existing encrypted facts are not rewritten. The compression level is saved in the vault policy. Deduplication is scoped to ciphertext within one vault; identical plaintext encrypted separately is not promised to deduplicate.
+
+Desktop consultation capture supports optional indefinite archival in Opus (12–64 kbps), FLAC or PCM. The physician selects a consent PDF belonging to that consultation and explicitly attests authorization. The application checks linkage and PDF format, not authenticity of the patient's signature. The archive is a durable clinical document with encoded-byte and captured-PCM commitments; lossy Opus is not a bit-exact copy of PCM. Temporary transcription buffers are not included in backups. Successful recording finalization is required; interrupted capture recovery and finite audio retention are not yet implemented.
+
+Optional RFC 3161 timestamping uses a configured HTTPS timestamp authority and explicit trusted certificates. Only a digest of a domain-separated signed vault checkpoint is transmitted, not medical content. The encrypted audit history preserves the verified response, request, checkpoint and trust-anchor fingerprints. Consultation mode batches pending changes on the periodic tick; daily/weekly/monthly mode evaluates after 20:00 local time. A successful timestamp binds the included data to a time no later than issuance, not the truth of the consultation or the exact recording time. Actual ICP-Brasil accreditation, provider credentials, long-term renewal and independent evidence export still require validation. No default authority is contacted.
+
+No automatic destruction of signed clinical history is introduced. Indefinite retention is not a declaration of lawful indefinite retention of every audio recording; purpose, legal basis, withdrawal, legal hold, lawful disposal of historical copies, and patient rights require separate governance and implementation before production deployment.

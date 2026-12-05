@@ -326,14 +326,18 @@ function JobRow({
         </span>
         {artifact ? (
           <div className="flex flex-wrap items-center gap-3">
-            <a
-              className="font-medium text-clinical-primary underline"
-              href={nativeBackups.downloadUrl(artifact)}
-            >
-              {job.result?.type === "restore"
-                ? "Baixar cópia anterior preservada"
-                : "Baixar .pepvault"}
-            </a>
+            {job.result?.type === "snapshot" && job.result.repository ? (
+              <span className="text-clinical-muted">Versão deduplicada (repositório)</span>
+            ) : (
+              <a
+                className="font-medium text-clinical-primary underline"
+                href={nativeBackups.downloadUrl(artifact)}
+              >
+                {job.result?.type === "restore"
+                  ? "Baixar cópia anterior preservada"
+                  : "Baixar .pepvault"}
+              </a>
+            )}
             <Button variant="secondary" onClick={() => onRestore(artifact)} disabled={restoreBusy}>
               Usar na restauração
             </Button>
@@ -364,6 +368,21 @@ function JobRow({
 function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local: boolean }) {
   const client = useQueryClient();
   const [enabled, setEnabled] = useState(policy.enabled);
+  const [timestampFrequency, setTimestampFrequency] = useState<
+    "off" | "consultation" | "daily" | "weekly" | "monthly"
+  >(policy.timestamp?.frequency ?? "off");
+  const [timestampEndpoint, setTimestampEndpoint] = useState(policy.timestamp?.endpoint ?? "");
+  const [timestampPem, setTimestampPem] = useState(
+    (policy.timestamp?.trustedCertificates ?? []).join("\n"),
+  );
+  const [timestampOid, setTimestampOid] = useState(policy.timestamp?.policyOid ?? "");
+  const [timestampRevocation, setTimestampRevocation] = useState(
+    policy.timestamp?.requireRevocationEvidence ?? true,
+  );
+
+  const [deduplicate, setDeduplicate] = useState(policy.deduplicate ?? false);
+  const [compressionLevel, setCompressionLevel] = useState(policy.compressionLevel ?? 6);
+  const [onLock, setOnLock] = useState(policy.onLock ?? false);
   const [intervalEnabled, setIntervalEnabled] = useState(policy.intervalEnabled !== false);
   const [interval, setInterval] = useState(String(policy.intervalMinutes));
   const [afterConsultation, setAfterConsultation] = useState(policy.afterConsultation ?? false);
@@ -381,6 +400,9 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
     mutationFn: () =>
       nativeBackups.setPolicy({
         enabled,
+        deduplicate,
+        compressionLevel,
+        onLock,
         intervalEnabled,
         intervalMinutes: Number(interval),
         afterConsultation,
@@ -390,6 +412,19 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
         ...(local
           ? {
               directory,
+              timestamp:
+                timestampFrequency === "off"
+                  ? null
+                  : {
+                      frequency: timestampFrequency,
+                      endpoint: timestampEndpoint.trim(),
+                      trustedCertificates:
+                        timestampPem.match(
+                          /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/gu,
+                        ) ?? [],
+                      ...(timestampOid.trim() ? { policyOid: timestampOid.trim() } : {}),
+                      requireRevocationEvidence: timestampRevocation,
+                    },
               mirrorDirectories: mirrors
                 .split("\n")
                 .map((item) => item.trim())
@@ -406,8 +441,8 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
     <Panel>
       <h2 className="text-lg font-semibold">Cópias automáticas</h2>
       <p className="mt-2 text-sm text-clinical-muted">
-        As rotinas criam cópias completas criptografadas enquanto o cofre estiver aberto. Não
-        sincronize a pasta ativa do cofre. Use destinos separados para as cópias.
+        As rotinas criam versões criptografadas enquanto o cofre estiver aberto. Não sincronize a
+        pasta ativa do cofre. Use destinos separados para as cópias.
       </p>
       <form
         className="mt-4 grid gap-4"
@@ -424,8 +459,118 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
           />
           Ativar cópias automáticas
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={deduplicate}
+            onChange={(event) => setDeduplicate(event.target.checked)}
+          />
+          Reutilizar blocos criptografados entre versões automáticas (experimental)
+        </label>
+        {deduplicate ? (
+          <p className="text-sm text-clinical-muted">
+            Mantenha a pasta de backup inteira, inclusive .pluma-repository-v1. Os manifestos não
+            são arquivos portáteis independentes. A rotação remove versões, mas não apaga blocos
+            compartilhados. As cópias manuais continuam portáteis.
+          </p>
+        ) : null}
+        <Field label="Compressão antes da criptografia (novos dados)">
+          <select
+            className="rounded-md border border-clinical-border bg-clinical-surface p-2"
+            value={compressionLevel}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              if (value === 3 || value === 6 || value === 12 || value === 22)
+                setCompressionLevel(value);
+            }}
+          >
+            <option value={3}>Rápida — Zstd 3</option>
+            <option value={6}>Equilibrada — Zstd 6</option>
+            <option value={12}>Alta — Zstd 12</option>
+            <option value={22}>Máxima — Zstd 22</option>
+          </select>
+        </Field>
+        {local ? (
+          <fieldset className="grid gap-3 rounded-lg border border-clinical-border p-3">
+            <legend className="text-sm font-semibold">Carimbo de tempo RFC 3161</legend>
+            <Field label="Frequência">
+              <select
+                className="rounded-md border border-clinical-border bg-clinical-surface p-2"
+                value={timestampFrequency}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (
+                    value === "off" ||
+                    value === "consultation" ||
+                    value === "daily" ||
+                    value === "weekly" ||
+                    value === "monthly"
+                  )
+                    setTimestampFrequency(value);
+                }}
+              >
+                <option value="off">Desativado</option>
+                <option value="consultation">Após atendimentos (verificação a cada minuto)</option>
+                <option value="daily">Diária</option>
+                <option value="weekly">Semanal</option>
+                <option value="monthly">Mensal</option>
+              </select>
+            </Field>
+            {timestampFrequency !== "off" ? (
+              <>
+                <Field label="URL HTTPS da autoridade de carimbo">
+                  <input
+                    className="rounded-md border border-clinical-border bg-clinical-surface p-2"
+                    type="url"
+                    required
+                    value={timestampEndpoint}
+                    onChange={(event) => setTimestampEndpoint(event.target.value)}
+                  />
+                </Field>
+                <Field label="Certificados de confiança (PEM)">
+                  <textarea
+                    className="rounded-md border border-clinical-border bg-clinical-surface p-2 font-mono text-xs"
+                    required
+                    rows={5}
+                    value={timestampPem}
+                    onChange={(event) => setTimestampPem(event.target.value)}
+                  />
+                </Field>
+                <Field label="OID da política (opcional)">
+                  <input
+                    className="rounded-md border border-clinical-border bg-clinical-surface p-2"
+                    value={timestampOid}
+                    onChange={(event) => setTimestampOid(event.target.value)}
+                  />
+                </Field>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={timestampRevocation}
+                    onChange={(event) => setTimestampRevocation(event.target.checked)}
+                  />{" "}
+                  Exigir evidência de revogação na validação
+                </label>
+                <p className="text-sm text-clinical-muted">
+                  Apenas o resumo criptográfico é transmitido. Configure uma autoridade credenciada
+                  na ICP-Brasil se precisar dessa qualificação. A verificação RFC 3161 não comprova
+                  por si só o credenciamento. Os lotes são avaliados após as 20h, no fuso
+                  configurado, enquanto o cofre está aberto.
+                </p>
+              </>
+            ) : null}
+          </fieldset>
+        ) : null}
         <fieldset className="grid gap-3 rounded-lg border border-clinical-border p-3">
           <legend className="text-sm font-semibold">Quando criar uma cópia</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={onLock}
+              onChange={(event) => setOnLock(event.target.checked)}
+            />
+            Antes de bloquear o cofre
+          </label>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

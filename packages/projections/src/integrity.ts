@@ -116,6 +116,29 @@ function referenceValidator(vault: Vault) {
         info.bytes !== document.sizeBytes
       )
         throw new AppError("Documento inválido no arquivo.", 400);
+      if (document.documentType === "consultation_audio") {
+        const evidence = document.audioArchive;
+        if (
+          !evidence ||
+          !document.consultationId ||
+          evidence.archiveSha256 !== info.digest ||
+          evidence.pcmBytes % 2 !== 0 ||
+          document.contentBase64 !== ""
+        )
+          throw new AppError("Metadados de áudio arquivado inválidos.", 400);
+        const consent = getClinicalRecord(vault, "patientDocument", evidence.consentDocumentId);
+        if (
+          !consent ||
+          consent.deleted ||
+          consent.entity.documentType !== "recording_consent" ||
+          consent.entity.patientId !== document.patientId ||
+          consent.entity.consultationId !== document.consultationId ||
+          consent.entity.mimeType !== "application/pdf"
+        )
+          throw new AppError("Autorização do áudio arquivado inválida.", 400);
+        return;
+      }
+      if (document.audioArchive) throw new AppError("Metadados de áudio inesperados.", 400);
       const bytes = vault.readBlob(document.id);
       try {
         validateDocumentPayload({

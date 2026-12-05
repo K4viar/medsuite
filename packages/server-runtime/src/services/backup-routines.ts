@@ -1,3 +1,4 @@
+import { isRepositoryManifest, replicateRepositoryImage } from "@medsuite/vault-store";
 import type { NativeBackupPolicy, QueuedJobSummary } from "@medsuite/contracts/vault-jobs";
 import { AppError } from "@medsuite/shared/errors";
 import { createHash } from "node:crypto";
@@ -50,7 +51,7 @@ export function backupDue(input: {
   consultationSequence: number;
   changeSequence: number;
   now: number;
-  trigger: "tick" | "close";
+  trigger: "tick" | "close" | "lock";
 }): boolean {
   const { policy, jobs, now, trigger } = input;
   if (!policy.enabled || jobs.some((job) => job.status === "queued" || job.status === "running"))
@@ -59,7 +60,10 @@ export function backupDue(input: {
   const sequence = latest?.result.checkpoint.throughGlobalSeq ?? -1;
   const last = latest ? Date.parse(latest.completedAt ?? latest.createdAt) : 0;
   const lastAttempt = jobs[0];
-  if (trigger === "close") return Boolean(policy.onClose && input.changeSequence > sequence);
+  if (trigger === "close" || trigger === "lock")
+    return Boolean(
+      (trigger === "lock" ? policy.onLock : policy.onClose) && input.changeSequence > sequence,
+    );
   if (
     lastAttempt?.status === "failed" &&
     now - Date.parse(lastAttempt.completedAt ?? lastAttempt.createdAt) < 60000
@@ -127,6 +131,10 @@ export async function replicateBackup(
   if ((await realpath(dirname(source))) === (await realpath(destination)))
     throw new Error("Destinos de backup coincidem.");
   const target = join(destination, basename(source));
+  if (isRepositoryManifest(source)) {
+    await replicateRepositoryImage(source, target, sha256, signal);
+    return;
+  }
   const matches = async () => {
     try {
       return (await hashFile(target, signal)) === sha256;
