@@ -1,6 +1,8 @@
 import { NativeActorSchema } from "@medsuite/contracts/native-patient";
 import { pepEnvironmentResponseSchema } from "@medsuite/contracts/environment";
 import { VaultLifecycleError } from "@medsuite/contracts/vault";
+import { makeNativeRuntime } from "@medsuite/server-runtime/native-runtime";
+import { consultationOutputSchema } from "@medsuite/contracts/consultation";
 import { NativeBackupService } from "@medsuite/server-runtime/native-backup";
 import { readNativeJob } from "@medsuite/projections/jobs";
 import { nativeGraphPolicy } from "@medsuite/projections/integrity";
@@ -9,7 +11,15 @@ import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
 import { NativeJobsService } from "@medsuite/server-runtime/native-jobs";
 import { afterEach, expect, test } from "bun:test";
 import { Effect, Schedule, Schema } from "effect";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readNativePatient } from "@medsuite/projections/patient";
@@ -377,3 +387,121 @@ test("exported backup after master password rotation and recovery key regenerati
     rmSync(cleanDir, { recursive: true, force: true });
   }
 }, 40000);
+
+test("offline replica is retried from its original encrypted artifact after reopening", async () => {
+  const api = await fixture();
+  const destination = join(api.directory, "external");
+  const policy = await api.send("/api/vault/backup-policy", "PATCH", {
+    enabled: true,
+    intervalMinutes: 60,
+    intervalEnabled: false,
+    onClose: true,
+    mirrorDirectories: [destination],
+  });
+  expect(policy.status).toBe(200);
+  await api.patient();
+  const saved = await snapshot(api);
+  expect(saved.result.pendingReplicas).toBe(1);
+  expect(existsSync(destination)).toBe(false);
+  const primary = join(api.directory, "snapshots", saved.result.fileName);
+  expect(existsSync(primary)).toBe(true);
+  await api.runtime.dispose();
+  mkdirSync(destination);
+  const reopened = makeNativeRuntime(join(api.directory, "clinic.pepvault"));
+  try {
+    await reopened.runPromise(
+      Effect.gen(function* () {
+        yield* (yield* VaultLifecycleService).unlock(nativeSyntheticPassphrase);
+        const backup = yield* NativeBackupService;
+        expect(yield* backup.replicationStatus(api.actor)).toBe(1);
+        expect(yield* backup.scheduled).toBe(null);
+        expect(yield* backup.replicationStatus(api.actor)).toBe(0);
+        const list = yield* (yield* NativeJobsService).list(api.actor, "vault");
+        expect(list.filter((job) => job.type === "vault.snapshot.create")).toHaveLength(1);
+      }),
+    );
+    expect(readFileSync(join(destination, saved.result.fileName))).toEqual(readFileSync(primary));
+  } finally {
+    await reopened.dispose();
+  }
+}, 30000);
+
+test("consultation completion creates a recovery point and shutdown avoids duplicates", async () => {
+  const api = await fixture();
+  const patient = await api.patient();
+  expect(
+    (
+      await api.send("/api/vault/backup-policy", "PATCH", {
+        enabled: true,
+        intervalMinutes: 60,
+        intervalEnabled: false,
+        afterConsultation: true,
+        onClose: true,
+      })
+    ).status,
+  ).toBe(200);
+  const runSchedule = () =>
+    api.runtime.runPromise(Effect.flatMap(NativeBackupService, (service) => service.scheduled));
+  expect(await runSchedule()).toBe(null);
+  const started = await api.send("/api/consultations/start", "POST", { patientId: patient.id });
+  expect(started.status).toBe(201);
+  const encounter = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await started.json(),
+  ).consultation;
+  const updated = await api.send("/api/consultations/" + encounter.id, "PATCH", {
+    expectedUpdatedAt: encounter.updatedAt,
+    reasonForEncounter: "Sintético",
+    assessment: "Sintético",
+    plan: "Sintético",
+  });
+  expect(updated.status).toBe(200);
+  const saved = Schema.decodeUnknownSync(consultationOutputSchema)(
+    await updated.json(),
+  ).consultation;
+  expect(
+    (
+      await api.send("/api/consultations/" + encounter.id + "/complete", "POST", {
+        expectedUpdatedAt: saved.updatedAt,
+      })
+    ).status,
+  ).toBe(200);
+  const snapshots = () =>
+    api.runtime.runPromise(
+      Effect.flatMap(NativeJobsService, (jobs) => jobs.list(api.actor, "vault")),
+    );
+  let job = (await snapshots()).find((item) => item.type === "vault.snapshot.create");
+  for (let attempt = 0; !job && attempt < 50; attempt++) {
+    await Bun.sleep(100);
+    job = (await snapshots()).find((item) => item.type === "vault.snapshot.create");
+  }
+  if (!job) throw new Error("No backup queued on consultation completion");
+  const done = await completed(api, job.id);
+  expect(done.status).toBe("succeeded");
+  expect(done.result).toMatchObject({ type: "snapshot", automatic: true });
+  expect(await runSchedule()).toBe(null);
+  const closeBackup = () =>
+    api.runtime.runPromise(
+      Effect.flatMap(NativeBackupService, (service) => service.beforeShutdown),
+    );
+  await closeBackup();
+  expect((await snapshots()).filter((item) => item.type === "vault.snapshot.create")).toHaveLength(
+    1,
+  );
+  const reopen = await api.send("/api/consultations/" + encounter.id + "/reopen", "POST", {
+    expectedUpdatedAt: Schema.decodeUnknownSync(consultationOutputSchema)(
+      await (await api.send("/api/consultations/" + encounter.id)).json(),
+    ).consultation.updatedAt,
+    reason: "Revisão sintética para teste",
+  });
+  expect(reopen.status).toBe(200);
+  await closeBackup();
+  expect(
+    (await snapshots()).filter(
+      (item) => item.type === "vault.snapshot.create" && item.status === "succeeded",
+    ),
+  ).toHaveLength(2);
+  await closeBackup();
+  expect((await snapshots()).filter((item) => item.type === "vault.snapshot.create")).toHaveLength(
+    2,
+  );
+}, 30000);

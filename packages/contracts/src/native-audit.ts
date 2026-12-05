@@ -65,6 +65,15 @@ export const NativeSystemEventSchema = Schema.Union([
     }),
   }),
   Schema.Struct({
+    type: Schema.Literals(["NativeArtifactReplicationRequested.v1", "NativeArtifactReplicated.v1"]),
+    actor,
+    data: Schema.Struct({
+      artifactId: UuidString,
+      directory: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096)),
+      sha256: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u)),
+    }),
+  }),
+  Schema.Struct({
     type: Schema.Literal("RestoreStarted.v1"),
     actor,
     data: Schema.Struct({

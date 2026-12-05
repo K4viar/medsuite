@@ -237,6 +237,9 @@ export function registerNativeBackupRoutes(
         }),
       ),
       canUseLocalPaths: localHostRequest(c, input.baseUrl),
+      pendingReplicas: await run(
+        Effect.flatMap(NativeBackupService, (service) => service.replicationStatus(actor)),
+      ),
     });
   });
   app.patch("/api/vault/backup-policy", async (c) => {
@@ -244,13 +247,21 @@ export function registerNativeBackupRoutes(
       body = Schema.decodeUnknownSync(NativeBackupPolicyInputSchema, { onExcessProperty: "error" })(
         await c.req.json(),
       );
-    if (body.directory && !localHostRequest(c, input.baseUrl)) {
+    if (
+      (body.directory || body.mirrorDirectories !== undefined) &&
+      !localHostRequest(c, input.baseUrl)
+    ) {
       const current = await run(
         Effect.gen(function* () {
           return yield* (yield* NativeBackupService).policy(actor);
         }),
       );
-      if (resolve(body.directory) !== resolve(current.directory))
+      if (
+        (body.directory && resolve(body.directory) !== resolve(current.directory)) ||
+        (body.mirrorDirectories !== undefined &&
+          JSON.stringify(body.mirrorDirectories) !==
+            JSON.stringify(current.mirrorDirectories ?? []))
+      )
         throw new AppError("A pasta deve ser configurada no computador servidor.", 403);
     }
     const policy = await run(
@@ -258,6 +269,12 @@ export function registerNativeBackupRoutes(
         return yield* (yield* NativeBackupService).setPolicy(actor, body);
       }),
     );
-    return c.json({ policy, canUseLocalPaths: localHostRequest(c, input.baseUrl) });
+    return c.json({
+      policy,
+      canUseLocalPaths: localHostRequest(c, input.baseUrl),
+      pendingReplicas: await run(
+        Effect.flatMap(NativeBackupService, (service) => service.replicationStatus(actor)),
+      ),
+    });
   });
 }

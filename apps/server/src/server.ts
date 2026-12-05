@@ -8,6 +8,7 @@ import { Effect, Schema } from "effect";
 import { makeNativeRuntime } from "@medsuite/server-runtime/native-runtime";
 import type { GoogleCalendarOptions } from "@medsuite/server-runtime/google-calendar";
 import { VaultLifecycleService } from "@medsuite/server-runtime/vault";
+import { NativeBackupService } from "@medsuite/server-runtime/native-backup";
 import { WebSocketConnectionsService } from "@medsuite/server-runtime/websocket-connections";
 import { ManagedResources } from "@medsuite/server-runtime/local-resources";
 import { createNativeApp } from "./native-app";
@@ -228,6 +229,17 @@ export async function startNativeApplication(options: NativeServerOptions) {
         ),
       dispose: async () => {
         try {
+          await runtime
+            .runPromise(
+              Effect.gen(function* () {
+                yield* (yield* NativeBackupService).beforeShutdown;
+              }).pipe(Effect.timeout("40 seconds")),
+            )
+            .catch(() =>
+              process.stderr.write(
+                "Pluma Health: cópia de encerramento não concluída ou cofre bloqueado.\n",
+              ),
+            );
           await managedResources?.stop();
         } finally {
           await runtime.dispose();

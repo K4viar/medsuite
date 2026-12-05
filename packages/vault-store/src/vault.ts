@@ -2807,6 +2807,14 @@ class UnlockedVault {
   }
 
   lastFactType(types: readonly string[]): string | null {
+    return this.latestFactOfTypes(types)?.type ?? null;
+  }
+
+  lastFactSequence(types: readonly string[]): number {
+    return this.latestFactOfTypes(types)?.sequence ?? 0;
+  }
+
+  private latestFactOfTypes(types: readonly string[]): { type: string; sequence: number } | null {
     return this.read(() => {
       this.verifyInternal(true);
       if (!types.length) return null;
@@ -2824,7 +2832,7 @@ class UnlockedVault {
       if (!row) return null;
       const type = this.readFact(row).content.type;
       if (!types.includes(type)) throw new VaultError("integrity");
-      return type;
+      return { type, sequence: row.globalSeq };
     });
   }
 

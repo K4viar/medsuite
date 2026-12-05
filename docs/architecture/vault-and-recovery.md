@@ -107,6 +107,15 @@ encrypted storage.
 ## Restore
 
 In Settings, automatic backup uses the same command and job path as an operator backup.
+Consultation events and a periodic scheduler compare signed clinical fact sequences against
+the latest successful snapshot. Daily schedules use the configured IANA time zone. The
+shutdown routine waits for an already queued backup and captures newer clinical changes
+before disposing the runtime, subject to a bounded shutdown window. Local replicas use
+staged, hash-verified copies and signed replication request/completion audit facts for
+retries after unlock. Optional retention removes only authenticated, automatically created
+primary artifacts after successful publication and preserves pending replicas, manual and
+safety snapshots. Remote cloud-provider confirmation and incremental recovery chains are
+not part of this format; every snapshot remains independently restorable.
 Restore preflight authenticates the snapshot and binds the review to its digest and the
 current vault state. Apply requires explicit `RESTAURAR` confirmation and a fresh preflight.
 It creates an encrypted safety copy and revokes sessions. The staged working vault receives its

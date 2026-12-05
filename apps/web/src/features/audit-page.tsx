@@ -349,6 +349,8 @@ const auditTypeLabels: Readonly<Partial<Record<string, string>>> = {
   "PatientChartExported.v1": "Prontuário exportado",
   "SnapshotImportPrepared.v1": "Importação da cópia do cofre preparada",
   "NativeArtifactPublished.v1": "Arquivo do cofre publicado",
+  "NativeArtifactReplicationRequested.v1": "Replicação da cópia agendada",
+  "NativeArtifactReplicated.v1": "Cópia do cofre replicada e verificada",
   "RestoreStarted.v1": "Restauração iniciada",
   "RestorePrepared.v1": "Restauração preparada",
   "RestoreCompleted.v1": "Restauração concluída",

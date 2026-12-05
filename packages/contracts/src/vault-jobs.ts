@@ -23,6 +23,11 @@ const SnapshotResult = Schema.Struct({
   fileName: Schema.String.check(Schema.isPattern(/^[a-f0-9-]+-g[0-9]+-[a-f0-9]{64}\.pepvault$/u)),
   sha256: Sha256,
   checkpoint: NativeCheckpointSchema,
+  automatic: Schema.optional(Schema.Boolean),
+  replicaDirectories: Schema.optional(Schema.Array(Schema.String)),
+  pendingReplicas: Schema.optional(Count),
+  pruned: Schema.optional(Count),
+  retentionWarnings: Schema.optional(Count),
 });
 const PreflightResult = Schema.Struct({
   type: Schema.Literal("preflight"),
@@ -143,7 +148,25 @@ export const NativeRestoreApplyInputSchema = Schema.Struct({
   passphrase: Schema.String.check(Schema.isMinLength(12), Schema.isMaxLength(1024)),
   confirmation: Schema.Literal("RESTAURAR"),
 });
+const BackupPath = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096));
+const BackupRetention = Schema.Struct({
+  daily: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 365 })),
+  weekly: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 104 })),
+  monthly: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 120 })),
+});
+const BackupRoutineFields = {
+  intervalEnabled: Schema.optional(Schema.Boolean),
+  afterConsultation: Schema.optional(Schema.Boolean),
+  onClose: Schema.optional(Schema.Boolean),
+  dailyAt: Schema.optional(
+    Schema.NullOr(Schema.String.check(Schema.isPattern(/^(?:[01]\d|2[0-3]):[0-5]\d$/u))),
+  ),
+  timezone: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100))),
+  mirrorDirectories: Schema.optional(Schema.Array(BackupPath).check(Schema.isMaxLength(8))),
+  retention: Schema.optional(Schema.NullOr(BackupRetention)),
+};
 export const NativeBackupPolicySchema = Schema.Struct({
+  ...BackupRoutineFields,
   enabled: Schema.Boolean,
   intervalMinutes: Schema.Number.check(
     Schema.isInt(),
@@ -156,6 +179,7 @@ export const NativeBackupPolicySchema = Schema.Struct({
 });
 export type NativeBackupPolicy = Schema.Schema.Type<typeof NativeBackupPolicySchema>;
 export const NativeBackupPolicyInputSchema = Schema.Struct({
+  ...BackupRoutineFields,
   enabled: Schema.Boolean,
   intervalMinutes: Schema.Number.check(
     Schema.isInt(),

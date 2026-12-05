@@ -22,6 +22,7 @@ export function NativeBackupPanel() {
     queryKey: queryKeys.backupPolicy,
     queryFn: nativeBackups.policy,
     refetchOnWindowFocus: false,
+    refetchInterval: 5000,
   });
   const jobs = useQuery({
     queryKey: queryKeys.jobs,
@@ -121,6 +122,12 @@ export function NativeBackupPanel() {
           cópia é verificada antes da publicação. Guarde também a senha de recuperação fora deste
           computador.
         </p>
+        {(policy.data?.pendingReplicas ?? 0) > 0 ? (
+          <output className="block mt-3 text-sm text-clinical-warning-ink">
+            {policy.data?.pendingReplicas} cópia(s) ainda aguardam replicação. O Pluma Health
+            tentará novamente enquanto o cofre estiver aberto.
+          </output>
+        ) : null}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button onClick={() => create.mutate()} disabled={create.isPending}>
             Criar cópia criptografada
@@ -341,6 +348,11 @@ function JobRow({
           {job.error}
         </p>
       ) : null}
+      {job.result?.type === "snapshot" && (job.result.retentionWarnings ?? 0) > 0 ? (
+        <output className="block mt-1 text-clinical-warning-ink">
+          Algumas versões antigas não puderam ser excluídas com segurança.
+        </output>
+      ) : null}
       {job.result?.type === "snapshot" ? (
         <p className="mt-1 break-all font-mono text-xs text-clinical-muted">
           SHA-256: {job.result.sha256}
@@ -351,15 +363,42 @@ function JobRow({
 }
 function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local: boolean }) {
   const client = useQueryClient();
-  const [enabled, setEnabled] = useState(policy.enabled),
-    [interval, setInterval] = useState(String(policy.intervalMinutes)),
-    [directory, setDirectory] = useState(policy.directory);
+  const [enabled, setEnabled] = useState(policy.enabled);
+  const [intervalEnabled, setIntervalEnabled] = useState(policy.intervalEnabled !== false);
+  const [interval, setInterval] = useState(String(policy.intervalMinutes));
+  const [afterConsultation, setAfterConsultation] = useState(policy.afterConsultation ?? false);
+  const [onClose, setOnClose] = useState(policy.onClose ?? false);
+  const [dailyEnabled, setDailyEnabled] = useState(Boolean(policy.dailyAt));
+  const [dailyAt, setDailyAt] = useState(policy.dailyAt ?? "20:00");
+  const [timezone, setTimezone] = useState(policy.timezone ?? "America/Sao_Paulo");
+  const [directory, setDirectory] = useState(policy.directory);
+  const [mirrors, setMirrors] = useState((policy.mirrorDirectories ?? []).join("\n"));
+  const [retentionEnabled, setRetentionEnabled] = useState(Boolean(policy.retention));
+  const [daily, setDaily] = useState(String(policy.retention?.daily ?? 30));
+  const [weekly, setWeekly] = useState(String(policy.retention?.weekly ?? 12));
+  const [monthly, setMonthly] = useState(String(policy.retention?.monthly ?? 12));
   const mutation = useMutation({
     mutationFn: () =>
       nativeBackups.setPolicy({
         enabled,
+        intervalEnabled,
         intervalMinutes: Number(interval),
-        ...(local ? { directory } : {}),
+        afterConsultation,
+        onClose,
+        dailyAt: dailyEnabled ? dailyAt : null,
+        timezone,
+        ...(local
+          ? {
+              directory,
+              mirrorDirectories: mirrors
+                .split("\n")
+                .map((item) => item.trim())
+                .filter(Boolean),
+            }
+          : {}),
+        retention: retentionEnabled
+          ? { daily: Number(daily), weekly: Number(weekly), monthly: Number(monthly) }
+          : null,
       }),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.backupPolicy }),
   });
@@ -367,8 +406,8 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
     <Panel>
       <h2 className="text-lg font-semibold">Cópias automáticas</h2>
       <p className="mt-2 text-sm text-clinical-muted">
-        Executadas apenas enquanto o cofre estiver aberto, sem senha em arquivo de ambiente. A pasta
-        ativa do cofre não deve ser sincronizada; sincronize somente cópias publicadas.
+        As rotinas criam cópias completas criptografadas enquanto o cofre estiver aberto. Não
+        sincronize a pasta ativa do cofre. Use destinos separados para as cópias.
       </p>
       <form
         className="mt-4 grid gap-4"
@@ -385,16 +424,70 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
           />
           Ativar cópias automáticas
         </label>
-        <Field label="Intervalo entre cópias (minutos)">
-          <Input
-            type="number"
-            min={5}
-            max={10080}
-            required
-            value={interval}
-            onChange={(event) => setInterval(event.target.value)}
-          />
-        </Field>
+        <fieldset className="grid gap-3 rounded-lg border border-clinical-border p-3">
+          <legend className="text-sm font-semibold">Quando criar uma cópia</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={afterConsultation}
+              onChange={(event) => setAfterConsultation(event.target.checked)}
+            />
+            Após concluir atendimentos
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={onClose}
+              onChange={(event) => setOnClose(event.target.checked)}
+            />
+            Ao fechar o aplicativo, se houver alterações
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={dailyEnabled}
+              onChange={(event) => setDailyEnabled(event.target.checked)}
+            />
+            Diariamente em horário definido
+          </label>
+          {dailyEnabled ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Field label="Horário diário">
+                <Input
+                  type="time"
+                  required
+                  value={dailyAt}
+                  onChange={(event) => setDailyAt(event.target.value)}
+                />
+              </Field>
+              <Field label="Fuso horário IANA">
+                <Input
+                  value={timezone}
+                  required
+                  onChange={(event) => setTimezone(event.target.value)}
+                />
+              </Field>
+            </div>
+          ) : null}
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={intervalEnabled}
+              onChange={(event) => setIntervalEnabled(event.target.checked)}
+            />
+            Em intervalos regulares
+          </label>
+          <Field label="Intervalo entre cópias (minutos)">
+            <Input
+              type="number"
+              min={5}
+              max={10080}
+              required
+              value={interval}
+              onChange={(event) => setInterval(event.target.value)}
+            />
+          </Field>
+        </fieldset>
         <Field label="Pasta das cópias no servidor">
           <Input
             value={directory}
@@ -402,6 +495,69 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
             onChange={(event) => setDirectory(event.target.value)}
           />
         </Field>
+        <Field label="Destinos adicionais (um caminho absoluto por linha)">
+          <textarea
+            className="min-h-24 rounded-lg border border-clinical-border bg-clinical-surface p-3 text-sm"
+            value={mirrors}
+            disabled={!local}
+            onChange={(event) => setMirrors(event.target.value)}
+          />
+        </Field>
+        <p className="text-sm text-clinical-muted">
+          Crie as pastas adicionais antes de salvar. Podem ser pastas sincronizadas pelo OneDrive,
+          Google Drive, Dropbox, iCloud, Nextcloud ou unidades externas. A verificação confirma o
+          arquivo no destino local, não o envio pelo provedor. As cópias pendentes são retomadas
+          após desbloqueio.
+        </p>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={retentionEnabled}
+            onChange={(event) => setRetentionEnabled(event.target.checked)}
+          />
+          Limitar versões automáticas na pasta principal
+        </label>
+        {retentionEnabled ? (
+          <div className="grid gap-3">
+            <p className="text-sm text-clinical-warning-ink">
+              ATENÇÃO: cópias automáticas antigas serão excluídas da pasta principal após uma nova
+              cópia verificada. Cópias manuais, de segurança da restauração, pendentes de replicação
+              e das últimas 24h são preservadas. Pastas adicionais não são limpas automaticamente.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <Field label="Diárias">
+                <Input
+                  type="number"
+                  min={1}
+                  max={365}
+                  required
+                  value={daily}
+                  onChange={(event) => setDaily(event.target.value)}
+                />
+              </Field>
+              <Field label="Semanais">
+                <Input
+                  type="number"
+                  min={1}
+                  max={104}
+                  required
+                  value={weekly}
+                  onChange={(event) => setWeekly(event.target.value)}
+                />
+              </Field>
+              <Field label="Mensais">
+                <Input
+                  type="number"
+                  min={1}
+                  max={120}
+                  required
+                  value={monthly}
+                  onChange={(event) => setMonthly(event.target.value)}
+                />
+              </Field>
+            </div>
+          </div>
+        ) : null}
         {mutation.error ? (
           <p role="alert" className="text-sm text-clinical-danger-ink">
             {mutation.error.message}
@@ -409,7 +565,12 @@ function BackupPolicyForm({ policy, local }: { policy: NativeBackupPolicy; local
         ) : null}
         <Button
           type="submit"
-          disabled={mutation.isPending || Number(interval) < 5 || Number(interval) > 10080}
+          disabled={
+            mutation.isPending ||
+            Number(interval) < 5 ||
+            Number(interval) > 10080 ||
+            (enabled && !intervalEnabled && !afterConsultation && !onClose && !dailyEnabled)
+          }
         >
           Salvar rotina de cópias
         </Button>
