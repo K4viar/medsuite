@@ -35,9 +35,9 @@ function runtimeSuffix(id: LocalResourceId) {
   return id === "ocr" ? "-ocr" : id === "deidentification" ? "-pii" : "";
 }
 
-export const vcRuntimeNames = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"] as const;
+const vcRuntimeNames = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"] as const;
 
-export function checkNativePrerequisites(host: ResourceHost) {
+function checkNativePrerequisites(host: ResourceHost) {
   if (
     process.platform === "win32" &&
     !vcRuntimeNames.every((name) => existsSync(join(host.vcRuntime, name)))
