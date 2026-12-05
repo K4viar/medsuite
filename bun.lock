@@ -67,6 +67,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@medsuite/contracts": "workspace:*",
+        "@medsuite/shared": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {

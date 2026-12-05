@@ -183,7 +183,9 @@ def main():
         base = Path.home() / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    target = Path(os.environ.get("PEP_LOCAL_LOCAL_AI_DIR") or base / "pep-local" / "local-ai").resolve()
+    current = base / "pluma-health" / "local-ai"
+    legacy = base / "pep-local" / "local-ai"
+    target = Path(os.environ.get("PEP_LOCAL_LOCAL_AI_DIR") or (legacy if legacy.exists() and not current.exists() else current)).resolve()
     pii_dir = target / "models" / "openmed-pii-pt"
     target.mkdir(mode=0o700, parents=True, exist_ok=True)
     if args.d1_only:

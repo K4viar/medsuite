@@ -105,13 +105,35 @@ as dependências e os arquivos temporários. O painel separa o espaço livre da 
 necessária e acompanha uma instalação por vez. No Linux e macOS, a pasta padrão dos recursos fica
 no perfil do aplicativo, em `resources`.
 
-No Windows, o perfil do app, o cofre padrão e os logs ficam em `%APPDATA%\MedSuite`. A pasta padrão dos
-artefatos é `%LOCALAPPDATA%\MedSuite\data`. É possível escolher uma pasta curta e local antes
+No Windows, em instalações novas, o perfil do app e o cofre padrão ficam em
+`%APPDATA%\Pluma Health`. A pasta padrão dos artefatos é `%LOCALAPPDATA%\Pluma Health\data`.
+Perfis existentes em `MedSuite` continuam acessíveis, sem mover automaticamente ambientes Python
+ou cofres clínicos. No macOS e Linux, novos perfis usam `Pluma Health`; o servidor independente usa
+`pluma-health` no diretório de dados do sistema e reconhece componentes existentes em `pep-local`.
+É possível escolher uma pasta curta e local antes
 de instalar. A seleção rejeita OneDrive e outras pastas sincronizadas. As versões do motor e
 dos pesos são fixadas pelo catálogo do app. Atualizar, reinstalar, voltar à versão anterior e
 remover são ações manuais. Desative a função antes de trocar ou remover a versão.
 
 Para usar um servidor de modelos administrado fora do Pluma Health, configure-o em **Preparar IA**.
+
+### Desinstalação e dados locais
+
+A desinstalação interativa individual no Windows oferece três opções: preservar dados (padrão),
+remover IA local ou excluir os dados das pastas padrão. No macOS e Linux, use o menu do aplicativo
+**Pluma Health → Remover dados locais antes de desinstalar…**, depois remova o aplicativo ou AppImage
+normalmente. O aplicativo encerra o servidor antes de reabrir a interface de limpeza.
+Atualizações, desinstalações silenciosas e desinstalações para todos os usuários preservam os dados.
+Para instalações de todos os usuários, cada usuário pode executar a limpeza no próprio perfil antes
+da desinstalação.
+
+A exclusão completa exige confirmação adicional, mostra os diretórios envolvidos e inclui os
+prontuários e backups existentes nesses diretórios. Exporte e verifique um backup independente antes
+de excluir. A limpeza recusa pastas redirecionadas e cofres em uso. A opção de IA não exclui
+prontuários. Pastas personalizadas fora dos diretórios indicados, backups externos e modelos de
+terceiros não são removidos automaticamente; remova recursos gerenciados em pastas personalizadas
+pelo painel de IA antes da desinstalação. A exclusão de arquivos não equivale a sanitização
+criptográfica ou certificada da mídia.
 
 ### Modelo de texto no Windows
 

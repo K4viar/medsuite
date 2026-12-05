@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { homedir } from "node:os";
 import { join, resolve, basename, dirname } from "node:path";
 import { existsSync } from "node:fs";
+import { defaultStoragePath, localDataHome } from "@medsuite/shared/local-storage";
 import type { Hono } from "hono";
 import { Effect, Schema } from "effect";
 import { makeNativeRuntime } from "@medsuite/server-runtime/native-runtime";
@@ -58,7 +59,11 @@ function createManagedResources(options: NativeServerOptions, sidecarPath: strin
     defaultDirectory:
       process.env.MEDSUITE_DEV_DATA_DIR ??
       (process.platform === "win32"
-        ? join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "MedSuite", "data")
+        ? join(
+            localDataHome(process.platform, process.env, homedir(), join),
+            "Pluma Health",
+            "data",
+          )
         : join(configDirectory, "resources")),
     uv,
     project,
@@ -139,10 +144,22 @@ export async function startNativeApplication(options: NativeServerOptions) {
   if (remoteAccess && !publicUrl?.startsWith("https://"))
     throw new Error("Informe a origem HTTPS principal em --public-url.");
   const nemotronDirectory = resolve(
-    options.nemotronDirectory ?? join(dirname(defaultVaultPath()), "nemotron"),
+    options.nemotronDirectory ??
+      defaultStoragePath(
+        localDataHome(process.platform, process.env, homedir(), join),
+        "nemotron",
+        join,
+        existsSync,
+      ),
   );
   const localAiDirectory = resolve(
-    options.localAiDirectory ?? join(dirname(defaultVaultPath()), "local-ai"),
+    options.localAiDirectory ??
+      defaultStoragePath(
+        localDataHome(process.platform, process.env, homedir(), join),
+        "local-ai",
+        join,
+        existsSync,
+      ),
   );
   const googleCalendar = options.googleCalendar ?? {
     clientId: process.env.MEDSUITE_GOOGLE_CALENDAR_CLIENT_ID ?? "",
@@ -239,13 +256,12 @@ export async function startNativeApplication(options: NativeServerOptions) {
   }
 }
 function defaultVaultPath(): string {
-  const root =
-    process.platform === "win32"
-      ? (process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"))
-      : process.platform === "darwin"
-        ? join(homedir(), "Library", "Application Support")
-        : (process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"));
-  return join(root, "pep-local", "clinic.pepvault");
+  return defaultStoragePath(
+    localDataHome(process.platform, process.env, homedir(), join),
+    "clinic.pepvault",
+    join,
+    existsSync,
+  );
 }
 export async function runServerCli(): Promise<void> {
   const { values, tokens } = parseArgs({

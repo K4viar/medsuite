@@ -13,6 +13,7 @@ import { ZdrPolicyViolationError } from "@medsuite/contracts/primitives/errors";
 import { Context, Effect, Schema } from "effect";
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
+import { defaultStoragePath, localDataHome } from "@medsuite/shared/local-storage";
 import { dirname, join } from "node:path";
 import type { GpuScheduler } from "./gpu-scheduler";
 import { unloadStrata } from "./strata-gpu-handoff";
@@ -81,13 +82,12 @@ export interface LocalAiRuntimeOptions {
 export function defaultLocalAiDirectory(): string {
   const fromEnv = process.env.PEP_LOCAL_LOCAL_AI_DIR?.trim();
   if (fromEnv) return fromEnv;
-  const root =
-    process.platform === "win32"
-      ? (process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"))
-      : process.platform === "darwin"
-        ? join(homedir(), "Library", "Application Support")
-        : (process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"));
-  return join(root, "pep-local", "local-ai");
+  return defaultStoragePath(
+    localDataHome(process.platform, process.env, homedir(), join),
+    "local-ai",
+    join,
+    existsSync,
+  );
 }
 
 export function findPythonBinary(localAiDir: string): string | undefined {
